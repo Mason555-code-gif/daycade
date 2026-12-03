@@ -1,0 +1,196 @@
+/* =========================================================
+   Verse — rhyme engine (no UI). Works in the browser and in Node.
+   Pronunciations: CMU Pronouncing Dictionary. Word list: SCOWL.
+   A rhyme is judged by SOUND, from the last stressed vowel to the end.
+   ========================================================= */
+(function (root) {
+'use strict';
+
+const DEC = { b:'B',c:'CH',d:'D',D:'DH',f:'F',g:'G',h:'HH',j:'JH',k:'K',l:'L',m:'M',n:'N',N:'NG',p:'P',r:'R',s:'S',S:'SH',t:'T',T:'TH',v:'V',w:'W',y:'Y',z:'Z',Z:'ZH',
+  A:'AA1','@':'AE1','^':'AH1',O:'AO1',W:'AW1',I:'AY1',E:'EH1',R:'ER1',e:'EY1',i:'IH1',Y:'IY1',o:'OW1',Q:'OY1',u:'UH1',U:'UW1',
+  1:'AA0',2:'AE0',3:'AH0',4:'AO0',5:'AW0',6:'AY0',7:'EH0',8:'ER0',9:'EY0','!':'IH0',$:'IY0','%':'OW0','&':'OY0','*':'UH0','+':'UW0' };
+const isV = (t) => /\d$/.test(t);
+const stressed = (t) => t.endsWith('1');
+const base = (t) => t.replace(/\d$/, '');
+
+const FAM = { M:'N', N:'N', NG:'N', B:'P', P:'P', D:'T', T:'T', G:'K', K:'K', V:'F', F:'F', DH:'TH', TH:'TH', Z:'S', S:'S', ZH:'SH', SH:'SH', JH:'CH', CH:'CH' };
+// unstressed vowels that all sound like a schwa in running speech
+const normV = (t) => stressed(t) ? t : (/^(AH|IH|EH|UH|AX)0$/.test(t) ? 'X0' : t);
+
+/* words whose stressed "a" is long (as in "father") in most English accents of England */
+const BATH = new Set(('bath baths path paths pass passed passing past grass glass class brass last fast cast vast mast blast ask asked task mask flask cask basket castle ' +
+  'dance danced dancer dancing chance glance france lance trance advance advanced enhance prance branch ranch blanch ' +
+  'cant shant plant grant chant slant aunt answer half calf laugh laughed staff giraffe graph rather after craft draft raft shaft ' +
+  'master plaster disaster nasty example sample command demand remand slander').split(' '));
+const FUNC = new Set('a an the it its him her them you me us to of in on at is as or and for by up be so do we he she my your our their this that with'.split(' '));
+
+function decode(enc) { return [...enc].map((c) => DEC[c]); }
+
+function makeEngine(raw) {
+  const W = new Map();               // word -> { lv, prons: [[tokens]] }
+  for (const line of raw.split('\n')) {
+    const parts = line.split(','); const w = parts[0];
+    W.set(w, { lv: +parts[1], prons: parts.slice(2).map(decode) });
+  }
+
+  const rimeIdx = (tk) => { for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i]) && stressed(tk[i])) return i; for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i])) return i; return 0; };
+  const rimeKey = (tk) => tk.slice(rimeIdx(tk)).map(normV).join(' ');
+  const syllables = (tk) => tk.filter(isV).length;
+
+  // British-ish variant: BATH words take the "father" vowel; R after a vowel goes silent.
+  function uk(tk, word) {
+    let out = tk.slice();
+    if (word && BATH.has(word)) { const i = out.indexOf('AE1'); if (i >= 0) out[i] = 'AA1'; }
+    const res = [];
+    for (let i = 0; i < out.length; i++) {
+      const t = out[i];
+      if (t === 'R' && i > 0 && isV(out[i - 1]) && (i === out.length - 1 || !isV(out[i + 1]))) {
+        const p = res[res.length - 1], s = p.slice(-1);
+        const m = { EH: 'EA', IH: 'IA', UH: 'UA', IY: 'IA', EY: 'EA', UW: 'UA' }[base(p)];
+        if (m) res[res.length - 1] = m + s;
+        continue;
+      }
+      if (t === 'ER0') { res.push('AH0'); continue; }
+      res.push(t);
+    }
+    return res;
+  }
+
+  // near rhyme: same vowels, consonants in the same family; final cluster may drop a trailing t/d/s/z
+  function groups(rk) {
+    const tk = rk.split(' '), g = []; let cur = null;
+    for (const t of tk) { if (isV(t)) { if (cur !== null) g.push(cur); g.push(t); cur = ''; } else cur += (FAM[t] || t) + '.'; }
+    g.push(cur || ''); return g;
+  }
+  function isNear(a, b) {
+    if (a === b) return false;
+    const A = groups(a), B = groups(b);
+    if (A.length !== B.length) return false;
+    for (let i = 0; i < A.length; i++) {
+      if (i % 2 === 0) { if (A[i] !== B[i]) return false; continue; }
+      if (A[i] === B[i]) continue;
+      if (i !== A.length - 1) return false;
+      const strip = (s) => s.replace(/(T\.|S\.)$/, '');
+      if (!(strip(A[i]) === B[i] || strip(B[i]) === A[i] || (strip(A[i]) === strip(B[i]) && strip(A[i]) !== A[i] && strip(B[i]) !== B[i]))) return false;
+    }
+    return true;
+  }
+
+  /* ---------- autocorrect: strict. One letter (5+ letters) or two (8+), and only if there is exactly one fix ---------- */
+  const AZ = 'abcdefghijklmnopqrstuvwxyz';
+  function edits1(w) {
+    const out = new Set();
+    for (let i = 0; i <= w.length; i++) {
+      if (i < w.length) out.add(w.slice(0, i) + w.slice(i + 1));
+      if (i < w.length - 1) out.add(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2));
+      for (const c of AZ) { if (i < w.length) out.add(w.slice(0, i) + c + w.slice(i + 1)); out.add(w.slice(0, i) + c + w.slice(i)); }
+    }
+    out.delete(w); return out;
+  }
+  function correct(w) {
+    if (W.has(w)) return { word: w, fixed: false };
+    if (w.length < 5) return null;
+    const c1 = [...edits1(w)].filter((x) => W.has(x));
+    if (c1.length === 1) return { word: c1[0], fixed: true };
+    if (c1.length > 1 || w.length < 8) return null;
+    const c2 = new Set(); for (const e of edits1(w)) for (const x of edits1(e)) if (W.has(x) && x !== w) c2.add(x);
+    return c2.size === 1 ? { word: [...c2][0], fixed: true } : null;
+  }
+
+  const clean = (s) => String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').trim().split(/\s+/).filter(Boolean);
+
+  // quick+sand, moon+light: the target word with a real word stuck on the front
+  const isCompoundOf = (w, t) => w.length > t.length && w.endsWith(t) && W.has(w.slice(0, -t.length)) && w.length - t.length >= 3 &&
+    W.get(w).prons.some((p) => W.get(t).prons.some((q) => p.join(' ').endsWith(q.join(' '))));
+
+  /* ---------- the target ---------- */
+  function makeTarget(word) {
+    const e = W.get(word);
+    const prons = e.prons;
+    return { word, prons, keys: new Set(prons.map(rimeKey)), ukKeys: new Set(prons.map((p) => rimeKey(uk(p, word)))), flat: new Set(prons.map((p) => p.join(' '))) };
+  }
+
+  const RANK = { mosaic: 6, long: 5, perfect: 4, near: 3, accent: 2, none: 0 };
+  const POINTS = { perfect: 1, long: 1.5, mosaic: 1.5, near: 0.5, accent: 0.5, none: 0 };
+
+  /* judge one typed entry against the target. used = Set of keys already scored. */
+  function judge(target, input, used, opts = {}) {
+    const words = clean(input);
+    if (!words.length) return { kind: 'empty' };
+    if (words.length > 4) return { kind: 'long-phrase' };
+    const fixed = [];
+    const ws = [];
+    for (const w of words) {
+      const c = correct(w);
+      if (!c) return { kind: 'notword', word: w };
+      if (c.fixed) fixed.push([w, c.word]);
+      ws.push(c.word);
+    }
+    const display = ws.join(' ');
+    const last = ws[ws.length - 1];
+    // the target itself, a soundalike of it, or a word built on it (quicksand) is not a rhyme
+    const lastE = W.get(last);
+    if (last === target.word || lastE.prons.some((p) => target.flat.has(p.join(' '))) || isCompoundOf(last, target.word))
+      return { kind: 'same', display, fixed };
+    // every pronunciation combination (capped)
+    let combos = [[]];
+    ws.forEach((w, i) => {
+      const ps = W.get(w).prons.map((p) => (ws.length > 1 && i === ws.length - 1 && FUNC.has(w)) ? p.map((t) => isV(t) ? base(t) + '0' : t) : p);
+      const next = []; for (const c of combos) for (const p of ps) if (next.length < 24) next.push([...c, { w, p }]); combos = next;
+    });
+    let best = { type: 'none' };
+    for (const c of combos) {
+      const tk = [], starts = []; for (const { p } of c) { starts.push(tk.length); tk.push(...p); }
+      const ri = rimeIdx(tk), lastStart = starts[starts.length - 1];
+      const mosaic = ws.length > 1 && ri < lastStart;
+      const key = rimeKey(tk);
+      const ukKey = rimeKey(uk(tk, ws.length === 1 ? ws[0] : null));
+      let type = 'none';
+      if (target.keys.has(key)) type = mosaic ? 'mosaic' : (syllables(c[c.length - 1].p) >= 3 ? 'long' : 'perfect');
+      else if ([...target.keys].some((k) => isNear(k, key))) type = 'near';
+      else if (target.ukKeys.has(ukKey)) type = 'accent';
+      if (opts.hard && (type === 'near' || type === 'accent')) type = 'none';
+      if (RANK[type] > RANK[best.type]) best = { type, mosaic };
+    }
+    const repeatKey = best.mosaic ? display : last;
+    if (used && used.has(repeatKey)) return { kind: 'repeat', display, fixed, key: repeatKey, tail: last };
+    if (best.type === 'none') return { kind: 'none', display, fixed };
+    return { kind: 'rhyme', type: best.type, points: POINTS[best.type], display, fixed, key: repeatKey, tail: last, phrase: ws.length > 1 };
+  }
+
+  /* all single-word perfect rhymes for the target (for the end screen) */
+  function perfectRhymes(target, maxLv = 5) {
+    const out = [];
+    for (const [w, e] of W) {
+      if (e.lv > maxLv || w === target.word || isCompoundOf(w, target.word)) continue;
+      if (e.prons.some((p) => target.flat.has(p.join(' ')))) continue;
+      if (e.prons.some((p) => target.keys.has(rimeKey(p)))) out.push({ w, lv: e.lv, syl: syllables(e.prons[0]) });
+    }
+    return out.sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w));
+  }
+
+  /* words that make good daily targets: common, short, plenty of perfect rhymes */
+  const BLOCK = /^(rape|nazi|slut|whore|bitch|dick|cock|cunt|fag|piss|shit|fuck|crap|damn|hell|kill|dead|die|gun|bomb|drug|sex|porn|tit|ass|arse|butt|poo|pee|wank|kike|spic|gook|homo|nig|negro|jew|gay)/;
+  let poolCache = null;
+  function targetPool() {
+    if (poolCache) return poolCache;
+    const byKey = new Map();
+    for (const [w, e] of W) if (e.lv <= 4) for (const k of new Set(e.prons.map(rimeKey))) byKey.set(k, (byKey.get(k) || 0) + 1);
+    const pool = [];
+    for (const [w, e] of W) {
+      if (e.lv > 2 || w.length < 3 || w.length > 7 || FUNC.has(w) || BLOCK.test(w) || /(s|ed|ing|ly)$/.test(w) || e.prons.length > 1) continue;
+      const p = e.prons[0], syl = syllables(p); if (syl > 2) continue;
+      if ((byKey.get(rimeKey(p)) || 0) >= 30) pool.push(w);
+    }
+    return (poolCache = pool.sort());
+  }
+
+  /* spelling of the rhyming ending, e.g. band -> "and", banned -> "anned" */
+  const spelling = (w) => { let core = w, tail = ''; const m = w.match(/[^aeiou](ed|es|e)$/); if (m) { tail = m[1]; core = w.slice(0, -tail.length); } return ((core.match(/[aeiouy]+[^aeiouy]*$/) || [core])[0]) + tail; };
+
+  return { W, judge, makeTarget, perfectRhymes, targetPool, spelling, correct, isNear, rimeKey, uk, has: (w) => W.has(w), POINTS };
+}
+
+root.VerseEngine = { makeEngine };
+if (typeof module !== 'undefined') module.exports = { makeEngine };
+})(typeof window !== 'undefined' ? window : globalThis);
