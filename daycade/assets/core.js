@@ -161,7 +161,7 @@ F.globalStreak = function () {
 /* ---------------- game registry ---------------- */
 F.BRAND = 'Daycade';
 F.GAMES = [
-  { id: 'deeplure', name: 'Deep Lure', theme: 'ocean', themeName: 'Deep sea · AI', url: 'deeplure.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
+  { id: 'deeplure', name: 'Anglerithm', theme: 'ocean', themeName: 'Deep sea · AI', url: 'anglerithm.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
     blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win' },
   { id: 'oddfish', name: 'Odd Fish', theme: 'ocean', themeName: 'Shallow reef', url: 'oddfish.html', accent: '#5ff2d0', meta: '6 shoals · 30s each', max: 900, emoji: '🐟',
     blurb: 'A shoal of word-fish swirls past and one of them doesn’t belong. Crack the hidden link and tap the stray before the shoal swims off.', short: 'Spot the stray in the shoal' },

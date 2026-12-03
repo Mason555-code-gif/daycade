@@ -1,6 +1,6 @@
 ﻿"""Local preview server: serves ./daycade with caching disabled.
 
-It also answers POST /api/lantern with a FAKE "AI" so the Deep Lure screens
+It also answers POST /api/lantern with a FAKE "AI" so the Anglerithm screens
 (thinking lantern, chaining, judging) can be clicked through offline.
 This mock is for local testing only. The real endpoint is api/lantern.js,
 which calls Claude once deployed with an ANTHROPIC_API_KEY.

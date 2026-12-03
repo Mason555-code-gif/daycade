@@ -1,5 +1,5 @@
 /* =========================================================
-   DAYCADE — Deep Lure
+   DAYCADE — Anglerithm
    An AI angler chains 8 questions: each new question grows out of
    your previous answer. Claude judges how rare each answer is and
    it sinks into the matching depth zone (same points as before).
@@ -547,7 +547,7 @@ window.DeepLure = function () {
   /* ---------- help ---------- */
   function showHelp() {
     const body = h('div', {},
-      h('p', {}, 'Deep Lure is a chain of 8 questions. Each one asks you to name a thing, and the AI writes the next question by following your answer — say “South Korea” and you might be asked for a South Korean company next.'),
+      h('p', {}, 'Anglerithm is a chain of 8 questions. Each one asks you to name a thing, and the AI writes the next question by following your answer — say “South Korea” and you might be asked for a South Korean company next.'),
       h('ul', { class: 'rules' },
         h('li', {}, 'The AI judges how rare your answer is. Obvious answers stay in the ', h('b', {}, 'Sunlit'), ' zone; the rarest plunge to the ', h('b', {}, 'Hadal'), ' trench.'),
         h('li', {}, `You get ${TIME} seconds per question. The clock pauses while the AI is thinking.`),

@@ -4,7 +4,7 @@ A little arcade of five original daily web games, each with its own look, plus a
 
 | Game | File | What it is |
 |---|---|---|
-| Deep Lure | `daycade/deeplure.html` | An AI lantern asks a chain of questions; answer them for rarity points |
+| Anglerithm | `daycade/anglerithm.html` | An AI lantern asks a chain of questions; answer them for rarity points |
 | Odd Fish | `daycade/oddfish.html` | Spot the stray word-fish swimming with the wrong shoal |
 | Parallax | `daycade/parallax.html` | Five quick readings from a starship viewscreen |
 | Cipher | `daycade/cipher.html` | Crack the 4-glyph access code in six attempts |
@@ -28,7 +28,7 @@ Unlimited mode uses a random seed instead, so it never runs out.
 daycade/            the website (plain HTML, CSS and JavaScript, no build step)
   assets/core.js    shared helpers: daily clock, seeded RNG, storage, stats, sounds, modals
   assets/<game>.*   one script + stylesheet per game
-api/lantern.js      serverless function that asks Claude for Deep Lure's questions
+api/lantern.js      serverless function that asks Claude for Anglerithm's questions
 vercel.json         tells Vercel to serve the daycade/ folder
 .claude/            local dev server used while building
 ```
@@ -41,14 +41,14 @@ Needs Python 3:
 python .claude/devserver.py 8766
 ```
 
-Then open http://localhost:8766. The dev server also fakes the `/api/lantern` endpoint, so Deep Lure works offline with canned questions.
+Then open http://localhost:8766. The dev server also fakes the `/api/lantern` endpoint, so Anglerithm works offline with canned questions.
 
 ## Deploy
 
-The site is static except for Deep Lure's AI endpoint. On [Vercel](https://vercel.com):
+The site is static except for Anglerithm's AI endpoint. On [Vercel](https://vercel.com):
 
 1. Import this repository as a new project (no build settings needed; `vercel.json` handles it).
 2. Add an environment variable `ANTHROPIC_API_KEY` with your Anthropic API key.
 3. Optional: set `LURE_MODEL` to change the model (default `claude-opus-5-5`; `claude-haiku-5-5` is cheaper).
 
-If the endpoint is unavailable, Deep Lure falls back to its built-in offline questions.
+If the endpoint is unavailable, Anglerithm falls back to its built-in offline questions.
