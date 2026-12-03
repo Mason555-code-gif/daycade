@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# deploy + local secrets (never commit API keys)
+.vercel/
+.env
+.env.*
+
+# personal Claude Code settings
+.claude/settings.local.json
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/

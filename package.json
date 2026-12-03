@@ -1,0 +1,9 @@
+{
+  "name": "daycade",
+  "private": true,
+  "description": "Daycade: a little arcade of original daily web games.",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": ">=0.136.0"
+  }
+}

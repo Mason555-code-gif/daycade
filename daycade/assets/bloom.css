@@ -1,0 +1,237 @@
+/* =========================================================
+   BLOOM — sunny greenhouse theme (overrides core.css)
+   cream paper · ink green · Fraunces + DM Sans · soft shadows
+   ========================================================= */
+body.theme-garden{
+  --bg:#f4ecdf; --ink:#1f3b2d; --muted:#6b7a68; --dim:#a29a88; --line:rgba(31,59,45,.12);
+  --panel:rgba(255,252,246,.88); --panel-2:#f3ebdd;
+  --accent:#e0607e; --accent-dk:#c4405f; --accent-ink:#fff; --leaf:#5d8c5a; --leaf-lt:#8dbb78; --clay:#c8643b; --sun:#f2c14e;
+  --display:'Fraunces',Georgia,serif; --mono:'DM Sans',ui-sans-serif,system-ui,sans-serif;
+  background:#f4ecdf; color:var(--ink); font-family:var(--mono); font-size:16px; -webkit-font-smoothing:antialiased;
+}
+::selection{background:#f6c2cf;color:#1f3b2d}
+#petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.42;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .24  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* soft frames instead of pixel borders */
+.theme-garden .panel,.theme-garden .icon-btn,.theme-garden .chip,.theme-garden .input,.theme-garden .modes,
+.theme-garden .hud-box,.theme-garden .stat,.theme-garden .spark,.theme-garden .mini{margin:0;border:1px solid var(--line);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -22px rgba(70,50,20,.45)}
+.theme-garden .panel{background:var(--panel);border-radius:26px;padding:28px 30px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.theme-garden .panel.accent{border-color:rgba(224,96,126,.22);box-shadow:0 1px 0 #fff inset,0 30px 70px -34px rgba(160,60,80,.45)}
+
+.theme-garden .topbar::before{background:linear-gradient(rgba(244,236,223,.94),rgba(244,236,223,0))}
+.theme-garden .brand{font-family:var(--mono);font-weight:700;letter-spacing:.24em;font-size:13px;color:var(--ink)}
+.theme-garden .brand .back{color:var(--muted)}
+.theme-garden .icon-btn{border-radius:50%;background:#fffaf2;color:var(--ink);width:42px;height:42px}
+.theme-garden .icon-btn:hover,.theme-garden .icon-btn:focus-visible{color:var(--accent-dk);border-color:rgba(224,96,126,.4)}
+
+/* title — italic serif with a rose full stop */
+.theme-garden .glitch{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:600;letter-spacing:-.025em;color:var(--ink);text-shadow:none;
+  font-variation-settings:'SOFT' 100,'WONK' 1}
+.theme-garden .glitch::before{display:none}
+.theme-garden .glitch::after{content:"";position:static;display:inline-block;width:.17em;height:.17em;margin-left:.05em;border-radius:50%;
+  background:var(--accent);clip-path:none;animation:dotpulse 3s ease-in-out infinite;vertical-align:baseline}
+@keyframes dotpulse{50%{transform:scale(1.35)}}
+.theme-garden .ghead .title{font-size:clamp(48px,10vw,92px)}
+body.theme-garden.playing .ghead .title{font-size:clamp(34px,5vw,46px)}
+.theme-garden .ghead .sub{font-family:var(--mono);font-weight:700;letter-spacing:.2em;font-size:11.5px;color:var(--leaf)}
+.theme-garden .modes{border-radius:999px;padding:4px;background:rgba(31,59,45,.06);border-color:transparent;box-shadow:none;margin-top:18px}
+.theme-garden .modes a{border-radius:999px;font-family:var(--mono);font-weight:700;letter-spacing:.04em;font-size:13px;padding:8px 16px;color:var(--muted)}
+.theme-garden .modes a.on{background:var(--ink);color:#f8f1e4}
+.theme-garden .eyebrow{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.theme-garden .eyebrow.acc{color:var(--accent-dk)}
+
+/* pill buttons */
+.theme-garden .btn{font-family:var(--mono);font-weight:700;letter-spacing:.01em;text-transform:none;font-size:15px;margin:0;border-radius:999px;
+  color:#fff;background:var(--accent);padding:14px 26px;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px -12px rgba(200,60,90,.85)}
+.theme-garden .btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.theme-garden .btn:active{transform:translateY(1px);box-shadow:inset 0 2px 0 rgba(0,0,0,.12)}
+.theme-garden .btn.ghost{color:var(--ink);background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1.5px rgba(31,59,45,.28)}
+.theme-garden .btn.ghost:hover{background:#fff}
+.theme-garden .btn.big{font-size:17px;padding:17px 36px}
+.theme-garden .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.theme-garden .hud-box{border-radius:18px;background:#fffaf2;padding:9px 18px}
+.theme-garden .hud-box .val{font-family:var(--display);font-weight:600;font-size:30px;color:var(--ink);line-height:1.1}
+.theme-garden .hud-box .val.bump{animation:gbump .5s}
+@keyframes gbump{30%{transform:scale(1.25);color:var(--accent)}}
+.theme-garden .rules li::before{width:10px;height:10px;top:7px;border-radius:0 70% 0 70%;background:var(--leaf);box-shadow:none}
+.theme-garden .rules b{color:var(--ink)}
+.theme-garden .modal-back{background:rgba(52,44,30,.32)}
+.theme-garden .modal{border-radius:26px}
+.theme-garden .modal-title{font-family:var(--display);font-style:italic;font-weight:600;font-size:26px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.theme-garden .modal h4{font-family:var(--mono);font-weight:700;letter-spacing:.18em;font-size:11px}
+.theme-garden .stat{border-radius:16px;background:var(--panel-2);box-shadow:none;border:0}
+.theme-garden .stat b{font-family:var(--display);font-weight:600;color:var(--ink);font-size:28px}
+.theme-garden .stat span{font-family:var(--mono);font-weight:700;letter-spacing:.12em}
+.theme-garden .spark{border-radius:16px;background:var(--panel-2);box-shadow:none;border:0}
+.theme-garden .spark i{background:var(--accent);border-radius:6px 6px 2px 2px}
+.theme-garden .spark i.none{background:rgba(31,59,45,.1)}
+.theme-garden .spark i.today{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.theme-garden .toast{border-radius:999px;background:var(--ink);color:#f8f1e4;font-family:var(--mono);font-weight:700;letter-spacing:.04em;text-transform:none;font-size:14px;box-shadow:0 18px 40px -16px rgba(31,59,45,.8)}
+.theme-garden .next-tide{font-family:var(--mono);font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.theme-garden .next-tide b{color:var(--ink);font-family:var(--display);font-size:16px;letter-spacing:.04em}
+.theme-garden .mini{border-radius:20px;background:#fffaf2}
+.theme-garden .mini:hover{border-color:var(--c);box-shadow:0 1px 0 #fff inset,0 18px 40px -20px var(--c)}
+.theme-garden .mini-ic{width:54px;height:54px;flex-basis:54px;border-radius:14px;background:#1d2a23;overflow:hidden}
+.theme-garden .mini .nm{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:0;color:var(--ink)}
+.theme-garden .foot{color:var(--dim)}
+.theme-garden .foot a{color:var(--muted)}
+.theme-garden .hint{color:var(--muted)}
+
+/* ---------- kicker: small hand-lettered pink caps that rise in and gently "boil" ---------- */
+.kicker{display:block;font-family:'Gochi Hand','DM Sans',cursive;font-weight:400;font-size:18px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;
+  color:#d84a73;filter:url(#bl-boil);margin:0 0 6px;white-space:pre-wrap}
+.kicker .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.kicker .ch{display:inline-block;opacity:0;transform:translateY(.6em) rotate(-8deg) scale(.9)}
+.kicker.in .ch{animation:kin .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes kin{from{opacity:0;transform:translateY(.6em) rotate(-8deg) scale(.9)}to{opacity:1;transform:none}}
+.kicker.head{margin:0 0 2px;font-size:19px}
+body.playing .kicker.head{font-size:14px;margin:0}
+@media (prefers-reduced-motion:reduce){.kicker .ch{opacity:1;transform:none}.kicker.in .ch{animation:none}}
+
+/* ---------- intro ---------- */
+.bl-intro{display:grid;grid-template-columns:1fr;gap:6px;text-align:center}
+.bl-intro .lede{font-family:var(--display);font-size:22px;line-height:1.45;margin:6px auto 0;max-width:30ch;font-weight:500}
+.bl-h{font-family:var(--display);font-weight:600;font-size:clamp(25px,3.6vw,32px);line-height:1.18;letter-spacing:-.015em;margin:0 auto 10px;max-width:22ch;color:var(--ink)}
+.bl-row{display:flex;justify-content:center;gap:4px;margin:10px auto 2px;max-width:520px}
+.bl-row .pot{position:relative;left:auto;bottom:auto;width:20%;cursor:default}
+/* the intro pots sit on the sill of an arched glasshouse window */
+.bl-window{position:relative;width:min(560px,100%);margin:6px auto 2px;padding-top:30px;overflow:hidden;
+  border-radius:50% 50% 14px 14px / 96px 96px 14px 14px;background:linear-gradient(180deg,#eef4e6,#f7f1e4 85%);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.95),inset 0 0 0 4px rgba(31,59,45,.07),0 18px 40px -28px rgba(70,50,20,.5)}
+.bl-window::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1.5px),rgba(255,255,255,.95) calc(20% - 1.5px) 20%),
+    linear-gradient(transparent calc(42% - 1.5px),rgba(255,255,255,.95) calc(42% - 1.5px) 42%,transparent 42%),
+    radial-gradient(ellipse 60% 55% at 22% 0%,rgba(255,242,200,.95),transparent 70%)}
+.bl-window .bl-row{position:relative;max-width:none;gap:0;margin:0}
+.bl-window .sill{position:relative;height:12px;background:linear-gradient(#c49466,#a3754c);box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+.bl-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 0;text-align:left}
+.bl-steps div{background:var(--panel-2);border-radius:18px;padding:16px 16px 14px}
+.bl-steps b{display:block;font-family:var(--display);font-weight:600;font-size:19px;margin:2px 0 4px}
+.bl-steps span{font-size:14px;color:var(--muted);line-height:1.45;display:block}
+.bl-steps i{font-style:normal;font-family:var(--display);font-style:italic;color:var(--accent-dk);font-size:15px}
+
+/* ---------- play ---------- */
+.bl-hud{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin-bottom:16px}
+/* spare seed: sits inside the glasshouse frame, top right, no box */
+.seedbox{position:absolute;top:12px;right:16px;z-index:2;display:flex;align-items:center;gap:7px;
+  font-weight:700;font-size:12.5px;letter-spacing:.02em;color:var(--ink);transition:opacity .4s,filter .4s}
+.seedbox .ic{display:block;width:28px;height:28px;filter:drop-shadow(0 3px 4px rgba(90,55,25,.25));animation:seedbob 3.2s ease-in-out infinite}
+.seedbox .ic svg{width:100%;height:100%;display:block}
+@keyframes seedbob{50%{transform:translateY(-2px) rotate(-7deg)}}
+.seedbox.used{opacity:.5;filter:grayscale(1)}
+.seedbox.used .ic{animation:none}
+.seedbox.used .lbl::after{content:" · used"}
+.seedclip{position:absolute;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:4}
+.flyseed{position:absolute;left:0;top:0;width:26px;height:26px;filter:drop-shadow(0 4px 5px rgba(90,55,25,.3))}
+.flyseed svg{width:100%;height:100%;display:block}
+
+.greenhouse{position:relative;padding:22px 22px 18px;overflow:hidden;
+  background:linear-gradient(180deg,#eef4e6 0%,#f7f1e4 70%,#f6eee0 100%)!important}
+.greenhouse::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),rgba(31,59,45,.06) calc(20% - 1px) 20%),
+    radial-gradient(ellipse 60% 50% at 18% 0%,rgba(255,242,200,.9),transparent 70%)}
+/* glass roof: an arch over each of the five bays, with trailing ivy from the frame */
+.gh-roof{position:absolute;left:22px;right:22px;top:0;height:60px;pointer-events:none}
+.gh-roof svg{display:block;width:100%;height:100%}
+.gh-ivy{position:absolute;left:12px;top:-6px;width:34px;height:112px;pointer-events:none;transform-origin:50% 0;animation:ivysway 6s ease-in-out infinite}
+.gh-ivy svg{display:block;width:100%;height:100%}
+@keyframes ivysway{50%{transform:rotate(4deg)}}
+.greenhouse.windy .gh-ivy{animation:ivygust .45s ease-in-out infinite alternate}
+@keyframes ivygust{from{transform:rotate(-6deg)}to{transform:rotate(14deg)}}
+.say{position:relative;text-align:center;min-height:64px}
+.say .kicker{margin:0 0 2px;font-size:16px}
+.say .msg{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(22px,3vw,28px);line-height:1.2;color:var(--ink)}
+.say .msg.pop{animation:sayin .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes sayin{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px;min-height:12px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(31,59,45,.14);transition:background .2s,transform .25s}
+.dots i.on{background:var(--leaf);transform:scale(1.2)}
+.dots i.bad{background:#c0392b}
+
+.board{position:relative;height:clamp(190px,30vw,270px);margin-top:6px}
+.board .pot{position:absolute;bottom:0;width:20%;height:100%;display:flex;align-items:flex-end;justify-content:center;
+  background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.board .pot:focus-visible{outline:none}
+.board .pot:focus-visible svg{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px rgba(224,96,126,.9))}
+.board.locked .pot{cursor:default}
+.pot svg{width:min(100%,150px);height:auto;display:block;overflow:visible}
+.pot .plant{transform-box:view-box;transform-origin:50px 116px;animation:sway 4.6s ease-in-out infinite;animation-delay:var(--dl,0s);transition:filter .3s,opacity .3s}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.board.windy .plant{animation:gust .5s ease-in-out infinite alternate}
+@keyframes gust{from{transform:rotate(-9deg)}to{transform:rotate(5deg)}}
+.pot .head{transform-box:view-box;transform-origin:50px 48px;transform:scale(.84);filter:saturate(.8);
+  transition:transform .32s cubic-bezier(.2,1.7,.4,1),filter .2s}
+.pot .halo{transform-box:view-box;transform-origin:50px 48px;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1)}
+.pot.lit .head{transform:scale(1.18) rotate(-5deg);filter:saturate(1.15) brightness(1.04)}
+.pot.lit .halo{opacity:1;transform:scale(1)}
+.pot.hint .halo{opacity:.85;transform:scale(1);animation:hintp .7s ease-in-out infinite alternate}
+@keyframes hintp{to{transform:scale(1.15);opacity:.5}}
+/* wilt: colour drains while the stem bends over (the bend itself is drawn in bloom.js) */
+.pot.wilt .plant{animation:none;filter:grayscale(.85) brightness(.92);transition:filter .4s,opacity .6s}
+.pot.wilt .head{transform:scale(.8)}
+.pot .plant.gone{opacity:0}
+/* replant: the same flower sprouts from the soil and opens */
+.pot .lg,.pot .hg{transform-box:view-box}
+.pot .hg{transform-origin:50px 60px}
+.pot.sprout .stem{animation:stemgrow .55s cubic-bezier(.3,.6,.3,1) both}
+@keyframes stemgrow{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
+.pot.sprout .lf.l .lg{animation:leafgrow .45s .25s cubic-bezier(.2,1.6,.4,1) both}
+.pot.sprout .lf.r .lg{animation:leafgrow .45s .36s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes leafgrow{from{transform:scale(0)}}
+.pot.sprout .hg{animation:headgrow .55s .42s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes headgrow{from{transform:scale(0) rotate(-40deg)}}
+.pot:active .potbody{transform:translateY(1px)}
+.shelf{position:relative;height:18px;margin:0 -8px;border-radius:8px;background:linear-gradient(#c49466,#a3754c);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 12px 20px -10px rgba(90,55,25,.55)}
+.shelf::after{content:"";position:absolute;left:4%;right:4%;bottom:-16px;height:16px;background:linear-gradient(90deg,#8d6440 0 8px,transparent 8px calc(100% - 8px),#8d6440 calc(100% - 8px));}
+.keys{position:relative;height:30px;margin-top:20px}
+.keys span{position:absolute;width:20%;text-align:center}
+.keys kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:#fffaf2;border:1px solid var(--line);
+  box-shadow:0 2px 0 rgba(31,59,45,.12);font-family:var(--mono);font-weight:700;font-size:12px;color:var(--muted)}
+.wind{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.wind i{position:absolute;left:-40%;height:2px;width:38%;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);
+  animation:windline 1.15s ease-in forwards;opacity:.9}
+@keyframes windline{to{transform:translateX(380%)}}
+
+/* ---------- results ---------- */
+.bl-res{text-align:center}
+.grow{width:220px;height:220px;margin:4px auto 14px;display:block;overflow:visible}
+.grow .stem{fill:none;stroke:var(--leaf);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:var(--len,260);stroke-dashoffset:var(--len,260);animation:draw 1.3s .2s cubic-bezier(.4,.1,.3,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.grow .pop{transform-box:fill-box;transform-origin:center;animation:gpop .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes gpop{from{transform:scale(0);opacity:0}}
+.bl-big{font-family:var(--display);font-weight:600;font-size:clamp(72px,16vw,120px);line-height:.9;letter-spacing:-.03em;color:var(--ink)}
+.bl-big small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.2em;font-weight:700;color:var(--muted);text-transform:uppercase;margin-top:10px}
+.bl-rank{font-family:var(--display);font-style:italic;font-weight:600;font-size:clamp(26px,5vw,34px);color:var(--accent-dk);margin-top:14px}
+.bl-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 0}
+.bl-tiles div{background:var(--panel-2);border-radius:18px;padding:14px 8px}
+.bl-tiles b{display:block;font-family:var(--display);font-weight:600;font-size:26px;line-height:1.2}
+.bl-tiles span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.bl-trail{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:22px auto 0;max-width:460px}
+.bl-trail i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--leaf);animation:gpop .4s cubic-bezier(.2,1.6,.4,1) both}
+.bl-trail i.bz{background:#7fb3c9}
+.bl-trail i.rt{background:var(--sun);color:var(--ink)}
+.bl-trail i.x{background:#b9473c}
+.bl-legend{font-size:12px;color:var(--muted);margin-top:8px}
+.bl-legend em{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:0}
+
+@media (max-width:720px){
+  .theme-garden .panel{padding:22px 16px;border-radius:22px}
+  .bl-steps{grid-template-columns:1fr}
+  .greenhouse{padding:16px 10px 14px}
+  .keys{margin-top:16px}
+  .seedbox{top:9px;right:12px;font-size:11px;gap:5px}
+  .seedbox .ic{width:23px;height:23px}
+  .greenhouse .say{padding-top:22px}
+  .gh-roof{left:10px;right:10px;height:44px}
+  .gh-ivy{left:4px;width:24px;height:80px}
+  .kicker{font-size:16px}
+  .say .kicker{font-size:14.5px}
+  .bl-window{padding-top:22px;border-radius:50% 50% 12px 12px / 60px 60px 12px 12px}
+  .bl-tiles b{font-size:22px}
+}

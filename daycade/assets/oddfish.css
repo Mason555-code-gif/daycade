@@ -1,0 +1,64 @@
+/* =========================================================
+   DAYCADE — Odd Fish (the tank)
+   ========================================================= */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.of-play{width:min(900px,100%);margin:0 auto}
+
+.tank{--pbc:var(--accent);--glow:0 0 50px -18px var(--accent);height:clamp(380px,58vh,540px);padding:0;overflow:hidden;
+  background:
+    radial-gradient(120% 70% at 50% -10%,rgba(127,212,255,.20),transparent 60%),
+    linear-gradient(180deg,rgba(14,60,92,.78),rgba(4,18,36,.86) 70%,rgba(3,12,24,.92));
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tank::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;
+  background:
+    radial-gradient(40px 14px at 12% 100%,rgba(255,200,87,.16),transparent 70%),
+    radial-gradient(60px 16px at 70% 100%,rgba(95,242,208,.12),transparent 70%),
+    linear-gradient(0deg,rgba(2,8,16,.55),transparent)}
+.tank-cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.tank.jolt{animation:tjolt .4s}
+@keyframes tjolt{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+
+.tank .tbar{position:absolute;left:0;right:0;top:0;height:5px;background:var(--accent);transform-origin:left;
+  box-shadow:0 0 14px var(--accent);transition:background .3s;pointer-events:none;z-index:2}
+.tank .tbar.low{background:var(--coral);box-shadow:0 0 14px var(--coral);animation:blink .5s steps(2) infinite}
+.tank-top{position:absolute;left:14px;right:14px;top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none;z-index:2}
+.tank-info{font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tank-info b{color:#eaf7ff;font-weight:400}
+.tank-info .acc{color:var(--accent)}
+.strikes{display:flex;gap:6px}
+.strikes i{width:13px;height:13px;border-radius:50%;background:rgba(127,212,255,.25);box-shadow:inset 0 0 0 2px #7fd4ff,0 0 8px rgba(127,212,255,.5);transition:all .3s}
+.strikes i.used{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,92,122,.5);transform:scale(.7)}
+
+.sonar{position:absolute;right:14px;bottom:14px;z-index:3;--c:rgba(5,16,31,.9);--t:#c9a8ff;--pbc:#c9a8ff}
+.sonar .cost{margin-left:8px;color:#ff9e8c}
+.sonar-msg{position:absolute;left:14px;bottom:14px;right:180px;z-index:3;padding:9px 14px;background:rgba(5,16,31,.88);
+  box-shadow:inset 3px 0 0 #c9a8ff;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}
+.sonar-msg.show{opacity:1;transform:none}
+.sonar-msg b{color:#c9a8ff}
+.tank:has(.sonar.hidden) .sonar-msg{right:14px}
+
+.tank-banner{position:absolute;left:50%;top:44%;z-index:4;pointer-events:none;font-family:var(--display);font-size:clamp(22px,5vw,38px);
+  letter-spacing:.1em;text-transform:uppercase;color:#f3fbff;white-space:nowrap;opacity:0;transform:translate(-50%,-50%);
+  text-shadow:-3px 0 var(--coral),3px 0 var(--aqua),0 0 30px rgba(95,242,208,.35)}
+.tank-banner.show{animation:tban 1.5s ease-out forwards}
+@keyframes tban{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}
+  70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+
+.of-play .reveal-wrap{margin-top:16px}
+.stray-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;font-size:14px}
+.stray-list li{padding:8px 12px;background:var(--panel-2);box-shadow:inset 3px 0 0 #ff5c7a}
+.stray-list b{color:#ff9e8c}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.wchips span{padding:5px 10px;font-size:12px;background:rgba(95,242,208,.08);box-shadow:inset 0 0 0 1px rgba(95,242,208,.3);color:#cfeee6}
+.wchips span.odd{background:rgba(255,92,122,.14);box-shadow:inset 0 0 0 1px rgba(255,92,122,.6);color:#ffb3c1;font-weight:700}
+.rv-break{margin:12px 0 0;font-family:var(--display);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.row .rq::first-letter{text-transform:none}
+
+@media (max-width:640px){
+  .tank{height:clamp(420px,64vh,560px)}
+  .tank-top{left:10px;right:10px;top:12px}
+  .tank-info{font-size:9px}
+  .sonar{right:10px;bottom:10px}
+  .sonar-msg{left:10px;right:10px;bottom:58px;font-size:13px}
+  .tank:has(.sonar.hidden) .sonar-msg{bottom:10px}
+}
