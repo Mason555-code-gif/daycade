@@ -10,7 +10,7 @@ A little arcade of five original daily web games, each with its own look, plus a
 | Cipher | `daycade/cipher.html` | Crack the 4-glyph access code in six attempts |
 | Bloom | `daycade/bloom.html` | Watch the flowers bloom in order, then echo the sequence |
 
-The hub is `daycade/index.html`. `lanternfish.html`, `deeplure.html` and `shoal.html` are redirects from the old names.
+The hub is `daycade/index.html`. `shoal.html` redirects to Odd Fish (its old name).
 
 ## How the dailies work
 
