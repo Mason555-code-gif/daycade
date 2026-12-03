@@ -1,5 +1,5 @@
 /* =========================================================
-   Anglerithm — AI endpoint (POST /api/lantern)
+   Anglerithm — AI endpoint (POST /api/anglerithm)
    A Vercel serverless function (Node.js runtime, web-standard handler).
 
    Two actions, both answered by Claude with structured JSON output:
@@ -7,12 +7,12 @@
      { action: "next",  trail: [...], spark }  -> the next question, branching from the last answer
 
    Needs one environment variable on the host:  ANTHROPIC_API_KEY
-   Optional:                                    LURE_MODEL  (default claude-opus-5-5)
+   Optional:                                    ANGLERITHM_MODEL  (default claude-opus-5-5)
    ========================================================= */
 import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
-const MODEL = process.env.LURE_MODEL || "claude-opus-5-5";
+const MODEL = process.env.ANGLERITHM_MODEL || "claude-opus-5-5";
 // Server-side refusal fallbacks are supported on Opus/Sonnet/Fable, not on Haiku.
 const USE_FALLBACKS = !MODEL.startsWith("claude-haiku");
 

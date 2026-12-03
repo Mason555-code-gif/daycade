@@ -1,8 +1,8 @@
 ﻿"""Local preview server: serves ./daycade with caching disabled.
 
-It also answers POST /api/lantern with a FAKE "AI" so the Anglerithm screens
+It also answers POST /api/anglerithm with a FAKE "AI" so the Anglerithm screens
 (thinking lantern, chaining, judging) can be clicked through offline.
-This mock is for local testing only. The real endpoint is api/lantern.js,
+This mock is for local testing only. The real endpoint is api/anglerithm.js,
 which calls Claude once deployed with an ANTHROPIC_API_KEY.
 """
 import functools
@@ -69,7 +69,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if self.path.split("?")[0] != "/api/lantern":
+        if self.path.split("?")[0] != "/api/anglerithm":
             self.send_error(404)
             return
         length = int(self.headers.get("Content-Length") or 0)

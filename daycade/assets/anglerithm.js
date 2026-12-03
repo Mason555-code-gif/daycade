@@ -3,16 +3,16 @@
    An AI angler chains 8 questions: each new question grows out of
    your previous answer. Claude judges how rare each answer is and
    it sinks into the matching depth zone (same points as before).
-   Talks to /api/lantern (see api/lantern.js). If that endpoint is
+   Talks to /api/anglerithm (see api/anglerithm.js). If that endpoint is
    unreachable the game falls back to the built-in charted prompts.
    ========================================================= */
 (function () {
 'use strict';
 const { h, $, $$, sleep } = F;
 const PB = window.PromptBank;
-const ID = 'deeplure';
+const ID = 'anglerithm';
 const ROUNDS = 8, TIME = 25;
-const API = 'api/lantern';
+const API = 'api/anglerithm';
 const FORCED_OFFLINE = F.params.get('offline') === '1' || location.protocol === 'file:';
 
 const ZONES = [
@@ -53,7 +53,7 @@ const LANTERN = `<svg viewBox="0 0 16 24" shape-rendering="crispEdges" aria-hidd
   <g fill="#fff7cf"><rect x="7" y="10" width="2" height="5"/><rect x="6" y="12" width="4" height="2"/><rect x="7" y="9" width="1" height="1"/></g>
 </svg>`;
 
-window.DeepLure = function () {
+window.Anglerithm = function () {
   const g = F.game(ID);
   const MAX = ROUNDS * 100;
   F.chrome(ID, { onHelp: showHelp, onStats: () => F.showStats(ID) });
@@ -74,7 +74,7 @@ window.DeepLure = function () {
 
   /* ---------- question sources ---------- */
   function dailyOpener() {
-    const perm = F.rng('deeplure-openers-v1').shuffle(bankIds());
+    const perm = F.rng('anglerithm-openers-v1').shuffle(bankIds());
     const N = perm.length, d = F.dayNumber();
     return bankQ(perm[(((d - 1) % N) + N) % N]);
   }

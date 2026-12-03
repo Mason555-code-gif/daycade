@@ -102,12 +102,12 @@ body.theme-hub{transition:background-color .8s}
 .card .acts .go:focus-visible,.card .acts .inf:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 
 /* each card in its own skin */
-.c-deeplure{--acc:#ffc857;--acc-ink:#1a1204;background:#06111f;color:#eaf7ff;box-shadow:0 0 0 3px #16324d,0 20px 50px -24px #000;border-radius:4px}
-.c-deeplure:hover{box-shadow:0 0 0 3px #ffc857,0 24px 60px -20px rgba(255,200,87,.45)}
-.c-deeplure h3,.c-oddfish h3{font-family:'Silkscreen',monospace;font-weight:700;font-size:30px;letter-spacing:.04em}
-.c-deeplure .tag,.c-oddfish .tag{border-radius:0;font-family:'Silkscreen',monospace;font-weight:400}
-.c-deeplure .acts a,.c-oddfish .acts a{border-radius:0;font-family:'Silkscreen',monospace;font-weight:400;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.c-deeplure .art,.c-oddfish .art{image-rendering:pixelated}
+.c-anglerithm{--acc:#ffc857;--acc-ink:#1a1204;background:#06111f;color:#eaf7ff;box-shadow:0 0 0 3px #16324d,0 20px 50px -24px #000;border-radius:4px}
+.c-anglerithm:hover{box-shadow:0 0 0 3px #ffc857,0 24px 60px -20px rgba(255,200,87,.45)}
+.c-anglerithm h3,.c-oddfish h3{font-family:'Silkscreen',monospace;font-weight:700;font-size:30px;letter-spacing:.04em}
+.c-anglerithm .tag,.c-oddfish .tag{border-radius:0;font-family:'Silkscreen',monospace;font-weight:400}
+.c-anglerithm .acts a,.c-oddfish .acts a{border-radius:0;font-family:'Silkscreen',monospace;font-weight:400;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.c-anglerithm .art,.c-oddfish .art{image-rendering:pixelated}
 .c-oddfish{--acc:#5ff2d0;--acc-ink:#03201a;background:#062a33;color:#eafffb;box-shadow:0 0 0 3px #11505c,0 20px 50px -24px #000;border-radius:4px}
 .c-oddfish:hover{box-shadow:0 0 0 3px #5ff2d0,0 24px 60px -20px rgba(95,242,208,.4)}
 .c-parallax{--acc:#39e7ff;--acc-ink:#04030a;background:linear-gradient(170deg,#11103a,#07061a 60%);color:#eef0ff;border:1px solid rgba(125,145,255,.25);box-shadow:0 20px 50px -24px #000}

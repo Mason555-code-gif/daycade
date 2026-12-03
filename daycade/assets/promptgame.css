@@ -82,7 +82,7 @@
 .answer-row .btn{align-self:stretch;margin:3px}
 .reveal-wrap{min-height:4px}
 
-/* water column (Lanternfish) */
+/* water column (Anglerithm) */
 .column{position:relative;height:460px;padding:0;display:flex;flex-direction:column;overflow:hidden}
 .column .surface{position:relative;flex:0 0 28px;background:linear-gradient(rgba(170,230,255,.28),rgba(170,230,255,.02));border-bottom:2px dashed rgba(200,240,255,.3)}
 .column .surface::after{content:"surface";position:absolute;left:12px;top:7px;font-family:var(--display);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}

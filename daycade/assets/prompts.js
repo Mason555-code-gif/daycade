@@ -1,5 +1,5 @@
 /* =========================================================
-   DAYCADE — prompt bank for Shoal & Lanternfish
+   DAYCADE — prompt bank for Odd Fish & Anglerithm
    Each prompt: [question, tier1 (most said) … tier5 (rarest)]
    Answers are comma-separated; "/" separates aliases.
    Tier 1 is ordered: first = the shoal's #1 answer.

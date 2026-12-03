@@ -148,7 +148,7 @@ function findColor(cv, [r, g, b]) {
   return { x: cv.width, y: 0 };
 }
 const ART = {
-  deeplure(a, t) {
+  anglerithm(a, t) {
     const c = a.ctx, W = a.cv.width, H = a.cv.height, S = a.st;
     if (!S.init) {
       S.init = true;
