@@ -6,8 +6,16 @@
    ========================================================= */
 (function () {
 'use strict';
-const STEP = 150, PER = 3, ENT = 720;
-const Y = (n) => 60 + n * STEP;
+const ENT = 720;
+/* Every zone keeps a fixed size on screen; the pace (rhymes needed per zone) depends on the mode.
+   Free play: 3 per overworld zone, 15 for the Core (two word changes), 9 per underworld/liminality layer.
+   Daily: 2 per overworld zone, 4 for the Core, 2 per layer, so the bottom of the Underworld is reachable. */
+const PACES = { free: { o: 3, c: 15, l: 9 }, daily: { o: 2, c: 4, l: 2 } };
+let PACE = PACES.free;
+const ZPX = { o: 450, c: 2250, l: 1350 }, ZT1 = 135;
+const coreFirst = () => 1 + 7 * PACE.o, underFirst = () => coreFirst() + PACE.c, limFirst = () => underFirst() + 10 * PACE.l;
+const zoneHeight = (k) => k < 8 ? ZPX.o : k === 8 ? ZPX.c : ZPX.l;
+const zoneCount = (k) => k < 8 ? PACE.o : k === 8 ? PACE.c : PACE.l;
 const ZONES = [
   { id: 'entrance', name: 'Sea cave entrance', bg: ['#0b1c26', '#0b1c26'], rock: '#3a4a52', rim: '#5d7380', frac: 0.18, dark: 0.15 },
   { id: 'bats', name: 'Bat cave', bg: ['#1f2f38', '#17232b'], rock: '#2b3b45', rim: '#3d5361', frac: 0.17, dark: 0.32 },
@@ -19,10 +27,9 @@ const ZONES = [
   { id: 'ruins', name: 'Lost ruins', bg: ['#132219', '#0f1b14'], rock: '#1c3124', rim: '#2e5038', frac: 0.13, dark: 0.45 },
   { id: 'core', name: 'The Core', bg: ['#140b2b', '#0d0720'], rock: '#1b1342', rim: '#3d2c96', frac: 0.12, dark: 0.3 },
 ];
-/* Overworld: zones 0-7 last 3 rhymes each; the Core (8) runs from rhyme 22 to 63 (five word changes).
-   Underworld: zones 9-18 = layers −1…−10, one word (9 rhymes) each.
-   Liminality: zone 19+ = layers α, β, … ω, then α+1 … forever, one word each. */
-const CORE_FIRST = 22, UNDER_FIRST = 64, PER_LAYER = 9, LIM_K = 19, LIM_FIRST = UNDER_FIRST + 10 * PER_LAYER;
+/* Overworld: zones 0-8 (the Core is 8). Underworld: zones 9-18 = layers −1…−10.
+   Liminality: zone 19+ = layers α, β, … ω, then α+1 … forever. */
+const LIM_K = 19;
 const UWT = [
   { id: 'code', label: 'Code', bg: ['#020a05', '#031208'], rock: '#06140b', rim: '#16e08a', frac: 0.12, dark: 0.35, color: '#3dff9a', dust: '#3dff9a', pat: 'grid' },
   { id: 'glitch', label: 'Glitch', bg: ['#0c0414', '#120621'], rock: '#1a0a2a', rim: '#ff2bd6', frac: 0.11, dark: 0.3, color: '#ff4fe0', dust: '#4ff2ff', pat: 'scan' },
@@ -56,11 +63,14 @@ const Z = (k) => {
   }
   return ZCACHE.get(k);
 };
-const firstStep = (k) => k <= 0 ? 0 : k < 8 ? 3 * k - 2 : k === 8 ? CORE_FIRST : UNDER_FIRST + PER_LAYER * (k - 9);
-const zoneIndexOfStep = (n) => n <= 0 ? 0 : n < CORE_FIRST ? Math.ceil(n / PER) : n < UNDER_FIRST ? 8 : 9 + Math.floor((n - UNDER_FIRST) / PER_LAYER);
-const zoneTop = (k) => k === 0 ? -1e9 : Y(firstStep(k)) - STEP / 2;
-const zoneAtY = (y) => zoneIndexOfStep(Math.floor((y - 60 + STEP / 2) / STEP));
-const metres = (n) => n * 12;
+const firstStep = (k) => k <= 0 ? 0 : k < 8 ? 1 + PACE.o * (k - 1) : k === 8 ? coreFirst() : underFirst() + PACE.l * (k - 9);
+const zoneIndexOfStep = (n) => n <= 0 ? 0 : n < coreFirst() ? 1 + Math.floor((n - 1) / PACE.o) : n < underFirst() ? 8 : 9 + Math.floor((n - underFirst()) / PACE.l);
+const zoneTop = (k) => k <= 0 ? -1e9 : k <= 8 ? ZT1 + ZPX.o * (k - 1) : ZT1 + ZPX.o * 7 + ZPX.c + ZPX.l * (k - 9);
+const zoneAtY = (y) => y < ZT1 ? 0 : y < zoneTop(8) ? 1 + Math.floor((y - ZT1) / ZPX.o) : y < zoneTop(9) ? 8 : 9 + Math.floor((y - zoneTop(9)) / ZPX.l);
+/* where the n-th rhyme sits: spread evenly through its zone */
+function Y(n) { if (n <= 0) return 60; const k = zoneIndexOfStep(n), i = n - firstStep(k); return zoneTop(k) + (i + 0.5) * zoneHeight(k) / zoneCount(k); }
+const metres = (n) => n <= 0 ? 0 : Math.round((Y(n) - 60) / 12.5);
+const zoneMetres = (k) => k <= 0 ? 0 : Math.round((zoneTop(k) - 60) / 12.5);
 
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -232,10 +242,16 @@ function drawWalls() {
     ctx.beginPath(); ctx.moveTo(s < 0 ? 0 : W, sy(y0));
     for (let y = y0; y <= y1; y += step) ctx.lineTo(wallX(s, y), sy(y));
     ctx.lineTo(s < 0 ? 0 : W, sy(y1)); ctx.closePath();
-    const k = zoneAtY(camY + H / 2), z = Z(k), edge = wallX(s, camY + H / 2);
-    const g = ctx.createLinearGradient(s < 0 ? 0 : W, 0, edge, 0);
-    g.addColorStop(0, mix(z.rock, '#000000', 0.75)); g.addColorStop(0.7, mix(z.rock, '#000000', 0.25)); g.addColorStop(1, z.rock);
-    ctx.fillStyle = g; ctx.fill();
+    // each zone's stretch of wall in its own rock colour
+    ctx.save(); ctx.clip();
+    for (let k = zoneAtY(y0); k <= zoneAtY(y1); k++) {
+      const z = Z(k), ya = Math.max(y0, k ? zoneTop(k) : y0), yb = Math.min(y1, zoneTop(k + 1)), edge = wallX(s, (ya + yb) / 2);
+      if (yb <= ya) continue;
+      const g = ctx.createLinearGradient(s < 0 ? 0 : W, 0, edge, 0);
+      g.addColorStop(0, mix(z.rock, '#000000', 0.75)); g.addColorStop(0.7, mix(z.rock, '#000000', 0.25)); g.addColorStop(1, z.rock);
+      ctx.fillStyle = g; ctx.fillRect(0, sy(ya) - 1, W, sy(yb) - sy(ya) + 2);
+    }
+    ctx.restore();
     // rock texture: strata and cracks
     ctx.save(); ctx.clip();
     for (let i = Math.max(0, Math.floor((camY - 80) / 70)); i <= (camY + H + 80) / 70; i++) {
@@ -300,8 +316,9 @@ function visibleDecor() {
   return out;
 }
 function drawDecor(t) {
-  lights.length = 0;
+  lights.length = 0; const late = [];
   for (const d of visibleDecor()) {
+    if (d.t === 'tear') { late.push(d); continue; }
     const yy = sy(d.y ?? d.y0);
     if (d.y1 != null) { if (sy(d.y1) < -60 || sy(d.y0) > H + 60) continue; }
     else if (d.t !== 'core' && (yy < -260 || yy > H + 260)) continue;
@@ -321,7 +338,7 @@ function drawDecor(t) {
       case 'cart': { const x = wallX(1, d.y); ctx.fillStyle = '#3b2a1a'; ctx.fillRect(x - 90, yy + 16, 90, 8); ctx.fillStyle = '#5b5f66'; ctx.beginPath(); ctx.moveTo(x - 80, yy - 14); ctx.lineTo(x - 20, yy - 14); ctx.lineTo(x - 26, yy + 10); ctx.lineTo(x - 74, yy + 10); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#7b8088'; ctx.fillRect(x - 82, yy - 17, 64, 4);
         ['#ffcf4a', '#9ff0ff', '#e2803a', '#ffcf4a'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 68 + i * 13, yy - 18, 5, 0, 7); ctx.fill(); });
         ctx.fillStyle = '#222'; for (const wx of [x - 66, x - 34]) { ctx.beginPath(); ctx.arc(wx, yy + 13, 5, 0, 7); ctx.fill(); } break; }
-      case 'crack': { const xl = wallX(-1, d.y), xr = wallX(1, d.y), R = rng(42); const open = step >= PER * 3 + 1;
+      case 'crack': { const xl = wallX(-1, d.y), xr = wallX(1, d.y), R = rng(42); const open = step >= firstStep(4);
         lights.push([W / 2, yy, open ? 260 : 150 + Math.sin(t * 3) * 20, '#b26bff', open ? 0.75 : 0.5]);
         ctx.strokeStyle = open ? '#f1dcff' : '#d9b8ff'; ctx.lineWidth = open ? 6 : 3; ctx.beginPath(); ctx.moveTo(xl, yy);
         for (let x = xl; x < xr; x += 14) ctx.lineTo(x, yy + (R() - 0.5) * 16); ctx.lineTo(xr, yy); ctx.stroke(); break; }
@@ -350,6 +367,7 @@ function drawDecor(t) {
       default: drawUnder(d, yy, t);
     }
   }
+  for (const d of late) drawTear(sy(d.y), t);
 }
 
 
@@ -547,9 +565,20 @@ function buildUnder(k) {
       for (let i = 0; i < n(2); i++) add({ t: 'island', x: 0.3 + R() * 0.4, y: yr(), w: 60 + R() * 50 });
       for (let i = 0; i < n(4); i++) add({ t: 'bird', y: yr(), ph: R() * 9, sp: 0.15 + R() * 0.2 });
       break;
-    case 'sketch':
-      for (let i = 0; i < n(9); i++) add({ t: 'doodle', x: 0.18 + R() * 0.64, y: yr(), g: Math.floor(R() * 5), s: 0.7 + R() * 0.8, ph: R() * 6 });
-      break;
+    case 'sketch': {
+      for (let i = 0; i < n(3.5); i++) add({ t: 'doodle', x: 0.3 + R() * 0.4, y: yr(a, b - 200), g: Math.floor(R() * 8), s: 0.7 + R() * 0.8, ph: R() * 6 });
+      // the page has been torn and taped back together
+      for (let i = 0; i < n(1.2); i++) add({ t: 'rip', x: 0.22 + R() * 0.56, y: yr(a + 80, b - 260), w: 50 + R() * 110, h: 26 + R() * 50, seed: R() * 1e6, rot: (R() - 0.5) * 0.6 });
+      // and someone has been writing on the walls. It gets worse further down the page.
+      const SCR = ['IT KEEPS GOING', 'who is drawing this', 'TURN BACK', 'i was here', 'the lights hum', 'COUNT THE PAGES', 'it was not me', 'NO EXIT', 'HELP', 'keep rhyming', 'dont stop', 'they erased the door', 'STAY ON THE PAGE', 'did you hear that', 'its not finished', 'WHO TORE THIS'];
+      const nScr = n(3.4);
+      for (let i = 0; i < nScr; i++) { const f = i / nScr, y = a + 60 + Math.pow(f, 0.8) * (b - a - 300); add({ t: 'scrawl', side: i % 2 ? 1 : -1, y, txt: SCR[Math.floor(R() * SCR.length)], red: R() < 0.25 + f * 0.4, mad: f, rot: (R() - 0.5) * (0.15 + f * 0.5), s: 0.85 + R() * 0.5 }); }
+      for (let i = 0; i < n(1.4); i++) add({ t: 'arrow', side: side(), y: yr(a, b - 120), dir: R() < 0.7 ? 1 : 0, red: R() < 0.4, s: 0.8 + R() * 0.6 });
+      for (let i = 0; i < n(1); i++) add({ t: 'tally', side: side(), y: yr(), c: 4 + Math.floor(R() * 14) });
+      for (let i = 0; i < n(1.2); i++) add({ t: 'creep', side: side(), y: yr(a + 200, b - 160), g: Math.floor(R() * 4), s: 0.8 + R() * 0.5, ph: R() * 6 });
+      add({ t: 'scrawl', side: 0, y: b - 120, txt: 'don’t look for the exit', red: true, mad: 1, rot: -0.03, s: 1.5, last: true });
+      add({ t: 'tear', y: b });
+      break; }
   }
   return out;
 }
@@ -618,8 +647,20 @@ function drawUnder(d, yy, t) {
       else if (d.g === 1) { for (let a = 0; a < 18; a += 0.3) ctx.lineTo(Math.cos(a) * a * 1.3, Math.sin(a) * a * 1.3); }
       else if (d.g === 2) { ctx.arc(0, 0, 20, 0, 7); ctx.moveTo(-7, -5); ctx.arc(-7, -5, 1.5, 0, 7); ctx.moveTo(9, -5); ctx.arc(7, -5, 1.5, 0, 7); ctx.moveTo(10, 4); ctx.arc(0, 4, 10, 0, Math.PI); }
       else if (d.g === 3) { ctx.moveTo(-24, 0); ctx.lineTo(20, 0); ctx.moveTo(10, -9); ctx.lineTo(20, 0); ctx.lineTo(10, 9); }
-      else { ctx.moveTo(0, 18); ctx.bezierCurveTo(-26, -4, -12, -24, 0, -8); ctx.bezierCurveTo(12, -24, 26, -4, 0, 18); }
+      else if (d.g === 4) { ctx.moveTo(0, 18); ctx.bezierCurveTo(-26, -4, -12, -24, 0, -8); ctx.bezierCurveTo(12, -24, 26, -4, 0, 18); }
+      else if (d.g === 5) { ctx.ellipse(0, 0, 22, 11, 0, 0, 7); ctx.moveTo(7, 0); ctx.arc(0, 0, 7, 0, 7); for (let i = -3; i <= 3; i++) { ctx.moveTo(i * 6, -11); ctx.lineTo(i * 7, -17); } }
+      else if (d.g === 6) { ctx.moveTo(0, -12); ctx.arc(0, -18, 6, Math.PI / 2, Math.PI * 2.5); ctx.moveTo(0, -12); ctx.lineTo(0, 8); ctx.lineTo(-7, 22); ctx.moveTo(0, 8); ctx.lineTo(7, 22); ctx.moveTo(-14, -4); ctx.lineTo(14, -4); }
+      else { ctx.rect(-12, -20, 24, 40); ctx.moveTo(6, 2); ctx.arc(5, 2, 1.5, 0, 7); }
       ctx.stroke(); ctx.restore(); break; }
+    case 'rip': drawRip(d, yy); break;
+    case 'scrawl': drawScrawl(d, yy, t); break;
+    case 'arrow': { const x = d.side < 0 ? wallX(-1, d.y) + 40 : wallX(1, d.y) - 40; ctx.save(); ctx.translate(x, yy); ctx.scale(d.s, d.s); ctx.strokeStyle = d.red ? 'rgba(150,24,24,.8)' : 'rgba(40,40,40,.7)'; ctx.lineWidth = d.red ? 4 : 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+      if (d.dir) { ctx.moveTo(0, -34); ctx.quadraticCurveTo(4, 0, 0, 30); ctx.moveTo(-12, 16); ctx.lineTo(0, 31); ctx.lineTo(11, 15); } else { const s2 = -d.side; ctx.moveTo(-30 * s2, 2); ctx.quadraticCurveTo(0, -5, 28 * s2, 0); ctx.moveTo(14 * s2, -11); ctx.lineTo(29 * s2, 0); ctx.lineTo(15 * s2, 10); }
+      ctx.stroke(); ctx.restore(); break; }
+    case 'tally': { const x0 = d.side < 0 ? wallX(-1, d.y) + 26 : wallX(1, d.y) - 26 - Math.ceil(d.c / 5) * 34; ctx.strokeStyle = 'rgba(40,40,40,.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let i = 0; i < d.c; i++) { const g = Math.floor(i / 5), j = i % 5, x = x0 + g * 34 + j * 6; if (j < 4) { ctx.moveTo(x + Math.sin(i * 7) * 1.5, yy - 12); ctx.lineTo(x - Math.sin(i * 3) * 1.5, yy + 12); } else { ctx.moveTo(x0 + g * 34 - 4, yy + 8); ctx.lineTo(x0 + g * 34 + 24, yy - 9); } }
+      ctx.stroke(); break; }
+    case 'creep': drawCreep(d, yy, t); break;
   }
 }
 
@@ -634,7 +675,7 @@ const flatQ = (u0, u1, h, z0, z1) => [P3(u0, h, z0), P3(u1, h, z0), P3(u1, h, z1
 const faceQ = (u0, u1, h0, h1, z) => [P3(u0, h0, z), P3(u1, h0, z), P3(u1, h1, z), P3(u0, h1, z)];
 const hr = (i, s = 0) => rng(i * 131 + s * 977 + 7)();
 const fogk = (z, zf) => Math.max(0, Math.min(1, 1 - z / zf));
-function rep(gap, count, tr, fn) { const off = ((tr % gap) + gap) % gap, base = Math.floor(tr / gap); for (let i = count; i >= 0; i--) { const z = i * gap - off + 0.04; if (z > 0.01) fn(z, base + i); } }
+function rep(gap, count, tr, fn, span = 0.35) { const off = ((tr % gap) + gap) % gap, base = Math.floor(tr / gap), lo = -Math.ceil(span / gap) - 1; for (let i = count; i >= lo; i--) { const z = i * gap - off + 0.04; if (z > -span && z > -0.85) fn(z, base + i); } }
 function grad(pts, cn, cf, axis) {
   const [vx, vy] = SV, g = axis === 'x' ? ctx.createLinearGradient(pts[0][0], 0, vx, 0) : ctx.createLinearGradient(0, pts[0][1], 0, vy);
   g.addColorStop(0, cn); g.addColorStop(1, cf); return g;
@@ -699,6 +740,59 @@ function ground(c) { ctx.fillStyle = c; ctx.fillRect(0, SV[1] - 1, W, H - SV[1] 
 function sky(top, bot, y1) { const g = ctx.createLinearGradient(0, 0, 0, y1); g.addColorStop(0, top); g.addColorStop(1, bot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y1 + 2); }
 function puffs(t, c, n, y0, y1, sp) { ctx.fillStyle = c; for (let i = 0; i < n; i++) { const x = ((hr(i, 9) * W + t * sp * (0.5 + hr(i, 8))) % (W + 300)) - 150, y = y0 + hr(i, 7) * (y1 - y0), s = 0.6 + hr(i, 6); ctx.beginPath(); ctx.ellipse(x, y, 60 * s, 18 * s, 0, 0, 7); ctx.ellipse(x + 30 * s, y - 12 * s, 36 * s, 18 * s, 0, 0, 7); ctx.ellipse(x - 28 * s, y - 6 * s, 28 * s, 14 * s, 0, 0, 7); ctx.fill(); } }
 
+/* text painted onto a side wall (u fixed), running along the wall between depths z0 and z1 and heights h0..h1.
+   Each letter gets its own perspective, so it lies flat on the wall instead of facing the camera. */
+function wallText(txt, u, h0, h1, z0, z1, color, o = {}) {
+  const chars = [...txt]; if (!chars.length) return;
+  ctx.save(); ctx.font = `${o.weight || 800} 100px ${o.font || 'Unbounded, sans-serif'}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = color;
+  const ws = chars.map((c) => ctx.measureText(c).width), tot = ws.reduce((a, b) => a + b, 0) || 1;
+  if (o.fit) { const nat = (tot / 100) * (h1 - h0) * 1.08 * H / (1.12 * W), span = z1 - z0; if (nat < span) { const m = (z0 + z1) / 2; z0 = m - nat / 2; z1 = m + nat / 2; } }
+  if (o.glow) { ctx.shadowColor = color; ctx.shadowBlur = o.glow; }
+  const right = u > 0.5; let acc = 0;   // the right-hand wall reads from far to near, the left from near to far
+  for (let i = 0; i < chars.length; i++) {
+    const f0 = acc / tot, f1 = (acc + ws[i]) / tot; acc += ws[i];
+    const za = right ? z1 - (z1 - z0) * f0 : z0 + (z1 - z0) * f0, zb = right ? z1 - (z1 - z0) * f1 : z0 + (z1 - z0) * f1;
+    if (Math.min(za, zb) < -0.8 || chars[i] === ' ') continue;
+    const A = P3(u, h1, za), B = P3(u, h1, zb), C = P3(u, h0, za);
+    ctx.save(); ctx.transform((B[0] - A[0]) / ws[i], (B[1] - A[1]) / ws[i], (C[0] - A[0]) / 100, (C[1] - A[1]) / 100, A[0], A[1]); ctx.fillText(chars[i], 0, 50); ctx.restore();
+  }
+  ctx.restore();
+}
+/* one house of the perfect town: a real box with a pitched roof, its front door facing the road */
+function townHouse(side, z, k, t) {
+  const a = side < 0 ? -0.7 : 1.12, b = side < 0 ? -0.12 : 1.7, nu = side < 0 ? b : a, fu = side < 0 ? a : b, mid = (a + b) / 2;
+  const z0 = z + 0.2, z1 = z + 0.78, ev = 0.5, rg = 0.8, oh = 0.04;
+  ctx.globalAlpha = k;
+  // lawn, path, picket fence and mailbox
+  poly(flatQ(Math.min(nu, nu - side * 0.02), side < 0 ? 0.28 : 0.72, 0.001, z0 + 0.25, z0 + 0.33), '#d8d2c4');
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 2.5 * SS(z)); ctx.beginPath(); const fu2 = side < 0 ? 0.21 : 0.79;
+  for (let zz = z; zz < z + 1; zz += 0.05) { if (zz > z0 + 0.24 && zz < z0 + 0.34) continue; const p = P3(fu2, 0, zz), q = P3(fu2, 0.06, zz); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+  for (const [s0, s1] of [[z, z0 + 0.24], [z0 + 0.34, z + 1]]) { const p = P3(fu2, 0.045, s0), q = P3(fu2, 0.045, s1); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+  ctx.stroke();
+  { const mu = side < 0 ? 0.24 : 0.76; box(mu - 0.004, mu + 0.004, 0, 0.09, z0 + 0.2, z0 + 0.208, '#5a4a3a', '#4a3a2a', null); box(mu - 0.016, mu + 0.016, 0.09, 0.12, z0 + 0.18, z0 + 0.23, '#2f5a8a', '#244a72', '#3a6a9a'); }
+  // the front of the house, facing the road
+  poly(wallQ(nu, 0, ev, z0, z1), '#f6f4ee');
+  ctx.strokeStyle = 'rgba(120,110,90,.12)'; ctx.lineWidth = 1; ctx.beginPath(); for (let h = 0.035; h < ev; h += 0.035) { const p = P3(nu, h, z0), q = P3(nu, h, z1); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); } ctx.stroke();
+  for (const [w0, w1] of [[z0 + 0.06, z0 + 0.17], [z0 + 0.41, z0 + 0.52]]) {
+    poly(wallQ(nu, 0.14, 0.36, w0 - 0.008, w1 + 0.008), '#ffffff'); poly(wallQ(nu, 0.155, 0.345, w0, w1), '#8fbfe2');
+    poly(wallQ(nu, 0.25, 0.255, w0, w1), '#ffffff'); poly(wallQ(nu, 0.14, 0.36, w0 - 0.03, w0 - 0.012), '#2f5a3a'); poly(wallQ(nu, 0.14, 0.36, w1 + 0.012, w1 + 0.03), '#2f5a3a');
+  }
+  poly(wallQ(nu, 0, 0.3, z0 + 0.255, z0 + 0.325), '#ffffff'); poly(wallQ(nu, 0, 0.285, z0 + 0.262, z0 + 0.318), '#b8322a');
+  { const kn = P3(nu, 0.14, z0 + 0.31); ctx.fillStyle = '#e8c35a'; ctx.beginPath(); ctx.arc(kn[0], kn[1], Math.max(1, 2.5 * SS(z0)), 0, 7); ctx.fill(); }
+  box(Math.min(nu, nu - side * 0.06), Math.max(nu, nu - side * 0.06), 0, 0.025, z0 + 0.24, z0 + 0.34, '#cfc9bb', '#b5afa2', '#dcd6c8');   // the front step
+  // the roof slope you can see, then the gable end that faces you
+  const eu = nu - side * oh;   // the eave hangs out over the front
+  poly([P3(eu, ev - 0.02, z0 - 0.03), P3(mid, rg, z0 - 0.03), P3(mid, rg, z1 + 0.03), P3(eu, ev - 0.02, z1 + 0.03)], '#a8342a');
+  ctx.strokeStyle = 'rgba(60,10,8,.25)'; ctx.lineWidth = 1; ctx.beginPath(); for (let f = 0.12; f < 1; f += 0.12) { const uu = eu + (mid - eu) * f, hh = ev - 0.02 + (rg - ev + 0.02) * f, p = P3(uu, hh, z0 - 0.03), q = P3(uu, hh, z1 + 0.03); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); } ctx.stroke();
+  poly([P3(a, 0, z0), P3(b, 0, z0), P3(b, ev, z0), P3(mid, rg, z0), P3(a, ev, z0)], '#e7e3d9');
+  for (const [p0, p1] of [[a + 0.1, a + 0.2], [b - 0.2, b - 0.1]]) { poly(faceQ(p0 - 0.008, p1 + 0.008, 0.14, 0.36, z0), '#ffffff'); poly(faceQ(p0, p1, 0.155, 0.345, z0), '#8fbfe2'); poly(faceQ(p0, p1, 0.248, 0.256, z0), '#ffffff'); }
+  poly(faceQ(mid - 0.05, mid + 0.05, 0.56, 0.68, z0), '#ffffff'); poly(faceQ(mid - 0.04, mid + 0.04, 0.57, 0.67, z0), '#8fbfe2');
+  ctx.strokeStyle = '#8a2a22'; ctx.lineWidth = Math.max(1.5, 6 * SS(z0)); ctx.lineJoin = 'round'; ctx.beginPath(); { const p = P3(a - 0.03, ev - 0.02, z0 - 0.03), q = P3(mid, rg + 0.01, z0 - 0.03), r = P3(b + 0.03, ev - 0.02, z0 - 0.03); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); } ctx.stroke();
+  box(mid - side * 0.12 - 0.03, mid - side * 0.12 + 0.03, 0.66, 0.92, z1 - 0.16, z1 - 0.1, '#9a5a44', '#7a4434', '#6a3a2c');
+  // a tree on the lawn
+  { const tp = P3(side < 0 ? 0.06 : 0.94, 0, z + 0.06), s = SS(z + 0.06); ctx.fillStyle = '#6a4a30'; ctx.fillRect(tp[0] - 5 * s, tp[1] - 120 * s, 10 * s, 120 * s); ctx.fillStyle = '#3f8a3a'; ctx.beginPath(); ctx.arc(tp[0], tp[1] - 150 * s, 60 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#56a44a'; ctx.beginPath(); ctx.arc(tp[0] - 18 * s, tp[1] - 168 * s, 34 * s, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
 /* ---------- the Backrooms (level 0): yellow wallpaper, buzzing lights, doors set into the walls ---------- */
 function sceneBackrooms(tr, t) {
   room({ floor: ['#8f7e45', '#4a4022'], ceil: ['#d9d09a', '#6a6236'], wl: ['#d8c574', '#5e5326'], wr: ['#d2bf6c', '#5e5326'] });
@@ -799,17 +893,41 @@ const LSC = [
     rep(0.6, 20, tr, (z, i) => { const p = P3(i % 2 ? 1 : 0, 0.55, z); textAt('ABCDEFGHIJKLMNOPQRSTUVWXYZ'[((i % 26) + 26) % 26], p, 70, C[((i % 4) + 4) % 4], SS(z)); });
     fogOver('#c8d4e0', 0.55);
   },
-  // δ endless airport concourse
+  // δ endless airport concourse: windows down the left, gate after gate down the right, each with its own electronic sign
   (tr, t) => {
-    room({ floor: ['#c9d0d6', '#8f9aa4'], ceil: ['#f2f4f6', '#a4acb4'], wr: ['#e6eaee', '#9aa4ae'] });
+    room({ floor: ['#56606e', '#262c34'], ceil: ['#f2f4f6', '#a4acb4'], wr: ['#e3e7eb', '#97a1ab'] });
+    // patterned airport carpet
+    ctx.strokeStyle = 'rgba(160,190,220,.08)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u = 0.04; u < 1; u += 0.09) { const a = P3(u, 0, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); } rep(0.09, 70, tr, (z) => { const a = P3(0, 0, z), b = P3(1, 0, z); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
     { const p = [P3(0, 0, 0), P3(0, 1, 0), [SV[0], SV[1]]]; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3a56a'); g.addColorStop(0.55, '#f6d29a'); g.addColorStop(1, '#6c86b0'); poly(p, g); }
+    rep(4.5, 3, tr, (z) => { const p = P3(-0.4, 0.55, z); const s = SS(z) * 2; ctx.fillStyle = '#3a4250'; ctx.beginPath(); ctx.ellipse(p[0], p[1], 60 * s, 8 * s, -0.08, 0, 7); ctx.fill(); ctx.fillRect(p[0] - 10 * s, p[1] - 22 * s, 14 * s, 22 * s); });
     rep(0.28, 50, tr, (z) => { const a = P3(0, 0.02, z), b = P3(0, 0.98, z); ctx.strokeStyle = '#2b3138'; ctx.lineWidth = Math.max(1, 9 * SS(z)); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
     { const a = P3(0, 0.08, 0); ctx.strokeStyle = '#2b3138'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); }
-    rep(4.5, 3, tr, (z, i) => { const p = P3(-0.4, 0.55, z); const s = SS(z) * 2; ctx.fillStyle = '#3a4250'; ctx.beginPath(); ctx.ellipse(p[0], p[1], 60 * s, 8 * s, -0.08, 0, 7); ctx.fill(); ctx.fillRect(p[0] - 10 * s, p[1] - 22 * s, 14 * s, 22 * s); });
-    rep(0.7, 18, tr, (z, i) => { for (let r = 0; r < 2; r++) { const u = 0.5 + r * 0.17; box(u, u + 0.14, 0, 0.07, z, z + 0.08, '#2a2e34', '#1c2024', '#3a4048'); poly(faceQ(u, u + 0.14, 0.07, 0.14, z + 0.07), '#30353c'); } });
-    rep(1.4, 10, tr, (z, i) => { const p = P3(1, 0.62, z + 0.3); const s = SS(z); poly(wallQ(1, 0.56, 0.68, z + 0.15, z + 0.45), '#1d2a3a'); textAt('GATE ' + (((i % 60) + 60) % 60 + 1), p, 20, '#ffd02a', s); });
+    // the gates
+    rep(1.4, 10, tr, (z, i) => {
+      const n = ((i % 60) + 60) % 60 + 1, k = fogk(z, 13), d0 = z + 0.22, d1 = z + 0.44, g0 = z + 0.14, g1 = z + 0.52, dm = (d0 + d1) / 2;
+      ctx.globalAlpha = k;
+      poly(wallQ(1, 0, 0.5, d0 - 0.025, d1 + 0.025), '#3c4450');                                    // door frame
+      poly(wallQ(1, 0, 0.47, d0, d1), '#a8b3be');                                                     // brushed-steel jet-bridge doors
+      poly(wallQ(1, 0, 0.47, dm - 0.003, dm + 0.003), '#3c4450');
+      for (const [a, b] of [[d0 + 0.025, d0 + 0.08], [d1 - 0.08, d1 - 0.025]]) poly(wallQ(1, 0.26, 0.4, a, b), 'rgba(40,60,90,.75)');
+      poly(wallQ(1, 0.49, 0.5, d0 - 0.025, d1 + 0.025), '#c9a227');                                   // painted stripe over the door
+      // the electronic sign, mounted on the wall above the door
+      poly(wallQ(1, 0.53, 0.72, g0 - 0.012, g1 + 0.012), '#2a313c');
+      poly(wallQ(1, 0.542, 0.708, g0, g1), '#06080b');
+      wallText('GATE ' + n, 1, 0.63, 0.698, g0 + 0.02, g1 - 0.02, '#ffb21e', { font: '"Courier New", monospace', weight: 700, glow: 6, fit: true });
+      const st = hr(i, 5) < 0.55; wallText(st ? 'DELAYED' : 'BOARDING', 1, 0.556, 0.612, g0 + 0.03, g1 - 0.03, st ? '#ff4636' : '#46ff86', { font: '"Courier New", monospace', weight: 700, glow: 5, fit: true });
+      ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.beginPath(); for (let h = 0.548; h < 0.706; h += 0.012) { const a = P3(1, h, g0), b = P3(1, h, g1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();  // LED rows
+      { const c = P3(1, 0.62, (g0 + g1) / 2); lights.push([c[0], c[1], 90 * SS(z), '#ffb21e', 0.22 * k]); }
+      // the gate desk in front of it, with a little screen
+      box(0.83, 0.95, 0, 0.13, z + 0.26, z + 0.38, '#3a4250', '#2a313c', '#5a616d');
+      poly(faceQ(0.86, 0.92, 0.135, 0.2, z + 0.3), '#141a22'); poly(faceQ(0.865, 0.915, 0.142, 0.193, z + 0.3), '#2e6bd8');
+      ctx.globalAlpha = 1;
+    }, 0.6);
+    rep(0.7, 18, tr, (z) => { for (let r = 0; r < 2; r++) { const u = 0.42 + r * 0.17; box(u, u + 0.14, 0, 0.07, z, z + 0.08, '#2a2e34', '#1c2024', '#3a4048'); poly(faceQ(u, u + 0.14, 0.07, 0.14, z + 0.07), '#30353c'); } });
     poly([P3(0.38, 1, 0), P3(0.62, 1, 0), [SV[0], SV[1]]], '#ffffff');
-    rep(0.4, 40, tr, (z) => { const p = P3(0.5, 0, z + 0.2); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(p[0] - 30 * SS(z), p[1], 60 * SS(z), 2); });
+    // hanging wayfinding signs
+    rep(4.5, 3, tr, (z) => { const s = SS(z); box(0.36, 0.64, 0.83, 0.92, z, z + 0.015, '#1b2330', '#121821', '#2a3442'); textAt('GATES 1 – 60  →', P3(0.5, 0.875, z), 14, '#ffd02a', s); });
+    rep(0.4, 40, tr, (z) => { const p = P3(0.5, 0, z + 0.2); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(p[0] - 30 * SS(z), p[1], 60 * SS(z), 2); });
     fogOver('#d8dde2', 0.7);
   },
   // ε SCP-3008: infinite IKEA
@@ -843,7 +961,7 @@ const LSC = [
         const sc = P3(u, 0.66, zz + 0.36); lights.push([sc[0], sc[1], 90 * s, '#ffb860', 0.4 * k]); ctx.fillStyle = '#ffe2a8'; ctx.fillRect(sc[0] - 5 * s, sc[1] - 7 * s, 10 * s, 14 * s);
         ctx.globalAlpha = 1;
       }
-    });
+    }, 0.5);
     rep(5, 2, tr, (z) => { const s = SS(z); poly(faceQ(0.45, 0.55, 0.88, 0.94, z), '#b31a1a'); textAt('EXIT', P3(0.5, 0.91, z), 14, '#ffd8d8', s); });
     fogOver('#1a120a', 0.85);
   },
@@ -879,39 +997,32 @@ const LSC = [
           poly(wallQ(u, h0, h1, z, z + 0.6), '#2a3038'); poly(wallQ(u, h0 + 0.02, h1 - 0.05, z + 0.03, z + 0.57), hr(i, u + h0 * 10) < 0.5 ? '#465664' : '#1c2228');
           poly(wallQ(u, h1 - 0.05, h1, z, z + 0.6), S[(((i * 3 + u + (h0 ? 2 : 0)) % 6) + 6) % 6]);
           if (hr(i, u + 7) < 0.4 && !h0) { ctx.strokeStyle = 'rgba(180,180,180,.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let h = 0.02; h < 0.3; h += 0.03) { const a = P3(u, h, z + 0.03), b = P3(u, h, z + 0.57); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); }
-          textAt(N[(((i + u * 3 + (h0 ? 5 : 0)) % 8) + 8) % 8], P3(u, h1 - 0.025, z + 0.3), 18, '#ffffff', SS(z + 0.3));
+          wallText(N[(((i + u * 3 + (h0 ? 5 : 0)) % 8) + 8) % 8], u, h1 - 0.047, h1 - 0.006, z + 0.04, z + 0.56, '#ffffff', { glow: 4, fit: true });
         }
         ctx.globalAlpha = 1;
       }
       const ub = 0.16; poly(flatQ(0, ub, 0.5, z, z + 0.7), '#d9d2c4'); poly(flatQ(1 - ub, 1, 0.5, z, z + 0.7), '#d9d2c4'); poly(wallQ(ub, 0.5, 0.56, z, z + 0.7), 'rgba(200,230,240,.35)'); poly(wallQ(1 - ub, 0.5, 0.56, z, z + 0.7), 'rgba(200,230,240,.35)');
       if (i % 2) { box(0.45, 0.55, 0, 0.06, z, z + 0.15, '#8a7a62', '#6a5a46', '#9a8a70'); const p = P3(0.5, 0.06, z + 0.07); ctx.fillStyle = '#3a8a3a'; ctx.beginPath(); ctx.arc(p[0], p[1] - 20 * SS(z), 26 * SS(z), 0, 7); ctx.fill(); }
-    });
+    }, 0.75);
     poly([P3(0.3, 1, 0), P3(0.7, 1, 0), [SV[0], SV[1]]], '#ffffff');
     fogOver('#efe8da', 0.7);
   },
-  // ι the perfect town: identical houses, forever
+  // ι the perfect town: the same house, over and over, down both sides of the road, forever
   (tr, t) => {
     sky('#3f9cff', '#cfe9ff', SV[1]); puffs(t, 'rgba(255,255,255,.9)', 4, 30, SV[1] - 60, 6);
-    ground('#b8d8a8'); room({ floor: ['#4fae4a', '#b8d8a8'] });
-    poly([P3(0.36, 0, 0), P3(0.64, 0, 0), [SV[0], SV[1]]], '#4a4e54'); poly([P3(0.3, 0, 0), P3(0.36, 0, 0), [SV[0], SV[1]]], '#d8d4cc'); poly([P3(0.64, 0, 0), P3(0.7, 0, 0), [SV[0], SV[1]]], '#d8d4cc');
+    ground('#a9d39a'); room({ floor: ['#4fae4a', '#b8d8a8'] });
+    poly([P3(0.34, 0, 0), P3(0.66, 0, 0), [SV[0], SV[1]]], '#4a4e54'); poly([P3(0.28, 0, 0), P3(0.34, 0, 0), [SV[0], SV[1]]], '#d8d4cc'); poly([P3(0.66, 0, 0), P3(0.72, 0, 0), [SV[0], SV[1]]], '#d8d4cc');
     rep(0.4, 40, tr, (z) => poly(flatQ(0.495, 0.505, 0, z, z + 0.2), '#ffd02a'));
-    rep(1.0, 14, tr, (z) => {
-      for (const u of [0.02, 0.98]) {
-        const k = fogk(z, 11); ctx.globalAlpha = k; const w0 = z + 0.25, w1 = z + 0.75;
-        poly(wallQ(u, 0, 0.3, w0, w1), '#f4f2ec'); poly([P3(u, 0.3, w0), P3(u, 0.46, (w0 + w1) / 2), P3(u, 0.3, w1)], '#b83a2e');
-        poly(wallQ(u, 0, 0.17, w0 + 0.2, w0 + 0.3), '#3a5a8a'); poly(wallQ(u, 0.18, 0.26, w0 + 0.05, w0 + 0.15), '#9ec8e8'); poly(wallQ(u, 0.18, 0.26, w1 - 0.15, w1 - 0.05), '#9ec8e8');
-        const fu = u < 0.5 ? 0.24 : 0.76; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 3 * SS(z)); ctx.beginPath(); for (let zz = z; zz < z + 1; zz += 0.05) { const a = P3(fu, 0, zz), b = P3(fu, 0.05, zz); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P3(fu, 0.04, z), b = P3(fu, 0.04, z + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    });
-    fogOver('#dff0ff', 0.45);
+    rep(0.12, 60, tr, (z) => { for (const u of [0.28, 0.72]) { const a = P3(u, 0, z), b = P3(u + (u < 0.5 ? 0.06 : -0.06), 0, z); ctx.strokeStyle = 'rgba(120,115,105,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } });
+    rep(1.0, 14, tr, (z, i) => { const k = fogk(z, 12); for (const side of [-1, 1]) townHouse(side, z, k, t); }, 1.0);
+    fogOver('#dff0ff', 0.4);
   },
   // κ school hallway
   (tr, t) => {
     room({ floor: ['#d8d4c8', '#7a776e'], ceil: ['#eeeeea', '#8a8a86'], wl: ['#e6e2d6', '#7a776e'], wr: ['#e6e2d6', '#7a776e'] });
     ctx.fillStyle = 'rgba(60,70,90,.25)'; rep(0.12, 80, tr, (z, i) => { for (let c = 0; c < 8; c++) if ((c + i) % 2) poly(flatQ(c / 8, (c + 1) / 8, 0, z, z + 0.12), 'rgba(60,70,90,.22)'); });
     rep(0.07, 140, tr, (z, i) => { for (const u of [0, 1]) { const k = fogk(z, 8); ctx.globalAlpha = k; poly(wallQ(u, 0.02, 0.52, z, z + 0.065), i % 7 === 3 ? '#c83a3a' : '#2f5fb8'); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let h = 0.4; h < 0.48; h += 0.02) { const a = P3(u, h, z + 0.015), b = P3(u, h, z + 0.05); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); ctx.globalAlpha = 1; } });
-    rep(1.3, 10, tr, (z, i) => { const u = i % 2; poly(wallQ(u, 0.6, 0.8, z, z + 0.4), '#b58a5a'); for (let p = 0; p < 4; p++) poly(wallQ(u, 0.63 + (p % 2) * 0.08, 0.7 + (p % 2) * 0.08, z + 0.05 + p * 0.08, z + 0.12 + p * 0.08), ['#fff07a', '#ff9ad0', '#9ad8ff', '#ffffff'][p]); });
+    rep(1.3, 10, tr, (z, i) => { const u = i % 2; poly(wallQ(u, 0.6, 0.8, z, z + 0.4), '#b58a5a'); for (let p = 0; p < 4; p++) poly(wallQ(u, 0.63 + (p % 2) * 0.08, 0.7 + (p % 2) * 0.08, z + 0.05 + p * 0.08, z + 0.12 + p * 0.08), ['#fff07a', '#ff9ad0', '#9ad8ff', '#ffffff'][p]); }, 0.45);
     ceilPanels(tr, 0.45, '#ffffff', '#f4f8ff', { dead: 0.1 });
     fogOver('#3a3a36', 0.7);
   },
@@ -933,7 +1044,7 @@ const LSC = [
     rep(0.12, 80, tr, (z) => poly(flatQ(0.68, 0.9, 0, z, z + 0.03), '#3a2a1a'));
     poly([P3(0.56, 0, 0), P3(0.6, 0, 0), [SV[0], SV[1]]], '#f0d020');
     ctx.strokeStyle = 'rgba(150,160,160,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let h = 0; h <= 1; h += 0.05) { const a = P3(0, h, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); } ctx.stroke();
-    rep(1.2, 12, tr, (z, i) => { poly(wallQ(0, 0.45, 0.6, z, z + 0.5), '#123a8a'); textAt('ECHO ST', P3(0, 0.525, z + 0.25), 22, '#ffffff', SS(z + 0.25)); box(0.05, 0.12, 0, 0.08, z + 0.6, z + 0.9, '#6a4a2a', '#4a3420', '#8a6a42'); });
+    rep(1.2, 12, tr, (z, i) => { poly(wallQ(0, 0.45, 0.6, z, z + 0.5), '#123a8a'); wallText('ECHO ST', 0, 0.475, 0.575, z + 0.03, z + 0.47, '#ffffff', { fit: true }); box(0.05, 0.12, 0, 0.08, z + 0.6, z + 0.9, '#6a4a2a', '#4a3420', '#8a6a42'); }, 0.95);
     ceilPanels(tr, 0.5, '#f8fff8', '#eaffea', { u0: 0.15, u1: 0.4, flicker: 0.15 });
     fogOver('#050505', 0.9);
   },
@@ -966,7 +1077,7 @@ const LSC = [
         if (hr(i, u0 * 10) < 0.5) { const m = P3((u0 + u1) / 2, 0.34, z + 0.2); ctx.fillStyle = '#9ad8ff'; const s = SS(z + 0.2); ctx.fillRect(m[0] - 14 * s, m[1] - 9 * s, 28 * s, 18 * s); lights.push([m[0], m[1], 50 * s, '#9ad8ff', 0.4]); }
         ctx.globalAlpha = 1;
       }
-    });
+    }, 0.5);
     ceilPanels(tr, 0.5, '#ffffff', '#f4f8ff', { dead: 0.55, u0: 0.4, u1: 0.6 });
     fogOver('#10141a', 0.85);
   },
@@ -988,25 +1099,43 @@ const LSC = [
     rep(0.9, 12, tr, (z) => { const a = P3(0.25, 0, z), b = P3(0.25, 0.5, z); ctx.strokeStyle = '#3a3c40'; ctx.lineWidth = Math.max(1, 4 * SS(z)); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); lights.push([b[0], b[1], 90 * SS(z), '#ffb860', 0.3]); });
     fogOver('#020306', 0.9);
   },
-  // π the endless stairwell (looking down)
+  // π the endless stairwell: concrete flights going down and down, a numbered landing after every one
   (tr, t) => {
-    ctx.fillStyle = '#1a1814'; ctx.fillRect(0, 0, W, H);
-    const cx = W / 2, cy = H * 0.5, R0 = Math.max(W, H) * 0.75;
-    for (let i = 26; i >= 0; i--) {
-      const d = i - (tr * 2.2) % 1, s = Math.pow(0.82, d), r = R0 * s, r2 = R0 * s * 0.82, a = d * 0.35 + tr * 0.4, k = Math.pow(0.9, d);
-      const sq = (rr, aa) => [0, 1, 2, 3].map((j) => [cx + Math.cos(aa + j * Math.PI / 2 + Math.PI / 4) * rr, cy + Math.sin(aa + j * Math.PI / 2 + Math.PI / 4) * rr]);
-      const o = sq(r, a), n = sq(r2, a + 0.35 * 0.82);
-      for (let j = 0; j < 4; j++) { const g = mix('#d8d0c0', '#1a1814', 1 - k); poly([o[j], o[(j + 1) % 4], n[(j + 1) % 4], n[j]], g); ctx.strokeStyle = `rgba(0,0,0,${0.25 * k})`; ctx.lineWidth = 1; for (let st = 1; st < 8; st++) { const f = st / 8; ctx.beginPath(); ctx.moveTo(o[j][0] + (n[j][0] - o[j][0]) * f, o[j][1] + (n[j][1] - o[j][1]) * f); ctx.lineTo(o[(j + 1) % 4][0] + (n[(j + 1) % 4][0] - o[(j + 1) % 4][0]) * f, o[(j + 1) % 4][1] + (n[(j + 1) % 4][1] - o[(j + 1) % 4][1]) * f); ctx.stroke(); } }
-      poly(n, null, `rgba(200,60,40,${0.8 * k})`, Math.max(1, 4 * s));
-    }
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R0 * 0.25); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // the view is tilted to look down along the stairs: heights here are measured from the slope of the flights
+    const N = 9, dz = 0.1, dh = 0.06, L = 0.5, per = N * dz + L, Sa = N * dh / per, rise = dh - Sa * dz;
+    room({ floor: ['#77736a', '#1a1916'], ceil: ['#5a574f', '#141310'], wl: ['#a9a59a', '#262420'], wr: ['#a4a094', '#262420'], ch: 1.05 });
+    for (const u of [0, 1]) { poly([P3(u, 0.27, 0), P3(u, 0.31, 0), [SV[0], SV[1]]], '#5d7a58'); poly([P3(u, 0, 0), P3(u, 0.03, 0), [SV[0], SV[1]]], '#4a4740'); }  // painted stripe + skirting
+    rep(per, 9, tr, (z, i) => {
+      const k = fogk(z, 9), zL = z + N * dz, hL = -N * rise, floorNo = ((i % 900) + 900) % 900 + 1;
+      ctx.globalAlpha = k;
+      // the landing at the bottom of this flight, with a fire door and the floor number painted on the wall
+      poly([P3(0, hL, zL), P3(1, hL, zL), P3(1, 0, z + per), P3(0, 0, z + per)], '#6e6a61');
+      poly(wallQ(1, hL, hL + 0.56, zL + 0.1, zL + 0.36), '#7b2f24'); poly(wallQ(1, hL + 0.34, hL + 0.47, zL + 0.15, zL + 0.21), '#1d2730'); poly(wallQ(1, hL + 0.25, hL + 0.27, zL + 0.13, zL + 0.33), '#c9c4b8');
+      wallText('FLOOR', 0, hL + 0.5, hL + 0.55, zL + 0.04, zL + 0.46, '#d8d2c2', { fit: true });
+      wallText('B' + floorNo, 0, hL + 0.3, hL + 0.48, zL + 0.04, zL + 0.46, '#e9e3d2', { fit: true });
+      { const lp = P3(1, hL + 0.68, zL + 0.23), s = SS(zL); ctx.fillStyle = '#fff6d8'; ctx.fillRect(lp[0] - 9 * s, lp[1] - 5 * s, 18 * s, 10 * s); lights.push([lp[0], lp[1], 260 * s, '#fff1c8', 0.45 * k]); }
+      // the flight: treads, each with a yellow anti-slip edge, stepping down into the dark
+      for (let j = N - 1; j >= 0; j--) {
+        const z0 = z + j * dz, z1 = z0 + dz, hn = -j * rise, hf = hn + Sa * dz;
+        poly([P3(0.035, hn, z0), P3(0.965, hn, z0), P3(0.965, hf, z1), P3(0.035, hf, z1)], j % 2 ? '#8a867c' : '#837f75');
+        poly([P3(0.035, hn, z0), P3(0.965, hn, z0), P3(0.965, hn + Sa * dz * 0.35, z0 + dz * 0.35), P3(0.035, hn + Sa * dz * 0.35, z0 + dz * 0.35)], 'rgba(20,18,14,.35)');
+        poly([P3(0.035, hf - 0.004, z1 - 0.014), P3(0.965, hf - 0.004, z1 - 0.014), P3(0.965, hf, z1), P3(0.035, hf, z1)], '#d4a82a');
+      }
+      ctx.globalAlpha = 1;
+    }, 1.2);
+    // handrails on both walls, and their brackets
+    for (const u of [0.025, 0.975]) { const a = P3(u, 0.44, 0), b = P3(u, 0.44, 0.02); ctx.strokeStyle = '#2e3a44'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b[0], b[1] - 2); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); }
+    rep(0.35, 40, tr, (z) => { for (const [u, w] of [[0.025, 0], [0.975, 1]]) { const a = P3(u, 0.44, z), b = P3(w, 0.4, z); ctx.strokeStyle = '#2e3a44'; ctx.lineWidth = Math.max(1, 3 * SS(z)); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } });
+    // pipes along the ceiling
+    for (const [u, c] of [[0.2, '#6a3a2a'], [0.26, '#556066']]) { const a = P3(u, 1.0, 0); ctx.strokeStyle = c; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); }
+    fogOver('#0e0d0b', 0.9, 0.55);
   },
   // ρ hospital corridor
   (tr, t) => {
     room({ floor: ['#c8d6d0', '#5a6a64'], ceil: ['#f2f6f4', '#7a8682'], wl: ['#cfeede', '#5a6a64'], wr: ['#cfeede', '#5a6a64'] });
     for (const u of [0, 1]) { poly([P3(u, 0.45, 0), P3(u, 1, 0), [SV[0], SV[1]]], u ? '#f2f6f4' : '#eef4f2'); poly([P3(u, 0.34, 0), P3(u, 0.37, 0), [SV[0], SV[1]]], '#b8c4c0'); }
     rep(0.18, 60, tr, (z) => { const p = P3(0.5, 0, z); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(p[0] - 50 * SS(z), p[1], 100 * SS(z), Math.max(1, 3 * SS(z))); });
-    rep(0.9, 16, tr, (z, i) => { for (const u of [0, 1]) { const zz = z + u * 0.45, k = fogk(zz, 9); ctx.globalAlpha = k; poly(wallQ(u, 0, 0.62, zz, zz + 0.3), '#8ab8c8'); poly(wallQ(u, 0.38, 0.52, zz + 0.04, zz + 0.12), '#dff4ff'); poly(wallQ(u, 0, 0.62, zz + 0.148, zz + 0.152), '#5a7a88'); ctx.globalAlpha = 1; } });
+    rep(0.9, 16, tr, (z, i) => { for (const u of [0, 1]) { const zz = z + u * 0.45, k = fogk(zz, 9); ctx.globalAlpha = k; poly(wallQ(u, 0, 0.64, zz - 0.015, zz + 0.315), '#e8f2ee'); poly(wallQ(u, 0, 0.62, zz, zz + 0.3), '#8ab8c8'); poly(wallQ(u, 0.38, 0.52, zz + 0.04, zz + 0.12), '#dff4ff'); poly(wallQ(u, 0, 0.62, zz + 0.148, zz + 0.152), '#5a7a88'); ctx.globalAlpha = 1; } }, 0.8);
     rep(1.8, 8, tr, (z) => { for (let c = 0; c < 4; c++) box(0.04, 0.12, 0, 0.1, z + c * 0.1, z + c * 0.1 + 0.08, '#3a7a9a', '#2a5a72', '#4a8aaa'); });
     ceilPanels(tr, 0.4, '#ffffff', '#eafff4');
     rep(4, 2, tr, (z) => { poly(faceQ(0.42, 0.58, 0.86, 0.94, z), '#1a4a7a'); textAt('WARD 7', P3(0.5, 0.9, z), 16, '#ffffff', SS(z)); });
@@ -1024,7 +1153,7 @@ const LSC = [
   (tr, t) => {
     room({ floor: ['#e8f4f4', '#9ac8cc'], ceil: ['#f0fbff', '#a8d8e0'], wl: ['#bfe8f0', '#6aa8b8'], wr: ['#bfe8f0', '#6aa8b8'] });
     floorGrid('rgba(120,170,180,.35)', 0.08, 0.1, tr);
-    rep(1.2, 12, tr, (z, i) => { const pp = flatQ(0.2, 0.8, 0, z, z + 0.6); const g = ctx.createLinearGradient(0, pp[0][1], 0, pp[2][1]); g.addColorStop(0, 'rgba(40,190,215,.85)'); g.addColorStop(1, 'rgba(120,220,235,.8)'); poly(pp, g); ctx.save(); poly(pp, null); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; const b = [pp[2][1], pp[0][1]]; ctx.drawImage(caustics(), 0, b[0], W, b[1] - b[0]); ctx.restore(); });
+    rep(1.2, 12, tr, (z, i) => { const pp = flatQ(0.2, 0.8, 0, z, z + 0.6); const g = ctx.createLinearGradient(0, pp[0][1], 0, pp[2][1]); g.addColorStop(0, 'rgba(40,190,215,.85)'); g.addColorStop(1, 'rgba(120,220,235,.8)'); poly(pp, g); ctx.save(); poly(pp, null); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; const b = [pp[2][1], pp[0][1]]; ctx.drawImage(caustics(), 0, b[0], W, b[1] - b[0]); ctx.restore(); }, 0.65);
     rep(2.4, 6, tr, (z, i) => {
       const col = ['#ffd02a', '#ff4a6a', '#2a8aff'][(((i % 3) + 3) % 3)], side = i % 2 ? 1 : 0;
       ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.beginPath();
@@ -1063,7 +1192,7 @@ const LSC = [
     rep(0.35, 50, tr, (z) => { for (const u of [0.34, 0.66]) poly(flatQ(u - 0.006, u + 0.006, 0, z, z + 0.16), '#f0f0f0'); });
     for (const u of [0.04, 0.96]) { const a = P3(u, 0, 0); ctx.strokeStyle = '#e0c040'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); }
     rep(0.22, 60, tr, (z) => { for (const u of [0.18, 0.82]) { poly(flatQ(u - 0.03, u + 0.03, 0.98, z, z + 0.06), '#ffcc66'); const p = P3(u, 0.98, z + 0.03); lights.push([p[0], p[1] + 10, 130 * SS(z), '#ff9a2a', 0.3 * fogk(z, 7)]); } });
-    rep(2.5, 4, tr, (z) => { poly(wallQ(0, 0.35, 0.5, z, z + 0.15), '#1a7a3a'); textAt('SOS', P3(0, 0.425, z + 0.075), 16, '#ffffff', SS(z)); });
+    rep(2.5, 4, tr, (z) => { poly(wallQ(0, 0.35, 0.5, z, z + 0.15), '#1a7a3a'); wallText('SOS', 0, 0.37, 0.48, z + 0.01, z + 0.14, '#ffffff', { fit: true }); });
     fogOver('#0a0604', 0.85);
   },
   // ψ supermarket after closing
@@ -1082,12 +1211,23 @@ const LSC = [
     ceilPanels(tr, 0.4, '#ffffff', '#ffffff', { dead: 0.5 });
     fogOver('#1a1c1a', 0.75);
   },
-  // ω the white room: nothing, forever, and one door
+  // ω the white room: no walls, no ceiling, no end. White floor, white light, and one door standing on its own
   (tr, t) => {
-    room({ floor: ['#f6f6f6', '#ffffff'], ceil: ['#fbfbfb', '#ffffff'], wl: ['#efefef', '#ffffff'], wr: ['#ececec', '#ffffff'] });
-    for (const [u, h] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const a = P3(u, h, 0); ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(SV[0], SV[1]); ctx.stroke(); }
-    const d = faceQ(0.47, 0.53, 0, 0.12, 6); poly(d, '#3a3a3a'); const g = faceQ(0.5, 0.53, 0, 0.12, 6); poly(g, `rgba(255,240,200,${0.4 + Math.sin(t) * 0.2})`);
-    fogOver('#ffffff', 0.4, 0.5);
+    { const g = ctx.createLinearGradient(0, 0, 0, SV[1] + 2); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f0ec'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SV[1] + 2); }
+    { const g = ctx.createLinearGradient(0, SV[1], 0, H); g.addColorStop(0, '#e9e8e3'); g.addColorStop(0.25, '#f2f1ed'); g.addColorStop(1, '#fbfbf9'); ctx.fillStyle = g; ctx.fillRect(0, SV[1], W, H - SV[1]); }
+    // the faintest grid of floor tiles, so you can tell you are moving
+    floorGrid('rgba(160,158,150,.2)', 0.25, 0.25, tr, -6, 7, 1);
+    { const g = ctx.createLinearGradient(0, SV[1] - 30, 0, SV[1] + 60); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, SV[1] - 30, W, 90); }
+    // the door: always the same distance away
+    const dz = 2.3, u0 = 0.45, u1 = 0.55, hh = 0.44;
+    { const sh = [P3(u0 - 0.01, 0, dz), P3(u1 + 0.05, 0, dz), P3(u1 + 0.26, 0, dz + 0.5), P3(u0 + 0.12, 0, dz + 0.5)]; poly(sh, 'rgba(120,118,110,.18)'); }
+    box(u0 - 0.012, u0, 0, hh + 0.012, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
+    box(u1, u1 + 0.012, 0, hh + 0.012, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
+    box(u0 - 0.012, u1 + 0.012, hh, hh + 0.016, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
+    poly(faceQ(u0, u1, 0, hh, dz + 0.015), '#1a1a1c');                                            // the dark beyond the door
+    { const ga = 0.5 + Math.sin(t * 0.7) * 0.15; poly([P3(u0, 0, dz + 0.015), P3(u0, hh, dz + 0.015), P3(u0 + 0.06, hh - 0.01, dz - 0.05), P3(u0 + 0.06, 0.008, dz - 0.05)], '#f4f3ef'); poly(faceQ(u0 + 0.06, u1, 0, hh, dz + 0.016), `rgba(255,236,190,${0.12 * ga})`); }
+    { const kn = P3(u0 + 0.052, hh * 0.48, dz - 0.045); ctx.fillStyle = '#a8a49a'; ctx.beginPath(); ctx.arc(kn[0], kn[1], Math.max(1.2, 3 * SS(dz)), 0, 7); ctx.fill(); }
+    fogOver('#ffffff', 0.35, 0.45); grain(0.035);
   },
 ];
 function drawScene(d, t) {
@@ -1134,7 +1274,7 @@ function drawPoolBits(d, yy, t) {
 let rfx = null;
 function drawRift(yy, t) {
   if (yy < -420 || yy > H + 420) return;
-  const open = step >= UNDER_FIRST, ch = rfx ? rfx.charge : 0, pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + Math.sin(t * 5) * 0.4);
+  const open = step >= underFirst() && !(rfx && !rfx.broke), ch = rfx ? rfx.charge : 0, pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + Math.sin(t * 5) * 0.4);
   const th = (open ? 46 : 22) + ch * 50 + pulse * 6;
   // cracks spreading out of the fissure, through the walls and up the cave
   const R = rng(4242);
@@ -1228,6 +1368,105 @@ function drawWords(now) {
   }
 }
 
+/* ---------- the Sketchbook's damage: rips, wall writing, unsettling doodles ---------- */
+const HAND = "'Segoe Print','Bradley Hand','Marker Felt','Chalkboard SE','Comic Sans MS',cursive";
+function drawRip(d, yy) {
+  const x = AX(d.x), R = rng(d.seed), pts = [];
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, j = 0.72 + R() * 0.38 + (i % 2 ? 0.08 : -0.06); pts.push([Math.cos(a) * d.w / 2 * j, Math.sin(a) * d.h / 2 * j]); }
+  ctx.save(); ctx.translate(x, yy); ctx.rotate(d.rot);
+  // what's behind the page: dark, with a hint of buzzing yellow
+  ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath();
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, d.w / 2); g.addColorStop(0, '#3a3317'); g.addColorStop(1, '#0d0b06'); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(255,240,170,.18)'; ctx.fillRect(-d.w * 0.2, -d.h * 0.35, d.w * 0.4, 4); ctx.restore();
+  // torn white fibres around the hole
+  ctx.strokeStyle = '#fffdf3'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,110,90,.55)'; ctx.lineWidth = 1; ctx.stroke();
+  for (let i = 0; i < pts.length; i += 2) { const [px, py] = pts[i]; ctx.strokeStyle = 'rgba(255,253,243,.9)'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px * 0.9 + (R() - 0.5) * 4, py * 0.9 + (R() - 0.5) * 4); ctx.stroke(); }
+  // a flap of torn paper curling over the hole
+  const [ax, ay] = pts[3], [bx, by] = pts[8];
+  ctx.fillStyle = '#ebe2c8'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo((ax + bx) / 2 - d.w * 0.12, (ay + by) / 2 - d.h * 0.18); ctx.lineTo(bx, by); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(90,80,60,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  // half of them were taped back together
+  if (R() < 0.6) for (const k of [-0.25, 0.22]) { ctx.save(); ctx.rotate(0.5 + k); ctx.fillStyle = 'rgba(235,222,180,.75)'; ctx.fillRect(-d.w * 0.55, d.h * k * 1.2 - 7, d.w * 1.1, 14); ctx.strokeStyle = 'rgba(160,140,90,.35)'; ctx.strokeRect(-d.w * 0.55, d.h * k * 1.2 - 7, d.w * 1.1, 14); ctx.restore(); }
+  ctx.restore();
+}
+function drawScrawl(d, yy, t) {
+  const size = (W < 520 ? 15 : 19) * d.s, mad = d.mad;
+  ctx.save(); ctx.font = `700 ${size}px ${HAND}`; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(d.txt).width, x0 = d.side < 0 ? wallX(-1, d.y) + 18 : d.side > 0 ? wallX(1, d.y) - 18 - tw : W / 2 - tw / 2;
+  ctx.translate(x0, yy); ctx.rotate(d.rot);
+  const R = rng(Math.floor(d.y)), col = d.red ? '154,24,24' : '38,36,34';
+  let x = 0;
+  for (const c of d.txt) {
+    const w = ctx.measureText(c).width, jy = (R() - 0.5) * (3 + mad * 9), jr = (R() - 0.5) * (0.08 + mad * 0.5);
+    ctx.save(); ctx.translate(x + w / 2, jy); ctx.rotate(jr); ctx.fillStyle = `rgba(${col},${0.62 + R() * 0.3})`; ctx.textAlign = 'center'; ctx.fillText(c, 0, 0);
+    if (mad > 0.55 && R() < mad * 0.7) { ctx.fillStyle = `rgba(${col},.35)`; ctx.fillText(c, 1.2, 1); } // traced over and over
+    ctx.restore(); x += w * (1 + (R() - 0.5) * mad * 0.25);
+  }
+  if (d.last) { ctx.strokeStyle = `rgba(${col},.7)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, size * 0.7); for (let k = 0; k <= 10; k++) ctx.lineTo(k * tw / 10, size * 0.7 + Math.sin(k * 2.7 + t * 0.5) * 2); ctx.stroke(); }
+  ctx.restore();
+}
+function drawCreep(d, yy, t) {
+  const x = d.side < 0 ? wallX(-1, d.y) + 70 : wallX(1, d.y) - 70;
+  ctx.save(); ctx.translate(x, yy); ctx.scale(d.s, d.s); ctx.strokeStyle = 'rgba(32,30,28,.8)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  if (d.g === 0) { // a smile with far too many teeth
+    ctx.arc(0, 0, 26, 0, 7); ctx.moveTo(-9, -8); ctx.lineTo(-9, -2); ctx.moveTo(9, -8); ctx.lineTo(9, -2);
+    ctx.moveTo(-18, 6); ctx.quadraticCurveTo(0, 24, 18, 6); ctx.quadraticCurveTo(0, 12, -18, 6); for (let i = -15; i <= 15; i += 3) { ctx.moveTo(i, 7 + Math.abs(i) * -0.05); ctx.lineTo(i, 11 - Math.abs(i) * 0.2); }
+  } else if (d.g === 1) { // something tall with arms that are too long
+    const sw = Math.sin(t * 0.7 + d.ph) * 2; ctx.arc(0, -46, 7, 0, 7); ctx.moveTo(0, -39); ctx.lineTo(0, 10); ctx.lineTo(-8, 44); ctx.moveTo(0, 10); ctx.lineTo(8, 44);
+    ctx.moveTo(0, -30); ctx.quadraticCurveTo(-22, -10, -24 + sw, 30); ctx.moveTo(0, -30); ctx.quadraticCurveTo(22, -10, 24 - sw, 30);
+  } else if (d.g === 2) { // eyes, lots of them
+    for (const [ex, ey, r] of [[0, 0, 12], [-22, -14, 8], [20, -18, 9], [-14, 18, 7], [18, 16, 6]]) { ctx.moveTo(ex + r, ey); ctx.ellipse(ex, ey, r, r * 0.55, 0, 0, 7); const lx = Math.sin(t * 0.6 + d.ph) * r * 0.3; ctx.moveTo(ex + lx + 2, ey); ctx.arc(ex + lx, ey, 2, 0, 7); }
+  } else { // a door, crossed out
+    ctx.rect(-14, -26, 28, 52); ctx.moveTo(-20, -32); ctx.lineTo(20, 32); ctx.moveTo(20, -32); ctx.lineTo(-20, 32);
+  }
+  ctx.stroke(); ctx.restore();
+}
+/* ---------- the torn page between the Sketchbook and Liminality ---------- */
+let lfx = null;
+function drawTear(yy, t) {
+  if (yy < -320 || yy > H + 320) return;
+  const open = step >= limFirst() && !(lfx && !lfx.broke), ch = lfx ? lfx.charge : 0;
+  const R = rng(911), top = [], bot = [];
+  const gap = open ? 26 + Math.sin(t * 1.3) * 2 : 1.5 + ch * ch * ch * 22;
+  for (let x = -20; x <= W + 20; x += 12) { const j = R(), k = R(); top.push([x, yy - gap * (0.35 + j * 0.9) - (open ? Math.sin(x * 0.013) * 6 : 0)]); bot.push([x, yy + gap * (0.35 + k * 0.9) + (open ? Math.sin(x * 0.017 + 2) * 6 : 0)]); }
+  const buzz = 0.75 + 0.25 * (Math.sin(t * 50) > -0.85 ? 1 : 0) * (Math.sin(t * 1.7) > 0.96 ? 0.3 : 1);
+  // light pouring through from the other side: yellow, fluorescent, humming
+  ctx.save(); ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); bot.slice().reverse().forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath();
+  const g = ctx.createLinearGradient(0, yy - gap * 1.3, 0, yy + gap * 1.3); g.addColorStop(0, '#d9c46a'); g.addColorStop(0.5, `rgba(255,248,210,${buzz})`); g.addColorStop(1, '#bfa94e'); ctx.fillStyle = g; ctx.fill();
+  if (gap > 8) { ctx.clip(); ctx.fillStyle = 'rgba(255,255,240,.9)'; for (let x = W * 0.08; x < W; x += W * 0.22) ctx.fillRect(x, yy - gap * 0.3, W * 0.07, Math.max(2, gap * 0.12)); ctx.strokeStyle = 'rgba(140,120,50,.35)'; ctx.lineWidth = 1; for (let x = 0; x < W; x += 9) { ctx.beginPath(); ctx.moveTo(x, yy - gap); ctx.lineTo(x, yy + gap); ctx.stroke(); } }
+  ctx.restore();
+  // torn paper fibres along both edges
+  for (const e of [top, bot]) {
+    ctx.strokeStyle = '#fffdf3'; ctx.lineWidth = open || gap > 4 ? 4 : 2; ctx.lineJoin = 'round'; ctx.beginPath(); e.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    ctx.strokeStyle = 'rgba(80,70,50,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    if (gap > 4) { ctx.strokeStyle = 'rgba(255,253,243,.85)'; ctx.beginPath(); e.forEach(([x, y], i) => { if (i % 2) return; ctx.moveTo(x, y); ctx.lineTo(x + (R() - 0.5) * 6, y + (e === top ? 1 : -1) * (3 + R() * 5)); }); ctx.stroke(); }
+  }
+  if (!open && gap < 4) { // still sealed: a crease, and pinpricks of light
+    ctx.strokeStyle = 'rgba(60,55,40,.35)'; ctx.lineWidth = 1; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(0, yy - 10); ctx.lineTo(W, yy - 10); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 14; i++) { const x = hr(i, 41) * W; ctx.fillStyle = `rgba(255,236,140,${0.5 + Math.sin(t * 3 + i) * 0.3})`; ctx.beginPath(); ctx.arc(x, yy + (hr(i, 42) - 0.5) * 4, 1.6, 0, 7); ctx.fill(); }
+  }
+  lights.push([W / 2, yy, W * (open ? 0.55 : 0.3 + ch * 0.4), '#fff2b0', (open ? 0.3 : 0.12 + ch * 0.4) * buzz]);
+}
+/* the cutscene into Liminality: the page tears, the lights buzz, and you fall through it like a bad tape */
+function drawLimFx(t) {
+  const c = lfx.charge;
+  if (!lfx.broke) { if (Math.random() < 0.12 + c * 0.35) { ctx.fillStyle = `rgba(255,244,190,${0.06 + Math.random() * 0.2 * c})`; ctx.fillRect(0, 0, W, H); } return; }
+  const v = lfx.dive;
+  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${Math.min(1, 0.25 + v * 0.75)})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.fillStyle = `rgba(255,232,140,${0.1 + v * 0.12})`; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(0,0,0,${0.2 * v})`; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+  // tracking noise rolling down the picture
+  const by = ((t * 380) % (H + 80)) - 40;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const R4 = rng(Math.floor(t * 30));
+  for (let i = 0; i < 5; i++) { const y = (by + i * 7) * dpr, h = (3 + R4() * 8) * dpr, dx = (R4() - 0.5) * 60 * dpr * v; if (y < 0 || y + h > cv.height) continue; ctx.drawImage(cv, 0, y, cv.width, h, dx, y, cv.width, h); }
+  ctx.restore();
+  ctx.fillStyle = `rgba(255,255,255,${0.25 * v})`; for (let i = 0; i < 40; i++) ctx.fillRect(Math.random() * W, by + Math.random() * 30, 2 + Math.random() * 20, 1);
+  ctx.font = '700 17px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, v * 2)})`; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+  ctx.fillText('PLAY ▶', 22, 74); ctx.textAlign = 'right'; ctx.fillText('00:00:0' + Math.floor(lfx.e * 3 % 10), W - 22, 74);
+  if (Math.sin(t * 9) > 0) { ctx.textAlign = 'center'; ctx.font = `800 ${Math.min(64, W * 0.09)}px monospace`; ctx.fillStyle = `rgba(255,255,255,${0.5 * v})`; ctx.fillText('NOCLIP', W / 2, H * 0.45); }
+  ctx.shadowBlur = 0;
+}
+
 /* ---------- frame ---------- */
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
@@ -1238,6 +1477,13 @@ function frame(now) {
     else if (e < 3.0) { const p = (e - 1.75) / 1.25, q = p * p * (3 - 2 * p); camY = ry + (rfx.to - ry) * q; rfx.dive = 1 - Math.abs(p - 0.5) * 2; }
     else { const f = rfx.done; rfx = null; camTarget = camY; if (f) f(); }
     if (rfx) camTarget = camY;
+  } else if (lfx) {
+    const e = (now - lfx.t0) / 1000, ly = zoneTop(LIM_K) - H * 0.5; lfx.e = e;
+    if (e < 1.5) { camY += (ly - camY) * Math.min(1, dt * 4); lfx.charge = Math.min(1, e / 1.5); shake = 1 + lfx.charge * 6; }
+    else if (e < 1.75) { if (!lfx.broke) { lfx.broke = true; flash = 1; burstFx = '#fff2b0'; shake = 16; for (let i = 0; i < 140; i++) { const a = Math.random() * Math.PI * 2, sp = 100 + Math.random() * 460; parts.push({ x: W / 2 + (Math.random() - 0.5) * W, y: ly + H * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 100, g: 300, life: 1.2 + Math.random(), c: Math.random() < 0.7 ? '#f3ecd9' : '#2b2b2b', r: 2 + Math.random() * 3.5 }); } } }
+    else if (e < 3.3) { const p = (e - 1.75) / 1.55, q = p * p * (3 - 2 * p); camY = ly + (lfx.to - ly) * q; lfx.dive = 1 - Math.abs(p - 0.5) * 2; }
+    else { const f = lfx.done; lfx = null; camTarget = camY; if (f) f(); }
+    if (lfx) camTarget = camY;
   } else if (cut) { const p = Math.max(0, Math.min(1, (now - cut.t0) / cut.dur)), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camY = cut.from + (cut.to - cut.from) * e; camTarget = camY; if (p >= 1) { cut = null; if (cut0) { const f = cut0; cut0 = null; f(); } } }
   else camY += (camTarget - camY) * Math.min(1, dt * 2.6);
   const shx = shake > 0 ? (Math.random() - 0.5) * shake : 0; shake = Math.max(0, shake - dt * 30);
@@ -1262,6 +1508,7 @@ function frame(now) {
   if (Math.random() < 0.3) parts.push({ x: Math.random() * W, y: camY + H + 10, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 16, life: 4, c: Z(k).dust ? Z(k).dust : k === 4 ? '#d8b8ff' : k === 6 ? '#ffb347' : '#cfe6ff', r: 0.8 + Math.random() * 1.2 });
   ctx.globalCompositeOperation = 'source-over';
   if (rfx && rfx.dive > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * H, l = 80 + Math.random() * 260 * rfx.dive; ctx.strokeStyle = Math.random() < 0.3 ? `rgba(255,40,70,${0.5 * rfx.dive})` : `rgba(255,255,255,${0.35 * rfx.dive})`; ctx.lineWidth = 1 + Math.random() * 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + l); ctx.stroke(); } ctx.restore(); }
+  if (lfx) drawLimFx(t);
   if (flash > 0) { ctx.fillStyle = rgba(burstFx || '#ffffff', flash * 0.5); ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.8); }
   requestAnimationFrame(frame);
 }
@@ -1271,31 +1518,44 @@ function resize() {
   aim(true);
 }
 function aim(instant) {
-  if (mode === 'view') { camTarget = clamp(camTarget, -ENT - H * 0.2, Y(step) + STEP - H * 0.45); if (instant) camY = camTarget; return; }
+  if (mode === 'view') { camTarget = clamp(camTarget, -ENT - H * 0.2, Y(step) + 150 - H * 0.45); if (instant) camY = camTarget; return; }
   camTarget = Y(step) - H * focus;
   if (mode === 'ready') camTarget = Math.min(-H * 0.6, -ENT + 40 - Math.max(0, H - ENT - 100) * 0.5);
   if (instant) camY = camTarget;
 }
 
 window.Cave = {
-  ZONES, PER, metres, Z, firstStep, zoneIndexOfStep, UNDER_FIRST, CORE_FIRST, LIM_FIRST, LIM_K, UWT, LIM, GREEK, GREEK_NAMES,
+  ZONES, metres, zoneMetres, Z, firstStep, zoneIndexOfStep, LIM_K, UWT, LIM, GREEK, GREEK_NAMES, coreFirst, underFirst, limFirst,
+  setPace(m) { PACE = PACES[m] || PACES.free; },
+  camZone: () => zoneAtY(camY + H * 0.5),
   zoneOfStep: (n) => Z(zoneIndexOfStep(n)),
-  jumpTo(k) { if (mode !== 'view' || cut) return; camTarget = Y(firstStep(k)) - H * 0.35; aim(false); },
+  jumpTo(k) { if (mode !== 'view' || cut || rfx || lfx) return; camTarget = Y(firstStep(k)) - H * 0.35; aim(false); },
   init(canvas) { cv = canvas; ctx = cv.getContext('2d'); build(); resize(); addEventListener('resize', resize); requestAnimationFrame((n) => { last = n; frame(n); }); },
-  ready() { cut = null; cut0 = null; rfx = null; mode = 'ready'; step = 0; words = []; aim(false); },
-  begin() { cut = null; cut0 = null; rfx = null; mode = 'play'; step = 0; words = []; aim(false); },
+  ready() { cut = null; cut0 = null; rfx = null; lfx = null; mode = 'ready'; step = 0; words = []; aim(false); },
+  begin() { cut = null; cut0 = null; rfx = null; lfx = null; mode = 'play'; step = 0; words = []; aim(false); },
   view() { cut = null; mode = 'view'; camTarget = Y(step) - H * 0.5; aim(false); },
-  pan(dy) { if (mode !== 'view' || cut) return; camTarget += dy; aim(false); },
+  pan(dy) { if (mode !== 'view' || cut || rfx || lfx) return; camTarget += dy; aim(false); },
   // fly from the cave mouth down to the deepest point reached, then hand back control
   cutscene(done) {
-    mode = 'view'; const from = -ENT - H * 0.2, to = clamp(Y(step) - H * 0.5, from, Y(step) + STEP - H * 0.45);
+    mode = 'view'; const from = -ENT - H * 0.2, to = clamp(Y(step) - H * 0.5, from, Y(step) + 150 - H * 0.45);
     camY = from; camTarget = from; cut = { t0: performance.now() + 250, from, to, dur: Math.min(8000, 1400 + Math.sqrt(step) * 700) }; cut0 = done || null;
   },
   skipCutscene() { if (!cut) return; camY = camTarget = cut.to; cut = null; if (cut0) { const f = cut0; cut0 = null; f(); } },
-  inCutscene: () => !!cut || !!rfx,
+  inCutscene: () => !!cut || !!rfx || !!lfx,
   riftCutscene(done) { cut = null; rfx = { t0: performance.now(), charge: 0, broke: false, dive: 0, to: Y(step) - H * focus, done }; },
+  limCutscene(done) { cut = null; lfx = { t0: performance.now(), charge: 0, broke: false, dive: 0, e: 0, to: Y(step) - H * focus, done }; },
+  // developer preview: is a gap between two worlds on screen? and replay its cutscene
+  gapNear() {
+    for (const [id, y] of [['under', zoneTop(9) - 20], ['lim', zoneTop(LIM_K)]]) { const s2 = y - camY; if (s2 > H * 0.08 && s2 < H * 0.92) return { id, y: s2 }; }
+    return null;
+  },
+  playGap(id, done) {
+    if (cut || rfx || lfx) return; mode = 'view';
+    const o = { t0: performance.now(), charge: 0, broke: false, dive: 0, e: 0, done };
+    if (id === 'under') rfx = { ...o, to: zoneTop(9) + 300 - H * 0.45 }; else lfx = { ...o, to: zoneTop(LIM_K) + 420 - H * 0.45 };
+  },
   // developer preview: the whole cave unlocked, no words
-  preview(n = LIM_FIRST + 24 * PER_LAYER - 1) { words = []; step = n; cut = null; mode = 'view'; camY = camTarget = -ENT - H * 0.2; },
+  preview(n) { PACE = PACES.free; if (n == null) n = limFirst() + 24 * PACE.l - 1; words = []; step = n; cut = null; mode = 'view'; camY = camTarget = -ENT - H * 0.2; },
   setDanger(v) { danger = clamp(v, 0, 1); },
   stepTo(n) { const prevZone = zoneIndexOfStep(step); step = n; aim(false); return zoneIndexOfStep(n) !== prevZone ? Z(zoneIndexOfStep(n)) : null; },
   carve(text, type, mult) {
