@@ -542,6 +542,12 @@ function sfx(type, n = 0) {
     if (type === 'impact') { tone(70, 0, 0.9, 0.16, 'sine', true); tone(140, 0, 0.3, 0.08, 'square', true); }
     if (type === 'creak') { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(190 * pitch, t0); o.frequency.linearRampToValueAtTime(260 * pitch, t0 + 0.5); o.frequency.linearRampToValueAtTime(150 * pitch, t0 + 0.9); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 1); }
     if (type === 'broken') { tone(440, 0, 0.18, 0.06, 'triangle'); tone(330, 0.09, 0.3, 0.06, 'triangle'); }
+    if (type === 'liminal') { // arriving in Liminality: a far-off two-note PA chime over a low, uneasy swell
+      const t0 = actx.currentTime, swell = (f, vol, dur, wave) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = wave; o.frequency.setValueAtTime(f * pitch, t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dur + 0.1); };
+      swell(55, 0.07, 3.6, 'sine'); swell(110, 0.025, 3.4, 'sine'); swell(116.5, 0.02, 3.4, 'sine');   // a low hum, slightly out of tune with itself
+      tone(587, 0.25, 1.6, 0.018, 'sine'); tone(466, 0.85, 2.2, 0.018, 'sine');                         // the chime, quiet and far away
+      for (let i = 0; i < 4; i++) tone(100, 1.6 + i * 0.09 + Math.random() * 0.05, 0.05, 0.018, 'square', true);   // a strip light flickering on
+    }
     if (type === 'crackle') { // a radio losing its signal, then nothing
       const len = actx.sampleRate * 0.9, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0); let on = 0;
       for (let i = 0; i < len; i++) { if (Math.random() < 0.004) on = Math.random() < 0.55 ? 1 : 0; const f = 1 - i / len; d[i] = (Math.random() * 2 - 1) * (on ? 0.9 : 0.12) * f * f; }
@@ -1007,7 +1013,7 @@ function worldSwitch(z) {
     document.body.classList.remove('cine');
     if (into === 'door') { showZone(z.k); doorWord(); }
     banner(z);
-    if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('gems'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY<small>Unlocked forever</small>'); } }
+    if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('liminal'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY<small>Unlocked forever</small>'); } }
     // the game is still frozen here: nothing moves and you can't type
     const go = () => { unSilence(); countdown(resumePlay); };
     if (!cuts) return wait(into === 'door' ? 1200 : 2000, go);
