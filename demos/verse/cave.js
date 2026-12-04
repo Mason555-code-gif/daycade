@@ -316,8 +316,8 @@ function drawWords(now) {
     const y = sy(w.y); if (y < -60 || y > H + 60) continue;
     const z = ZONES[zoneIndexOfStep(w.step)], st = STYLE[z.id];
     const age = (now - w.born) / 1000, p = clamp(age / 0.55, 0, 1), e = 1 - Math.pow(1 - p, 3);
-    ctx.font = `700 ${W < 520 ? 13 : 15}px Unbounded, sans-serif`;
-    const label = w.text.toUpperCase(), tw = Math.min(ctx.measureText(label).width, W * 0.42), bw = tw + 30, bh = 30;
+    ctx.font = `700 ${W < 520 ? 14 : 17}px Unbounded, sans-serif`;
+    const label = w.text.toUpperCase(), tw = Math.min(ctx.measureText(label).width, W * 0.42), bw = tw + 32, bh = W < 520 ? 32 : 36;
     const wall = wallX(w.side, w.y), x = w.side < 0 ? Math.max(wall + bw / 2 + 8, bw / 2 + 8) : Math.min(wall - bw / 2 - 8, W - bw / 2 - 8);
     ctx.save(); ctx.translate(x, y); const sc = 1.5 - 0.5 * e; ctx.scale(sc, sc); ctx.globalAlpha = e;
     ctx.rotate(w.rot);
@@ -367,6 +367,7 @@ function resize() {
   aim(true);
 }
 function aim(instant) {
+  if (mode === 'view') { camTarget = clamp(camTarget, -ENT - H * 0.2, Y(step) + STEP - H * 0.45); if (instant) camY = camTarget; return; }
   camTarget = Y(step) - H * focus;
   if (mode === 'ready') camTarget = Math.min(-H * 0.6, -ENT + 40 - Math.max(0, H - ENT - 100) * 0.5);
   if (instant) camY = camTarget;
@@ -378,6 +379,8 @@ window.Cave = {
   init(canvas) { cv = canvas; ctx = cv.getContext('2d'); build(); resize(); addEventListener('resize', resize); requestAnimationFrame((n) => { last = n; frame(n); }); },
   ready() { mode = 'ready'; step = 0; words = []; aim(false); },
   begin() { mode = 'play'; step = 0; words = []; aim(false); },
+  view() { mode = 'view'; camTarget = Y(step) - H * 0.5; aim(false); },
+  pan(dy) { if (mode !== 'view') return; camTarget += dy; aim(false); },
   setDanger(v) { danger = clamp(v, 0, 1); },
   stepTo(n) { const prevZone = zoneIndexOfStep(step); step = n; aim(false); return zoneIndexOfStep(n) !== prevZone ? ZONES[zoneIndexOfStep(n)] : null; },
   carve(text, type, mult) {
