@@ -221,7 +221,7 @@ body.playing .scoretop{display:flex}
 .scoretop span{font:700 14px Figtree;color:#d7e2f2;text-shadow:0 1px 4px #000}
 .scoretop b{font:800 32px/1 Unbounded;color:#fff;text-shadow:0 0 18px rgba(255,255,255,.65),0 0 2px #fff,0 3px 0 rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
 .scoretop .float{right:auto;left:100%;margin-left:8px;top:-4px}
-@media(max-width:600px){body.playing .topbar .logo,body.playing .topbar .demo{display:none}.scoretop{top:18px;left:16px;transform:none}.scoretop b{font-size:28px}.used li.empty{display:none}}
+@media(max-width:600px){.scoretop{top:64px}.scoretop b{font-size:26px}.stagetop{top:98px}.used li.empty{display:none}.used{top:236px}}
 /* target word: glowing white, a hint of the zone's light; red flash when the fuse is nearly out */
 #hud .target{background:linear-gradient(180deg,#ffffff 58%,color-mix(in srgb,var(--zc) 45%,#ffffff));-webkit-background-clip:text;background-clip:text;
   filter:drop-shadow(0 0 14px rgba(255,255,255,.55)) drop-shadow(0 0 30px color-mix(in srgb,var(--zc) 40%,transparent)) drop-shadow(0 3px 0 rgba(0,0,0,.45))}
@@ -347,6 +347,7 @@ function sfx(type, n = 0) {
     if (type === 'gems') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, i * 0.07, 0.6, 0.06, 'sine'));
     if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(bus); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
     if (type === 'newword') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.5, 0.06, 'sine'));
+    if (type === 'stage') { const b = 392 * Math.pow(2, n * 2 / 12); [1, 1.25, 1.5].forEach((m, i) => tone(b * m, i * 0.05, 0.35, 0.07, i === 2 ? 'sine' : 'triangle')); }
     if (type === 'tick') tone(1400, 0, 0.04, 0.05, 'square', true);
     if (type === 'end') [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.12, 0.4, 0.07));
     if (type === 'start') [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.25, 0.06));
@@ -378,9 +379,9 @@ function drawFuse() {
   const l = left(), pct = Math.max(0, Math.min(1, l / CAP)) * 100;
   $('fill').style.width = pct + '%'; $('spark').style.left = pct + '%';
   $('time').textContent = l.toFixed(1) + 's';
-  const low = !paused && l < 6 && phase === 'play';
+  const low = !paused && l < 5 && phase === 'play';
   $('fuse').classList.toggle('low', low); $('fuse').classList.toggle('paused', paused || phase !== 'play');
-  Cave.setDanger(low ? (6 - l) / 6 : 0);
+  Cave.setDanger(low ? (5 - l) / 5 : 0);
   $('target').classList.toggle('danger', low);
 }
 function loop() {
@@ -488,13 +489,14 @@ function loadSaved(s) {
   Cave.restore(entries.filter((e) => e.kind === 'rhyme' && (e.ti || 0) === ti), depthSteps()); setZone(depthSteps());
 }
 function viewCave() {
+  Cave.restore(entries.filter((e) => e.kind === 'rhyme').map((e, i) => ({ ...e, step: e.step || i + 1 })), depthSteps());
   $('back').classList.remove('show'); document.body.classList.remove('inmenu', 'playing'); document.body.classList.add('viewing'); Cave.view();
 }
 function start() {
   resetRound(pickTarget()); goIn();
   phase = 'play'; paused = false; deadline = performance.now() + START * 1000; startedAt = Date.now(); lastTick = 0;
   if (mode === 'daily') save(false);
-  hear(); loop();
+  loop();
 }
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
@@ -553,7 +555,7 @@ function switchTarget() {
   setTimeout(() => {
     if (phase !== 'play') return;
     paused = false; deadline = performance.now() + frozenLeft * 1000; lastTick = 0;
-    $('inp').disabled = false; $('go').disabled = false; $('inp').focus(); hear(); feedback('good', `New word: rhyme with ${T.word.toUpperCase()}`);
+    $('inp').disabled = false; $('go').disabled = false; $('inp').focus(); feedback('good', `New word: rhyme with ${T.word.toUpperCase()}`);
   }, 2700);
 }
 function wordBanner(w) {
@@ -605,7 +607,7 @@ function showResult(fresh, secs) {
       <div class="missed">${x.missed.map((m) => `<span>${m.w}</span>`).join('') || '<span>You found every common one!</span>'}</div>
       <button class="btn ghost sm" data-all="${x.i}">Show all rhymes for ${esc(x.w.toUpperCase())}</button></div>`).join('')}
     <div class="mrow"><button class="btn gold" id="share">Copy result</button><button class="btn ghost" id="toMenu">Menu</button><button class="btn ghost" id="toView">See the cave</button></div>`);
-  countUp($('bigScore'), score);
+  zoneCountUp($('bigScore'), fresh);
   $('share').onclick = async () => { try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied!'; } catch { $('share').textContent = 'Copy blocked here'; } };
   $('toMenu').onclick = () => showMenu();
   $('toView').onclick = () => viewCave();
@@ -621,6 +623,24 @@ function showAll(i) {
     <div class="mrow"><button class="btn gold" id="backRes">Back to results</button></div>`);
   $('backRes').onclick = () => showResult(lastRes[0], lastRes[1]);
 }
+function zoneCountUp(el) {
+  const good = entries.filter((e) => e.kind === 'rhyme'), N = good.length;
+  const cum = [0]; good.forEach((e) => cum.push(cum[cum.length - 1] + e.points * (e.mult || 1)));
+  const paint = (k) => { const c = ZCOL[Cave.ZONES[k].id]; el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`; };
+  let zone = 0; paint(0);
+  if (!N) { el.textContent = '0'; return; }
+  const t0 = performance.now(), dur = Math.min(4200, 700 + N * 140);
+  const f = (now) => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 2), x = e * N, i = Math.floor(x);
+    const v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i);
+    el.textContent = fmt(Math.min(v, score));
+    const k = Cave.ZONES.indexOf(Cave.zoneOfStep(Math.min(N, Math.ceil(x))));
+    if (k > zone) { zone = k; paint(k); sfx('stage', k); el.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+    if (p < 1) requestAnimationFrame(f); else { el.textContent = fmt(score); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+  };
+  requestAnimationFrame(f);
+}
+const mixWhite = (h) => { const n = parseInt(h.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r + (255 - r) * 0.35)},${Math.round(g + (255 - g) * 0.35)},${Math.round(b + (255 - b) * 0.35)})`; };
 function countUp(el, to) {
   const t0 = performance.now(), dur = 900 + Math.min(1200, to * 60);
   const f = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); else { el.textContent = fmt(to); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } };

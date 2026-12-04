@@ -79,7 +79,9 @@ function build() {
   // magma
   { const [a, b] = range(6);
     add({ t: 'danger', side: -1, y: a + 50 });
-    for (let i = 0; i < 4; i++) add({ t: 'lava', side: i % 2 ? 1 : -1, y: a + 120 + i * (b - a - 140) / 4, w: 60 + R() * 60, ph: R() * 6 }); }
+    for (let i = 0; i < 3; i++) add({ t: 'lava', side: i % 2 ? 1 : -1, y: a + 150 + i * (b - a - 230) / 3, w: 70 + R() * 50, ph: R() * 6 });
+    add({ t: 'lavafall', side: 1, y0: a + 20, y1: a + 190 });
+    add({ t: 'lavalake', y: b - 34 }); }
   // ruins
   { const [a, b] = range(7);
     for (let i = 0; i < 6; i++) add({ t: 'pillar', side: i % 2 ? 1 : -1, y: a + 50 + i * (b - a - 80) / 6, h: 90 + R() * 50 });
@@ -250,7 +252,7 @@ function drawDecor(t) {
   for (const d of decor) {
     const yy = sy(d.y ?? d.y0);
     if (d.t === 'ladder') { if (sy(d.y1) < -50 || sy(d.y0) > H + 50) continue; }
-    else if (yy < -260 || yy > H + 260) continue;
+    else if (d.t !== 'core' && (yy < -260 || yy > H + 260)) continue;
     switch (d.t) {
       case 'bat': drawBat(AX(d.x) + Math.cos(t * d.sp + d.ph) * d.r * 1.6, yy + Math.sin(t * d.sp * 1.7 + d.ph) * d.r * 0.5, t + d.ph, 1.1); break;
       case 'hangbat': { const x = wallX(d.side, d.y) - d.side * 6; ctx.save(); ctx.translate(x, yy); ctx.rotate(Math.sin(t + d.ph) * 0.08); ctx.fillStyle = '#07090b'; ctx.beginPath(); ctx.ellipse(0, 9, 5, 9, 0, 0, 7); ctx.fill(); ctx.fillRect(-1, 0, 2, 3); ctx.restore(); break; }
@@ -278,23 +280,127 @@ function drawDecor(t) {
       case 'stalag': { const x = wallX(d.side, d.y) - d.side * 20; const g = ctx.createLinearGradient(0, yy, 0, yy - d.len); g.addColorStop(0, '#163846'); g.addColorStop(1, '#79c4d8'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - d.w / 2, yy); ctx.lineTo(x, yy - d.len); ctx.lineTo(x + d.w / 2, yy); ctx.closePath(); ctx.fill(); break; }
       case 'pool': { const xl = wallX(-1, d.y), xr = wallX(1, d.y); const g = ctx.createLinearGradient(0, yy - 20, 0, yy + 30); g.addColorStop(0, 'rgba(90,200,240,.75)'); g.addColorStop(1, 'rgba(10,60,90,.9)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse((xl + xr) / 2, yy, (xr - xl) / 2, 26, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(220,250,255,.5)'; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const r = ((t * 22 + i * 40) % 120); ctx.globalAlpha = 1 - r / 120; ctx.beginPath(); ctx.ellipse((xl + xr) / 2, yy, r, r * 0.18, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; lights.push([(xl + xr) / 2, yy, 160, '#5fd0ff', 0.3]); break; }
-      case 'lava': { const x = wallX(d.side, d.y) - d.side * d.w * 0.6; const g = ctx.createRadialGradient(x, yy, 4, x, yy, d.w); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.35, '#ffae2b'); g.addColorStop(0.8, '#e63c12'); g.addColorStop(1, '#5a1206'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, yy, d.w, d.w * 0.32, 0, 0, 7); ctx.fill();
-        for (let i = 0; i < 3; i++) { const p = ((t * 0.7 + d.ph + i * 0.33) % 1); const bx = x + Math.sin(d.ph + i * 2) * d.w * 0.5; ctx.strokeStyle = `rgba(255,230,140,${1 - p})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, yy - p * 6, 2 + p * 5, Math.PI, 0); ctx.stroke(); }
-        lights.push([x, yy, d.w * 2.6, '#ff6a1f', 0.6]);
-        if (Math.random() < 0.12) parts.push({ x: x + (Math.random() - 0.5) * d.w, y: d.y, vx: (Math.random() - 0.5) * 20, vy: -40 - Math.random() * 50, life: 1.6, c: Math.random() < 0.5 ? '#ffb347' : '#ff5a1f', r: 1.5 + Math.random() * 1.5 }); break; }
-      case 'danger': { const x = wallX(-1, d.y) + 40; ctx.fillStyle = '#4a3220'; ctx.fillRect(x - 2, yy - 10, 5, 60); ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(x, yy - 44); ctx.lineTo(x + 26, yy); ctx.lineTo(x - 26, yy); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#111'; ctx.font = '800 22px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', x, yy - 6); ctx.fillStyle = '#c21d1d'; roundRect(x - 34, yy + 6, 68, 18, 3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 10px Unbounded, sans-serif'; ctx.fillText('DANGER', x, yy + 19); break; }
+      case 'lava': drawLavaPool(wallX(d.side, d.y) - d.side * d.w * 0.75, yy, d.w, d.w * 0.34, t, d.ph, d.y); break;
+      case 'lavalake': { const xl = wallX(-1, d.y), xr = wallX(1, d.y); drawLavaPool((xl + xr) / 2, yy, (xr - xl) / 2 + 10, 46, t, 1.7, d.y); break; }
+      case 'lavafall': drawLavaFall(wallX(d.side, (d.y0 + d.y1) / 2) - d.side * 26, sy(d.y0), sy(d.y1), t); break;
+      case 'danger': { const x = wallX(-1, d.y) + 44; ctx.fillStyle = '#4a3220'; ctx.fillRect(x - 2.5, yy - 6, 5, 62);
+        ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.moveTo(x, yy - 46); ctx.lineTo(x + 28, yy + 2); ctx.lineTo(x - 28, yy + 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.fillRect(x - 2.5, yy - 30, 5, 18); ctx.beginPath(); ctx.arc(x, yy - 6, 3, 0, 7); ctx.fill();
+        ctx.fillStyle = '#c21d1d'; roundRect(x - 34, yy + 10, 68, 18, 3); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 10px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DANGER', x, yy + 19.5); break; }
       case 'pillar': { const x = wallX(d.side, d.y) - d.side * 30; ctx.fillStyle = '#3d4d40'; ctx.fillRect(x - 12, yy - d.h / 2, 24, d.h); ctx.fillStyle = '#56695a'; ctx.fillRect(x - 17, yy - d.h / 2 - 8, 34, 10); ctx.fillRect(x - 17, yy + d.h / 2 - 2, 34, 10);
         ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * 6, yy - d.h / 2 + 4); ctx.lineTo(x + i * 6, yy + d.h / 2 - 4); ctx.stroke(); }
         ctx.strokeStyle = '#3f8f4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, yy - d.h / 2); ctx.bezierCurveTo(x + 10, yy - d.h / 4, x - 14, yy, x + 8, yy + d.h / 3); ctx.stroke(); break; }
       case 'rune': { const x = wallX(d.side, d.y) + d.side * 22, a = 0.5 + Math.sin(t * 2 + d.ph) * 0.4; ctx.strokeStyle = `rgba(125,255,176,${a})`; ctx.lineWidth = 2.2; ctx.beginPath();
         const G = [[[-6, -8, 6, 8], [6, -8, -6, 8]], [[0, -9, 0, 9], [-7, -3, 7, -3]], [[-7, 8, 0, -9], [0, -9, 7, 8], [-4, 2, 4, 2]], [[-6, -8, 6, -8], [6, -8, -6, 8], [-6, 8, 6, 8]], [[-7, 0, 7, 0], [0, -9, 0, 9], [-5, -6, 5, 6]], [[-6, -8, -6, 8], [-6, 0, 6, -8], [-6, 0, 6, 8]]][d.g];
         for (const [a1, b1, a2, b2] of G) { ctx.moveTo(x + a1, yy + b1); ctx.lineTo(x + a2, yy + b2); } ctx.stroke(); lights.push([x, yy, 34, '#7dffb0', a * 0.35]); break; }
-      case 'core': { const x = W / 2, r = 70 + Math.sin(t * 2) * 6; lights.push([x, yy, 360, '#8f7bff', 0.55]);
-        ctx.save(); ctx.translate(x, yy); ctx.rotate(t * 0.2); ctx.strokeStyle = 'rgba(200,190,255,.25)'; ctx.lineWidth = 2; for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(r + 10, 0); ctx.lineTo(r + 60 + Math.sin(t * 3 + i) * 14, 0); ctx.stroke(); } ctx.restore();
-        const g = ctx.createRadialGradient(x - r * 0.3, yy - r * 0.3, 4, x, yy, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, '#c7b9ff'); g.addColorStop(1, '#5b3fd6'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, r, 0, 7); ctx.fill(); break; }
+      case 'core': drawCore(W / 2, sy(Math.max(d.y, camY + H * 0.6)), t); break;
     }
   }
+}
+
+
+/* keep floating words off the danger sign */
+function sideFor(i, y) {
+  let side = i % 2 ? 1 : -1;
+  const d = decor.find((o) => o.t === 'danger');
+  if (d && side < 0 && Math.abs(y - side * 18 - (d.y - 10)) < 80) side = 1;
+  return side;
+}
+/* lava: a crusted, bubbling pool in a rock rim */
+function blob(x, y, rx, ry, seed, wob) {
+  ctx.beginPath();
+  for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, r = 1 + Math.sin(a * 3 + seed) * wob + Math.sin(a * 5 + seed * 2) * wob * 0.5; const px = x + Math.cos(a) * rx * r, py = y + Math.sin(a) * ry * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath();
+}
+function drawLavaPool(x, y, rx, ry, t, ph, wy) {
+  // rock rim
+  blob(x, y + 4, rx + 14, ry + 9, ph, 0.08); ctx.fillStyle = '#1a0806'; ctx.fill();
+  blob(x, y + 2, rx + 7, ry + 5, ph + 1, 0.07); ctx.fillStyle = '#3a130b'; ctx.fill();
+  // molten surface
+  ctx.save(); blob(x, y, rx, ry, ph + 2, 0.06); ctx.clip();
+  const g = ctx.createRadialGradient(x, y, 2, x, y, rx); g.addColorStop(0, '#fff5b0'); g.addColorStop(0.3, '#ffc23a'); g.addColorStop(0.7, '#ff6a14'); g.addColorStop(1, '#b3230b');
+  ctx.fillStyle = g; ctx.fillRect(x - rx - 2, y - ry - 2, rx * 2 + 4, ry * 2 + 4);
+  // flowing streaks
+  ctx.strokeStyle = 'rgba(255,240,170,.55)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 6; i++) { const yy = y - ry + (i + 0.5) * ry * 2 / 6; ctx.beginPath(); for (let k = 0; k <= 16; k++) { const xx = x - rx + k * rx * 2 / 16; ctx.lineTo(xx, yy + Math.sin(xx * 0.06 + t * 1.3 + i * 1.7 + ph) * 2.2); } ctx.stroke(); }
+  // drifting dark crust plates with glowing cracks
+  for (let i = 0; i < 6; i++) {
+    const cx = x + (((i * 0.37 + t * 0.03 + ph * 0.1) % 1) * 2 - 1) * rx * 0.85, cy = y + Math.sin(i * 2.1 + ph) * ry * 0.5, s = 0.18 + (i % 3) * 0.06;
+    blob(cx, cy, rx * s, ry * s * 1.4, i * 3.3 + ph, 0.25); ctx.fillStyle = 'rgba(40,10,6,.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,150,40,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // bubbles that swell and pop
+  for (let i = 0; i < 5; i++) {
+    const p = (t * 0.55 + i * 0.21 + ph) % 1, bx = x + Math.sin(i * 2.7 + ph * 3) * rx * 0.6, by = y + Math.cos(i * 1.9 + ph) * ry * 0.4, r = 2 + p * 9;
+    if (p < 0.85) { const bg = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.4, 0.5, bx, by, r); bg.addColorStop(0, '#fffbe0'); bg.addColorStop(0.6, '#ffb52e'); bg.addColorStop(1, 'rgba(230,80,20,.9)'); ctx.fillStyle = bg; ctx.beginPath(); ctx.ellipse(bx, by - r * 0.3, r, r * 0.75, 0, 0, 7); ctx.fill(); }
+    else { ctx.strokeStyle = `rgba(255,230,140,${(1 - p) * 6})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(bx, by, r * 1.4, r * 0.5, 0, 0, 7); ctx.stroke(); if (Math.random() < 0.3) parts.push({ x: bx, y: wy + (by - y), vx: (Math.random() - 0.5) * 70, vy: -70 - Math.random() * 60, g: 300, life: 0.8, c: '#ffcf5a', r: 1.5 + Math.random() * 1.5 }); }
+  }
+  ctx.restore();
+  // rim highlight, heat haze and light
+  blob(x, y, rx, ry, ph + 2, 0.06); ctx.strokeStyle = 'rgba(255,120,40,.7)'; ctx.lineWidth = 2; ctx.stroke();
+  lights.push([x, y, rx * 2.4, '#ff6a1f', 0.55]); lights.push([x, y - ry * 2, rx * 1.4, '#ffb347', 0.18 + Math.sin(t * 3 + ph) * 0.05]);
+  if (Math.random() < 0.15) parts.push({ x: x + (Math.random() - 0.5) * rx * 1.6, y: wy, vx: (Math.random() - 0.5) * 20, vy: -40 - Math.random() * 50, life: 1.6, c: Math.random() < 0.5 ? '#ffb347' : '#ff5a1f', r: 1.5 + Math.random() * 1.5 });
+}
+function drawLavaFall(x, y0, y1, t) {
+  if (y1 < -50 || y0 > H + 50) return;
+  const g = ctx.createLinearGradient(x - 9, 0, x + 9, 0); g.addColorStop(0, '#b3230b'); g.addColorStop(0.5, '#ffd25a'); g.addColorStop(1, '#b3230b');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, y0); ctx.quadraticCurveTo(x - 12, (y0 + y1) / 2, x - 9, y1); ctx.lineTo(x + 9, y1); ctx.quadraticCurveTo(x + 12, (y0 + y1) / 2, x + 6, y0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,250,200,.7)'; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 5; i++) { const p = ((t * 0.9 + i / 5) % 1), yy = y0 + p * (y1 - y0); ctx.beginPath(); ctx.moveTo(x - 4, yy); ctx.lineTo(x + 3, yy + 12); ctx.stroke(); }
+  lights.push([x, (y0 + y1) / 2, 110, '#ff7a2a', 0.45]); lights.push([x, y1, 70, '#ffd25a', 0.4]);
+  if (Math.random() < 0.3) parts.push({ x: x + (Math.random() - 0.5) * 16, y: y1 + camY, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 40, g: 260, life: 0.9, c: '#ffcf5a', r: 1.5 + Math.random() });
+}
+/* the Core: a floating, rotating crystal heart that powers the cave */
+function drawCore(x, y, t) {
+  if (y < -500 || y > H + 500) return;
+  const beat = 1 + Math.sin(t * 2.2) * 0.04 + Math.max(0, Math.sin(t * 2.2 * 2)) * 0.03;
+  const R = Math.min(84, Math.max(52, W * 0.075)) * beat, fy = y + Math.sin(t * 0.9) * 8;
+  // light column and aura
+  const col = ctx.createLinearGradient(x - 70, 0, x + 70, 0); col.addColorStop(0, 'rgba(150,120,255,0)'); col.addColorStop(0.5, 'rgba(190,170,255,.16)'); col.addColorStop(1, 'rgba(150,120,255,0)');
+  ctx.fillStyle = col; ctx.fillRect(x - 70, fy - 900, 140, 1800);
+  lights.push([x, fy, 420, '#7b5cff', 0.42]); lights.push([x, fy, 240, '#5fe1ff', 0.22 + Math.sin(t * 1.3) * 0.06]); lights.push([x, fy, 130, '#ffffff', 0.25]);
+  // energy arcs to the walls
+  const k = Math.floor(t * 3);
+  for (let a = 0; a < 2; a++) {
+    const R2 = rng(k * 7 + a), side = R2() < 0.5 ? -1 : 1, ty = fy + (R2() - 0.5) * 260, tx = wallX(side, ty + camY);
+    if (R2() < 0.55) continue;
+    ctx.strokeStyle = `rgba(200,190,255,${0.35 + R2() * 0.4})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + side * R * 0.6, fy);
+    for (let i = 1; i <= 8; i++) { const f = i / 8; ctx.lineTo(x + side * R * 0.6 + (tx - x - side * R * 0.6) * f, fy + (ty - fy) * f + (R2() - 0.5) * 30 * (1 - Math.abs(f - 0.5))); }
+    ctx.stroke(); lights.push([tx, ty, 50, '#b9a8ff', 0.4]);
+  }
+  // orbit rings (back halves)
+  const rings = [[R * 2.1, 0.32, 0.5, '#9d8bff'], [R * 2.7, 0.22, -0.35, '#5fe1ff'], [R * 1.6, 0.55, 0.8, '#ff8ff0']];
+  const ring = (rr, tilt, sp, c, front) => {
+    ctx.save(); ctx.translate(x, fy); ctx.rotate(tilt); ctx.strokeStyle = rgba(c, 0.55); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.28, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 4; i++) { const a = t * sp + i * Math.PI / 2, s = Math.sin(a); if ((s > 0) !== front) continue; ctx.fillStyle = '#fff'; ctx.shadowColor = c; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(Math.cos(a) * rr, s * rr * 0.28, 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+    ctx.restore();
+  };
+  for (const r of rings) ring(r[0], r[1], r[2], r[3], false);
+  // orbiting rock shards
+  for (let i = 0; i < 7; i++) { const a = t * 0.35 + i * 0.9, rr = R * (2.3 + (i % 3) * 0.35), sx = x + Math.cos(a) * rr, sy2 = fy + Math.sin(a) * rr * 0.35 - 10, sc = 0.7 + 0.3 * Math.sin(a);
+    ctx.save(); ctx.translate(sx, sy2); ctx.rotate(a * 1.7); ctx.scale(sc, sc); ctx.fillStyle = '#231a4a'; ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(-2, -10); ctx.lineTo(9, -3); ctx.lineTo(6, 7); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#a996ff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
+  // the crystal heart: a rotating faceted gem
+  const top = [x, fy - R * 1.45], bot = [x, fy + R * 1.25], ringV = [];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t * 0.6; ringV.push([x + Math.cos(a) * R, fy - R * 0.15 + Math.sin(a) * R * 0.22, Math.sin(a)]); }
+  const faces = [];
+  for (let i = 0; i < 6; i++) { const a = ringV[i], b = ringV[(i + 1) % 6], z = (a[2] + b[2]) / 2; faces.push([top, a, b, z, 1]); faces.push([bot, a, b, z, 0]); }
+  faces.sort((p, q) => p[3] - q[3]);
+  for (const [p0, a, b, z, up] of faces) {
+    const light = (z + 1) / 2 * (up ? 1 : 0.75);
+    ctx.fillStyle = mix('#2a1580', up ? '#e8e0ff' : '#9fdcff', Math.min(1, light));
+    ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(255,255,255,${0.15 + light * 0.45})`; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // inner heart
+  const hg = ctx.createRadialGradient(x, fy - R * 0.1, 0, x, fy - R * 0.1, R * 0.6); hg.addColorStop(0, `rgba(255,255,255,${0.75 + Math.sin(t * 4.4) * 0.2})`); hg.addColorStop(0.5, 'rgba(200,180,255,.35)'); hg.addColorStop(1, 'rgba(150,120,255,0)');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, fy - R * 0.1, R * 0.6, 0, 7); ctx.fill();
+  for (const r of rings) ring(r[0], r[1], r[2], r[3], true);
+  // rune circle
+  ctx.save(); ctx.translate(x, fy); ctx.rotate(-t * 0.15); ctx.strokeStyle = 'rgba(220,210,255,.45)'; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 16; i++) { ctx.rotate(Math.PI / 8); ctx.beginPath(); ctx.moveTo(R * 3.2, -5); ctx.lineTo(R * 3.2 + 6, 0); ctx.lineTo(R * 3.2, 5); if (i % 2) { ctx.moveTo(R * 3.2 - 4, 0); ctx.lineTo(R * 3.2 + 10, 0); } ctx.stroke(); }
+  ctx.restore();
+  // motes drawn upward into the core
+  if (Math.random() < 0.6) { const a = Math.random() * Math.PI * 2, d = R * 4; parts.push({ x: x + Math.cos(a) * d, y: fy + camY + Math.sin(a) * d * 0.5, vx: -Math.cos(a) * d * 0.8, vy: -Math.sin(a) * d * 0.4, life: 1.2, c: Math.random() < 0.5 ? '#c9b8ff' : '#7fe8ff', r: 1.2 + Math.random() * 1.2 }); }
 }
 
 /* ---------- carved rhymes ---------- */
@@ -387,7 +493,7 @@ window.Cave = {
   setDanger(v) { danger = clamp(v, 0, 1); },
   stepTo(n) { const prevZone = zoneIndexOfStep(step); step = n; aim(false); return zoneIndexOfStep(n) !== prevZone ? ZONES[zoneIndexOfStep(n)] : null; },
   carve(text, type, mult) {
-    const n = step, side = words.length % 2 ? 1 : -1;
+    const n = step, side = sideFor(words.length, Y(n));
     words.push({ text, type, mult, step: n, y: Y(n) + (side < 0 ? -18 : 18), side, born: performance.now(), rot: (Math.random() - 0.5) * 0.08 });
     const c = STYLE[ZONES[zoneIndexOfStep(n)].id].gl;
     for (let i = 0; i < 3; i++) rings.push({ x: W / 2, y: Y(n), r: Math.min(W, 520) * (0.4 + i * 0.18), t: -i * 0.12, d: 1.1, c });
@@ -397,7 +503,7 @@ window.Cave = {
     for (let i = 0; i < (big ? 90 : 40); i++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * (big ? 320 : 180); parts.push({ x: W / 2, y: Y(step), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 260, life: 1.2 + Math.random() * 0.8, c: color, r: 2 + Math.random() * 2.5 }); }
   },
   wobble(v = 6) { shake = v; },
-  restore(list, total) { words = []; for (const e of list) { const n = e.step; const side = words.length % 2 ? 1 : -1; words.push({ text: e.display, type: e.type, mult: e.mult || 1, step: n, y: Y(n) + side * 18, side, born: 0, rot: 0 }); } step = total; mode = 'play'; aim(false); },
+  restore(list, total) { words = []; for (const e of list) { const n = e.step; const side = sideFor(words.length, Y(n)); words.push({ text: e.display, type: e.type, mult: e.mult || 1, step: n, y: Y(n) + side * 18, side, born: 0, rot: 0 }); } step = total; mode = 'play'; aim(false); },
   crumble() {
     const now = performance.now();
     for (const w of words) {
