@@ -257,6 +257,18 @@ body.playing .scoretop{display:flex}
 .allw .w-near{border-color:rgba(255,166,48,.6);background:rgba(255,166,48,.14)}
 .allw .got{background:rgba(255,255,255,.9);color:#0b1020;border-color:#fff}
 .allw small{opacity:.7;font-weight:500}
+
+.streakpill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;font-weight:700;font-size:15px;background:rgba(255,140,40,.16);border:1px solid rgba(255,160,60,.45);color:#ffe2c2}
+.streakpill b{font:800 18px Unbounded;color:#fff}
+.streakpill.none{background:rgba(255,255,255,.06);border-color:var(--edge);color:var(--muted);font-weight:600}
+.devtag{display:inline-flex;align-items:center;gap:6px;font:800 13px Unbounded;letter-spacing:.06em;padding:6px 12px;border-radius:99px;background:#16e08a;color:#03220f}
+.devbtn{position:absolute;left:14px;bottom:14px;width:36px;height:36px;border-radius:10px;border:1px solid var(--edge);background:rgba(255,255,255,.04);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.devbtn:hover{color:#16e08a;border-color:#16e08a}.devbtn svg{width:18px;height:18px}
+.pw{width:100%;font:600 18px Figtree;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;margin:8px 0}
+.pw:focus{outline:none;border-color:#16e08a}
+.pwerr{color:#ff9aac;font-weight:600;min-height:22px;margin:0}
+.menu .modes button:disabled{opacity:.35;cursor:not-allowed}
+body.cutscene{cursor:default}
 </style>
 </head>
 <body>
@@ -289,7 +301,7 @@ body.playing .scoretop{display:flex}
 </div>
 <nav class="depth glass" id="depth" aria-label="Cave zones"></nav>
 <section class="menu" id="menu"></section>
-<div class="viewbar glass" id="viewbar"><span>Drag or scroll to explore your cave</span><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button></div>
+<div class="viewbar glass" id="viewbar"><span id="vText">Drag or scroll to explore your cave</span><button class="btn ghost" id="vSkip">Skip</button><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button><button class="btn gold" id="vExit">Exit preview</button></div>
 <div class="banner" id="banner"></div>
 <div class="combo" id="combo"></div>
 <div class="back" id="back"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
@@ -314,6 +326,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 Cave.init($('cave'));
 let targets = [], ti = 0, lastRes = null;
+/* developer mode: autoplay + whole-cave preview. The password is stored only as a hash (this keeps casual players out; it isn't real security). */
+const DEV_HASH = '1v8rjkk';
+const fnv = (t) => { let h = 0x811c9dc5; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+let dev = false, autoT = 0, autoCache = {};
 const PER_WORD = 9;
 let mode = 'daily', phase = 'ready', T = null, used = new Set(), entries = [], score = 0, streak = 0, bestMult = 1, deadline = 0, paused = false, frozenLeft = START, hard = false, startedAt = 0, tut = null, raf = 0, lastTick = 0;
 const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length;
@@ -447,29 +463,38 @@ function resetRound(word) {
   paused = true; frozenLeft = START; renderStreak(); renderUsed(); $('fb').innerHTML = ''; setZone(0); drawFuse();
 }
 function showMenu() {
-  phase = 'menu'; tut = null; cancelAnimationFrame(raf); close();
+  phase = 'menu'; tut = null; cancelAnimationFrame(raf); clearTimeout(autoT); close();
+  if (dev) mode = 'free';
+  document.body.classList.remove('cutscene');
   $('coach').classList.remove('show'); document.body.classList.remove('playing', 'viewing'); document.body.classList.add('inmenu');
   $('inp').disabled = true; $('go').disabled = true; $('fuseLab').textContent = 'Fuse';
   resetRound(null); Cave.ready(); Cave.setDanger(0);
   const saved = mode === 'daily' ? store.get('day:' + DAY, null) : null;
   if (saved && !saved.over) { saved.over = true; store.set('day:' + DAY, saved); logDaily(saved); } // left mid-game: that run is over
   const m = $('menu'); m.classList.remove('leaving');
-  const modes = `<div class="modes glass"><button id="mDaily" class="${mode === 'daily' ? 'on' : ''}">Daily #${DAY}</button><button id="mFree" class="${mode === 'free' ? 'on' : ''}">Unlimited ∞</button></div>`;
+  const sk = dailyStreak();
+  const streakHtml = dev ? '<span class="devtag">&gt;_ DEV MODE · autoplay on</span>' : sk ? `<div class="streakpill">🔥 <b>${sk}</b>-day streak${store.get('log', {})[DAY] ? '' : ' · play today to keep it'}</div>` : '<div class="streakpill none">Play the daily to start a streak 🔥</div>';
+  const modes = `<div class="modes glass"><button id="mDaily" ${dev ? 'disabled title="Daily is off in developer mode"' : ''} class="${mode === 'daily' ? 'on' : ''}">Daily #${DAY}</button><button id="mFree" class="${mode === 'free' ? 'on' : ''}">Unlimited ∞</button></div>`;
   let body;
   if (saved) {
     const n = (saved.entries || []).filter((e) => e.kind === 'rhyme').length;
     body = `<div class="done glass"><b>Today's Echo is done</b><span class="muted">${fmt(saved.score || 0)} points · reached ${Cave.zoneOfStep(n).name} (${Cave.metres(n)} m)</span></div>
       <div class="row"><button class="btn gold go" id="mRes">See your result</button><button class="btn ghost" id="mView">Explore your cave</button></div>
       <p class="note">A new word arrives at 12am GMT. Play Unlimited in the meantime.</p>`;
+  } else if (dev) {
+    body = `<button class="btn gold go" id="bStart">Enter the cave (autoplay)</button>
+      <div class="row"><button class="btn ghost" id="bPrev">Preview whole cave</button><button class="btn ghost" id="bDevOff">Exit dev mode</button></div>`;
   } else {
     body = `<button class="btn gold go" id="bStart">Enter the cave</button>
       ${mode === 'free' ? `<label class="chk"><input type="checkbox" id="hard" ${hard ? 'checked' : ''}> Hard mode: only perfect rhymes count</label>` : '<p class="note">Same word for everyone today. One go. Resets at 12am GMT.</p>'}`;
   }
-  m.innerHTML = `<div class="mt">ECHO</div><p class="tl">Shout rhymes into the cave. Every rhyme echoes you one step deeper, past bats, mines and a secret gem cave, before your fuse burns out.</p>${modes}${body}`;
+  m.innerHTML = `<div class="mt">ECHO</div><p class="tl">Shout rhymes into the cave. Every rhyme echoes you one step deeper, past bats, mines and a secret gem cave, before your fuse burns out.</p>${streakHtml}${modes}${body}`;
   $('mDaily').onclick = () => mode !== 'daily' && setMode('daily');
   $('mFree').onclick = () => mode !== 'free' && setMode('free');
   if ($('bStart')) $('bStart').onclick = () => leaveMenu(start);
   if ($('hard')) $('hard').onchange = (e) => { hard = e.target.checked; };
+  if ($('bPrev')) $('bPrev').onclick = () => leaveMenu(previewCave);
+  if ($('bDevOff')) $('bDevOff').onclick = () => setDev(false);
   if ($('mRes')) $('mRes').onclick = () => { loadSaved(saved); showResult(false, saved.secs || 0); };
   if ($('mView')) $('mView').onclick = () => { loadSaved(saved); viewCave(); };
 }
@@ -480,6 +505,7 @@ function leaveMenu(then) {
   setTimeout(() => { document.body.classList.remove('inmenu'); then(); }, 560);
 }
 function goIn() { document.body.classList.remove('inmenu', 'viewing'); document.body.classList.add('playing'); window.scrollTo(0, 0); Cave.begin(); requestAnimationFrame(focusCave); $('inp').disabled = false; $('go').disabled = false; $('inp').value = ''; $('inp').focus(); }
+function dailyStreak() { const log = store.get('log', {}); let d = log[DAY] ? DAY : DAY - 1, n = 0; while (log[d]) { n++; d--; } return n; }
 function logDaily(s) { const log = store.get('log', {}); if (!log[DAY]) { log[DAY] = { score: s.score || 0, rhymes: (s.entries || []).filter((e) => e.kind === 'rhyme').length, bestMult: s.bestMult || 1, word: s.word, secs: s.secs || 0 }; store.set('log', log); } }
 function loadSaved(s) {
   const tl = s.targets || [s.word];
@@ -488,15 +514,44 @@ function loadSaved(s) {
   entries.forEach((e, i) => { if (e.step == null) e.step = i + 1; if ((e.ti || 0) === ti) used.add(e.key); }); renderUsed(); paused = true; frozenLeft = 0; drawFuse(); phase = 'over';
   Cave.restore(entries.filter((e) => e.kind === 'rhyme' && (e.ti || 0) === ti), depthSteps()); setZone(depthSteps());
 }
+function setViewbar(kind) {
+  const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+  show('vSkip', kind === 'cut'); show('vRes', kind !== 'preview'); show('vMenu', kind !== 'preview'); show('vExit', kind === 'preview');
+  $('vText').textContent = kind === 'cut' ? 'Retracing your descent…' : kind === 'preview' ? 'Developer preview: the whole cave, unlocked' : 'Drag or scroll to explore your cave';
+}
+function previewCave() { phase = 'preview'; document.body.classList.remove('inmenu', 'playing', 'cutscene'); document.body.classList.add('viewing'); setViewbar('preview'); Cave.preview(); }
 function viewCave() {
   Cave.restore(entries.filter((e) => e.kind === 'rhyme').map((e, i) => ({ ...e, step: e.step || i + 1 })), depthSteps());
-  $('back').classList.remove('show'); document.body.classList.remove('inmenu', 'playing'); document.body.classList.add('viewing'); Cave.view();
+  $('back').classList.remove('show'); document.body.classList.remove('inmenu', 'playing'); document.body.classList.add('viewing', 'cutscene'); setViewbar('cut');
+  Cave.cutscene(() => { document.body.classList.remove('cutscene'); setViewbar('game'); });
+}
+function autoPlay() {
+  clearTimeout(autoT);
+  if (!dev || phase !== 'play') return;
+  autoT = setTimeout(() => {
+    if (!dev || phase !== 'play') return;
+    if (!$('inp').disabled && !$('back').classList.contains('show')) {
+      const R = autoCache[T.word] || (autoCache[T.word] = E.allRhymes(T, 6));
+      const pick = [...R.perfect, ...R.long, ...R.near].map((x) => x.w).find((w) => !used.has(w));
+      if (pick) { $('inp').value = pick; $('entry').requestSubmit(); }
+    }
+    autoPlay();
+  }, 550);
+}
+function setDev(on) { dev = on; store.set('dev', on); if (on) mode = 'free'; showMenu(); }
+function devPrompt() {
+  if (dev) { open(`<h2>Developer mode</h2><p class="muted">Developer mode is on: autoplay and the whole-cave preview are available from the menu.</p><div class="mrow"><button class="btn gold" id="dOff">Exit dev mode</button><button class="btn ghost" data-close>Close</button></div>`); $('dOff').onclick = () => setDev(false); return; }
+  open(`<h2>Developer mode</h2><p class="muted" style="margin-top:0">Enter the developer password.</p>
+    <form id="pwf"><input class="pw" id="pw" type="password" autocomplete="off" aria-label="Password"><p class="pwerr" id="pwErr"></p>
+    <div class="mrow"><button class="btn gold">Unlock</button><button type="button" class="btn ghost" data-close>Cancel</button></div></form>`);
+  $('pw').focus();
+  $('pwf').onsubmit = (e) => { e.preventDefault(); if (fnv($('pw').value.trim()) === DEV_HASH) { close(); setDev(true); } else { $('pwErr').textContent = 'Wrong password.'; $('pw').select(); } };
 }
 function start() {
   resetRound(pickTarget()); goIn();
   phase = 'play'; paused = false; deadline = performance.now() + START * 1000; startedAt = Date.now(); lastTick = 0;
   if (mode === 'daily') save(false);
-  loop();
+  loop(); autoPlay();
 }
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
@@ -569,7 +624,8 @@ function endGame() {
   $('fuse').classList.remove('low'); sfx('end');
   const secs = Math.round((Date.now() - startedAt) / 1000);
   const rec = { score, rhymes: depthSteps(), bestMult, word: targets.join(' → '), secs };
-  if (mode === 'daily') { const log = store.get('log', {}); if (!log[DAY]) { log[DAY] = rec; store.set('log', log); } save(true); }
+  if (dev) {}
+  else if (mode === 'daily') { const log = store.get('log', {}); if (!log[DAY]) { log[DAY] = rec; store.set('log', log); } save(true); }
   else { const f = store.get('free', []); f.push({ ...rec, hard }); store.set('free', f.slice(-300)); }
   feedback('info', 'Your fuse burnt out!');
   setTimeout(() => showResult(true, secs), 900);
@@ -675,7 +731,7 @@ function showHelp() {
 function showLog() {
   const log = store.get('log', {}), free = store.get('free', []);
   const all = [...Object.values(log), ...free];
-  let streakD = 0; for (let d = DAY; log[d]; d--) streakD++;
+  const streakD = dailyStreak();
   const best = all.reduce((m, r) => Math.max(m, r.score), 0), avg = all.length ? all.reduce((s, r) => s + r.score, 0) / all.length : 0;
   const deepest = all.reduce((m, r) => Math.max(m, r.rhymes || 0), 0);
   const days = Object.entries(log).sort((a, b) => b[0] - a[0]).slice(0, 7);
@@ -683,7 +739,9 @@ function showLog() {
   <div class="stats4"><div><b>${all.length}</b><small>Played</small></div><div><b>${fmt(best)}</b><small>Best score</small></div><div><b>${fmt(avg)}</b><small>Average</small></div><div><b>${streakD}</b><small>Daily streak</small></div></div>
   <div class="reach"><div><b>${Cave.zoneOfStep(deepest).name}</b><span>Deepest ever · ${Cave.metres(deepest)} m</span></div></div>
   ${days.length ? `<p><b>Recent dailies</b></p>${days.map(([d, r]) => `<div class="prow" style="margin-bottom:6px"><span class="tag t-perfect">#${d}</span><span class="ex"><b>${esc(r.word).toUpperCase()}</b> · ${r.rhymes} rhymes</span><span class="pp">${fmt(r.score)}</span></div>`).join('')}` : '<p class="center muted">No dailies yet.</p>'}
-  <div class="mrow"><button class="btn gold" data-close>Close</button></div>`);
+  <div class="mrow"><button class="btn gold" data-close>Close</button></div>
+  <button class="devbtn" id="devBtn" aria-label="Developer mode" title="Developer mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></button>`);
+  $('devBtn').onclick = devPrompt;
 }
 
 /* ---------------- tutorial ---------------- */
@@ -725,6 +783,8 @@ function tutorialCheck(r) {
 function setMode(m) { if (phase === 'play') return; mode = m; showMenu(); }
 $('entry').addEventListener('submit', submit);
 $('vRes').onclick = () => showResult(false, 0);
+$('vSkip').onclick = () => Cave.skipCutscene();
+$('vExit').onclick = () => showMenu();
 $('vMenu').onclick = () => showMenu();
 // drag / scroll to explore the cave after a game
 let drag = null;
@@ -736,6 +796,7 @@ $('bHelp').onclick = showHelp; $('bLog').onclick = showLog; $('bHear').onclick =
 $('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); };
 $('back').addEventListener('click', (e) => { if (e.target === $('back') || e.target.closest('[data-close]')) close(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('back').classList.contains('show')) close(); });
+dev = store.get('dev', false);
 setSoundIcon(); showMenu(); drawFuse();
 if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
 }

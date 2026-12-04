@@ -31,7 +31,7 @@ const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let cv, ctx, W = 0, H = 0, dpr = 1, camY = -600, camTarget = -600, step = 0, t0 = performance.now(), last = t0;
-let focus = 0.52, words = [], decor = [], rings = [], parts = [], danger = 0, flash = 0, shake = 0, burstFx = null, mode = 'ready';
+let cut = null, cut0 = null, focus = 0.52, words = [], decor = [], rings = [], parts = [], danger = 0, flash = 0, shake = 0, burstFx = null, mode = 'ready';
 
 /* ---------- walls ---------- */
 function fracAt(y) {
@@ -445,7 +445,8 @@ function drawWords(now) {
 /* ---------- frame ---------- */
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
-  camY += (camTarget - camY) * Math.min(1, dt * 2.6);
+  if (cut) { const p = Math.max(0, Math.min(1, (now - cut.t0) / cut.dur)), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camY = cut.from + (cut.to - cut.from) * e; camTarget = camY; if (p >= 1) { cut = null; if (cut0) { const f = cut0; cut0 = null; f(); } } }
+  else camY += (camTarget - camY) * Math.min(1, dt * 2.6);
   const shx = shake > 0 ? (Math.random() - 0.5) * shake : 0; shake = Math.max(0, shake - dt * 30);
   ctx.setTransform(dpr, 0, 0, dpr, shx * dpr, 0);
   drawBackground(); drawSky(t); drawWalls(); drawCliff(t); drawDecor(t); drawWords(now);
@@ -486,10 +487,19 @@ window.Cave = {
   ZONES, PER, metres,
   zoneOfStep: (n) => ZONES[zoneIndexOfStep(n)],
   init(canvas) { cv = canvas; ctx = cv.getContext('2d'); build(); resize(); addEventListener('resize', resize); requestAnimationFrame((n) => { last = n; frame(n); }); },
-  ready() { mode = 'ready'; step = 0; words = []; aim(false); },
-  begin() { mode = 'play'; step = 0; words = []; aim(false); },
-  view() { mode = 'view'; camTarget = Y(step) - H * 0.5; aim(false); },
-  pan(dy) { if (mode !== 'view') return; camTarget += dy; aim(false); },
+  ready() { cut = null; cut0 = null; mode = 'ready'; step = 0; words = []; aim(false); },
+  begin() { cut = null; cut0 = null; mode = 'play'; step = 0; words = []; aim(false); },
+  view() { cut = null; mode = 'view'; camTarget = Y(step) - H * 0.5; aim(false); },
+  pan(dy) { if (mode !== 'view' || cut) return; camTarget += dy; aim(false); },
+  // fly from the cave mouth down to the deepest point reached, then hand back control
+  cutscene(done) {
+    mode = 'view'; const from = -ENT - H * 0.2, to = clamp(Y(step) - H * 0.5, from, Y(step) + STEP - H * 0.45);
+    camY = from; camTarget = from; cut = { t0: performance.now() + 250, from, to, dur: Math.min(6000, 1400 + step * 170) }; cut0 = done || null;
+  },
+  skipCutscene() { if (!cut) return; camY = camTarget = cut.to; cut = null; if (cut0) { const f = cut0; cut0 = null; f(); } },
+  inCutscene: () => !!cut,
+  // developer preview: the whole cave unlocked, no words
+  preview(n = 27) { words = []; step = n; cut = null; mode = 'view'; camY = camTarget = -ENT - H * 0.2; },
   setDanger(v) { danger = clamp(v, 0, 1); },
   stepTo(n) { const prevZone = zoneIndexOfStep(step); step = n; aim(false); return zoneIndexOfStep(n) !== prevZone ? ZONES[zoneIndexOfStep(n)] : null; },
   carve(text, type, mult) {
