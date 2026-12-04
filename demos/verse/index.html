@@ -302,16 +302,18 @@ button.cm.lock.dsep{font:800 11px Unbounded;padding:4px 0}
 @keyframes tipout{to{opacity:0;transform:translateY(8px)}}
 
 /* compact see-through keyboard for iPad and phones */
-.gkb{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:7;width:min(100vw,760px);display:none;flex-direction:column;gap:6px;padding:7px 6px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,10,18,.08),rgba(6,10,18,.42));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gkb{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:7;width:min(100vw,760px);display:none;flex-direction:column;gap:7px;padding:8px 5px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,10,18,.1),rgba(6,10,18,.5));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body.gkbon.playing:not(.viewing):not(.inmenu) .gkb{display:flex}
-.gkb .r{display:flex;gap:5px;justify-content:center}
-.gkb .k{flex:1;max-width:70px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.13);color:#fff;font:700 18px Figtree;text-transform:uppercase;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.35);cursor:pointer;padding:0}
-.gkb .k.pr{background:rgba(255,255,255,.36);transform:translateY(1px)}
-.gkb .k.wide{flex:1.6;max-width:110px;font-size:14px}
-.gkb .k.sp{flex:5;max-width:none;font-size:13px;text-transform:none;color:rgba(255,255,255,.7)}
+.gkb .r{display:flex;gap:6px;justify-content:center}
+.gkb .k{flex:1;max-width:72px;height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.15);color:#fff;font:700 19px Figtree;text-transform:uppercase;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.4);cursor:pointer;padding:0;transition:background .08s}
+.gkb .k.pr{background:rgba(255,255,255,.42);transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.gkb .k.wide{flex:1.5;max-width:104px;font-size:20px}
+.gkb .k.sp{flex:5;max-width:none;font-size:14px;text-transform:none;color:rgba(255,255,255,.75)}
 .gkb .k.go{flex:2;max-width:none;background:linear-gradient(180deg,#ffe48a,#ffb72e);color:#1a1300;border-color:transparent;text-transform:none;font-size:16px}
+.gkb .k.go.pr{filter:brightness(1.12)}
 .gkb .r2{padding:0 4.5%}
-@media(min-width:700px){.gkb .k{height:50px;font-size:20px}}
+.kpop{position:fixed;z-index:9;pointer-events:none;display:grid;place-items:center;font:800 30px Figtree;color:#0b1020;text-transform:uppercase;background:#fff;border-radius:12px 12px 10px 10px;box-shadow:0 8px 22px rgba(0,0,0,.45);transform:translate(-50%,-100%)}
+@media(min-width:700px){.gkb .k{height:54px;font-size:21px}.gkb .r{gap:8px}.gkb{gap:8px}}
 body.gkbon .dockb{bottom:calc(var(--kb,0px) + 12px)}
 .kbbtn{display:none;flex:none;width:48px;min-height:48px;border-radius:15px;border:1.5px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;place-items:center;cursor:pointer}
 .kbbtn svg{width:22px;height:22px}
@@ -369,7 +371,8 @@ body.locked .kbbtn{opacity:.4;pointer-events:none}
 .depth .dh{font:800 9px/1 Unbounded;letter-spacing:.1em;text-transform:uppercase;padding:0 7px}
 .depth .dh.over{color:#4ade80}.depth .dh.under{color:#ff6a7e}.depth .dh.lim{color:#e8d982}.depth .dh.q{opacity:.6;letter-spacing:.3em}
 body.playing .depth,body.viewing .depth,body.inmenu .depth{display:block}
-@media(max-width:1099px){body.playing:not(.viewing) .depth{opacity:0;pointer-events:none;transform:translateY(-50%) scale(.5)}}
+/* smaller screens: the index sits in the space between the word at the top and the typing box, scaled to fit */
+@media(max-width:1099px){body.playing:not(.viewing):not(.inmenu) .depth{top:var(--gt,120px);left:10px;height:var(--gh,300px);transform:translateY(0) scale(var(--gs,.7))}body.playing.gihide:not(.viewing):not(.inmenu) .depth{opacity:0;pointer-events:none}}
 body.inmenu .depth{z-index:6;top:74px;height:var(--mih,300px);transform:translateY(0) scale(.82);pointer-events:none}
 @media(max-width:600px){body.inmenu .depth{top:62px;height:var(--mih,230px);transform:translateY(0) scale(.74)}}
 body.inmenu.mihide .depth{opacity:0}
@@ -458,7 +461,8 @@ const CUTS = { under: { cap: 22.5, title: 'Your fuse has been cut by a quarter!'
   door: { cap: 15, title: 'Your fuse has been cut in half!', sub: 'One full lap of Liminality: the fuse now holds 15 seconds' } };
 const LIMK = Cave.LIM_K, LIM_LAST_BASE = Cave.LIM_K + 23;
 const dailyLast = () => Cave.limFirst() - 1;             // (daily pace) the daily ends after underworld layer −10
-const perWord = () => 9;                                 // a new word every 9 rhymes
+const PER_WORD = 8;                                      // a new word every 8 rhymes (ω gets its own 5-rhyme word)
+let wordStart = 0;                                       // the rhyme count when the current word arrived
 let pendingSwitch = false;
 const setPace = () => Cave.setPace(tut ? 'free' : mode);
 let comboUntil = 0, comboLeftAtPause = 0, busy = false, held = false, wantPause = false;
@@ -497,7 +501,7 @@ let mode = 'daily', phase = 'ready', T = null, used = new Set(), entries = [], s
 const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length;
 
 /* ---------------- sound (with a cave echo) ---------------- */
-let soundOn = store.get('sound', true), actx = null, bus = null, pitch = 1, amb = null;
+let soundOn = store.get('sound', true), actx = null, bus = null, pitch = 1, amb = null, silent = false;   // silent: ω's last two rhymes, after the radio dies
 function audio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -512,7 +516,7 @@ function tone(f, at, dur, vol, wave = 'triangle', dry) {
   o.connect(g); g.connect(dry ? actx.destination : bus); o.start(t); o.stop(t + dur + 0.05);
 }
 function sfx(type, n = 0) {
-  if (!soundOn) return;
+  if (!soundOn || (silent && type !== 'crackle')) return;
   try {
     audio();
     if (type === 'perfect') { tone(659, 0, 0.25, 0.08); tone(988, 0.05, 0.3, 0.06); }
@@ -538,14 +542,23 @@ function sfx(type, n = 0) {
     if (type === 'impact') { tone(70, 0, 0.9, 0.16, 'sine', true); tone(140, 0, 0.3, 0.08, 'square', true); }
     if (type === 'creak') { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(190 * pitch, t0); o.frequency.linearRampToValueAtTime(260 * pitch, t0 + 0.5); o.frequency.linearRampToValueAtTime(150 * pitch, t0 + 0.9); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 1); }
     if (type === 'broken') { tone(440, 0, 0.18, 0.06, 'triangle'); tone(330, 0.09, 0.3, 0.06, 'triangle'); }
+    if (type === 'crackle') { // a radio losing its signal, then nothing
+      const len = actx.sampleRate * 0.9, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0); let on = 0;
+      for (let i = 0; i < len; i++) { if (Math.random() < 0.004) on = Math.random() < 0.55 ? 1 : 0; const f = 1 - i / len; d[i] = (Math.random() * 2 - 1) * (on ? 0.9 : 0.12) * f * f; }
+      const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain(); src.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.6; g.gain.value = 0.55;
+      src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start(); tone(1000, 0, 0.05, 0.03, 'square', true); tone(620, 0.32, 0.04, 0.025, 'square', true);
+    }
     if (type === 'tear') { const n2 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.7, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.3) * Math.pow(1 - i / d.length, 1.5); n2.buffer = b; n2.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; const g = actx.createGain(); g.gain.value = 0.7; n2.connect(f); f.connect(g); g.connect(actx.destination); n2.start(); tone(1760, 0.05, 0.6, 0.05, 'sine'); }
   } catch {}
 }
 /* Liminality: every sound drops about four semitones, and an empty-building hum plays underneath */
 function setLimSound(on) {
   pitch = on ? 0.79 : 1;
-  if (on && soundOn && !amb) startAmb(); else if (!on || !soundOn) stopAmb();
+  if (on && soundOn && !silent && !amb) startAmb(); else if (!on || !soundOn || silent) stopAmb();
 }
+/* the radio dies: a crackle, then every sound in the game stops until you're through the door */
+function goSilent() { if (silent) return; sfx('crackle'); setTimeout(() => { if (phase !== 'play') return; silent = true; stopAmb(); }, 450); }
+function unSilence() { silent = false; }
 function startAmb() {
   try {
     audio(); const t0 = actx.currentTime, out = actx.createGain(); out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(1, t0 + 2); out.connect(actx.destination);
@@ -696,7 +709,18 @@ function renderUsed() {
 function feedback(cls, html) { $('fb').innerHTML = `<span class="pill ${cls}">${html}</span>`; }
 function shake() { const f = $('entry'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); Cave.wobble(5); }
 function setScore(v) { score = v; $('score').textContent = fmt(score); }
-function focusCave() { const a = $('stagetop').getBoundingClientRect().bottom, b = $('dock').getBoundingClientRect().top, H = innerHeight; Cave.setFocus(Math.max(0.3, Math.min(0.8, ((a + Math.max(a + 40, b)) / 2) / H))); }
+/* on screens narrower than 1100px the in-game index is fitted between the top word and the typing box */
+function fitGameIndex() {
+  if (innerWidth >= 1100) return document.body.classList.remove('gihide');
+  const a = $('stagetop').getBoundingClientRect().bottom + 8, b = $('dock').getBoundingClientRect().top - 10, room = b - a;
+  const sc = Math.min(innerWidth, innerHeight) >= 700 ? 0.82 : room < 150 ? 0.56 : 0.64, h = Math.min(400, room / sc);
+  document.documentElement.style.setProperty('--gt', a + 'px'); document.documentElement.style.setProperty('--gh', Math.max(0, h) + 'px'); document.documentElement.style.setProperty('--gs', sc);
+  document.body.classList.toggle('gihide', room < 60); idxKick(300);
+}
+function focusCave() {
+  // fit the index now, and again once the typing box has finished moving
+  requestAnimationFrame(fitGameIndex); clearTimeout(focusCave.t); focusCave.t = setTimeout(fitGameIndex, 400);
+ const a = $('stagetop').getBoundingClientRect().bottom, b = $('dock').getBoundingClientRect().top, H = innerHeight; Cave.setFocus(Math.max(0.3, Math.min(0.8, ((a + Math.max(a + 40, b)) / 2) / H))); }
 // keep the typing box above whichever keyboard is up (the game's own, or the system one)
 const TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 let useGkb = TOUCH && store.get('kb', 'game') === 'game', nativeKb = 0;
@@ -710,16 +734,44 @@ function applyKb() {
   document.body.classList.toggle('touch', TOUCH); document.body.classList.toggle('gkbon', useGkb);
   requestAnimationFrame(() => { syncKb(); if (phase === 'play' || phase === 'tutorial') { focusCave(); if (!useGkb) i.focus(); } });
 }
-$('gkb').innerHTML = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, i) => `<div class="r ${i === 1 ? 'r2' : ''}">${[...r].map((c) => `<button class="k" data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button class="k wide" data-k="back" aria-label="Delete">⌫</button>' : ''}</div>`).join('') + '<div class="r"><button class="k sp" data-k=" ">space</button><button class="k go" data-k="enter">Echo ⏎</button></div>';
+$('gkb').innerHTML = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, i) => `<div class="r ${i === 1 ? 'r2' : ''}">${[...r].map((c) => `<div class="k" data-k="${c}">${c}</div>`).join('')}${i === 2 ? '<div class="k wide" data-k="back" aria-label="Delete">⌫</div>' : ''}</div>`).join('') + '<div class="r"><div class="k sp" data-k=" ">space</div><div class="k go" data-k="enter">Echo ⏎</div></div>';
 function gkey(k) {
-  const i = $('inp'); if (i.disabled || (phase !== 'play' && phase !== 'tutorial')) return;
-  if (k === 'enter') { $('entry').requestSubmit(); return; }
+  const i = $('inp'); if (i.disabled || (phase !== 'play' && phase !== 'tutorial')) return false;
+  if (k === 'enter') { $('entry').requestSubmit(); return true; }
   if (k === 'back') i.value = i.value.slice(0, -1);
   else if (k === ' ') { if (i.value && !i.value.endsWith(' ')) i.value += ' '; }
   else if (i.value.length < 40) i.value += k;
-  sfx('key');
+  sfx('key'); return true;
 }
-$('gkb').addEventListener('pointerdown', (e) => { const b = e.target.closest('.k'); if (!b) return; e.preventDefault(); b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 110); gkey(b.dataset.k); });
+/* The game keyboard reads touches directly: every finger is tracked on its own, so fast overlapping taps all count,
+   and a tap is given to the nearest key, so taps that land in the gaps between keys aren't lost. */
+const KB = { held: new Map() };
+function keyAt(x, y) {
+  let best = null, bd = 1e9;
+  for (const el of $('gkb').querySelectorAll('.k')) {
+    const r = el.getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy * 1.6;
+    if (d < bd) { bd = d; best = el; }
+  }
+  return bd < 900 ? best : null;
+}
+function keyDown(id, x, y) {
+  const el = keyAt(x, y); if (!el) return;
+  const k = el.dataset.k; if (!gkey(k)) return;
+  el.classList.add('pr'); try { navigator.vibrate && navigator.vibrate(6); } catch {}
+  const h = { el, pop: null, rep: null, t: performance.now() };
+  if (k.length === 1 && k !== ' ') { const r = el.getBoundingClientRect(), p = document.createElement('div'); p.className = 'kpop'; p.textContent = k; Object.assign(p.style, { left: (r.left + r.width / 2) + 'px', top: (r.top - 6) + 'px', width: Math.max(44, r.width * 1.25) + 'px', height: (r.height * 1.15) + 'px' }); document.body.appendChild(p); h.pop = p; }
+  if (k === 'back') h.rep = setTimeout(function again() { if (!gkey('back')) return; h.rep = setTimeout(again, 55); }, 380);   // hold to keep deleting
+  KB.held.set(id, h);
+}
+function keyUp(id) {
+  const h = KB.held.get(id); if (!h) return; KB.held.delete(id); clearTimeout(h.rep);
+  const left = Math.max(0, 70 - (performance.now() - h.t));   // keep the press visible for a moment even on very quick taps
+  setTimeout(() => { h.el.classList.remove('pr'); if (h.pop) h.pop.remove(); }, left);
+}
+$('gkb').addEventListener('touchstart', (e) => { e.preventDefault(); for (const t of e.changedTouches) keyDown('t' + t.identifier, t.clientX, t.clientY); }, { passive: false });
+for (const ev of ['touchend', 'touchcancel']) $('gkb').addEventListener(ev, (e) => { e.preventDefault(); for (const t of e.changedTouches) keyUp('t' + t.identifier); }, { passive: false });
+$('gkb').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; e.preventDefault(); keyDown('p' + e.pointerId, e.clientX, e.clientY); });
+addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') keyUp('p' + e.pointerId); });
 $('kbBtn').onclick = () => { useGkb = !useGkb; store.set('kb', useGkb ? 'game' : 'system'); applyKb(); };
 document.addEventListener('keydown', (e) => {
   if (!useGkb || (phase !== 'play' && phase !== 'tutorial') || $('back').classList.contains('show') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -740,16 +792,24 @@ function setTargetVisual(word, how) {
   const t = $('target'); t.classList.remove('pop', 'drop', 'intro', 'crumbling', 'danger'); t.textContent = word || ''; t.dataset.text = word || '';
   if (!word) return; void t.offsetWidth; t.classList.add(how || 'pop', 'intro');
 }
+/* a new topic word must not rhyme with any word you've already had this game: no perfect, near or
+   British-accent rhymes, and no look-alike endings either (WAR then STAR) */
+function clashes(a, b) {
+  const A = E.makeTarget(a), B = E.makeTarget(b);
+  if (E.rhymesWith(A, B) || E.spelling(a) === E.spelling(b)) return true;
+  return E.judge(A, b, null, {}).kind === 'rhyme' || E.judge(B, a, null, {}).kind === 'rhyme';
+}
 function nextTarget() {
+  const ok = (w) => !targets.includes(w) && !targets.some((x) => clashes(x, w));
   if (mode === 'daily') {
     const N = DAILY_ORDER.length;
-    for (let j = 0; j < N; j++) { const w = DAILY_ORDER[(DAY - 1 + targets.length * 389 + j) % N]; if (!targets.includes(w) && !targets.some((x) => E.rhymesWith(E.makeTarget(x), E.makeTarget(w)))) return w; }
+    for (let j = 0; j < N; j++) { const w = DAILY_ORDER[(DAY - 1 + targets.length * 389 + j) % N]; if (ok(w)) return w; }
   }
-  for (let j = 0; j < 400; j++) { const w = POOL[Math.floor(Math.random() * POOL.length)]; if (!targets.includes(w) && !targets.some((x) => E.rhymesWith(E.makeTarget(x), E.makeTarget(w)))) return w; }
-  return POOL[0];
+  for (let j = 0; j < 600; j++) { const w = POOL[Math.floor(Math.random() * POOL.length)]; if (ok(w)) return w; }
+  return POOL.find(ok) || POOL[0];
 }
 function resetRound(word) {
-  targets = word ? [word] : []; ti = 0;
+  targets = word ? [word] : []; ti = 0; wordStart = 0; silent = false;
   CAP = 30; reachedK = 0;
   T = word ? E.makeTarget(word) : null; used = new Set(); entries = []; streak = 0; bestMult = 1; setScore(0);
   setTargetVisual(word);
@@ -841,7 +901,7 @@ function startViewTick() {
     if (!document.body.classList.contains('viewing')) { viewRaf = 0; $('gapBtn').classList.remove('show'); return; }
     const k = Math.min(Cave.camZone(), reachedK); if (k !== vtK) { vtK = k; renderDepth(k, reachedK); }
     const g = phase === 'preview' && !Cave.inCutscene() ? Cave.gapNear() : null, b = $('gapBtn');
-    if (g) { b.style.top = Math.max(90, Math.min(innerHeight - 140, g.y + 64)) + 'px'; $('gapTxt').textContent = g.id === 'under' ? 'Play the cutscene into the Underworld' : 'Play the cutscene into Liminality'; b.dataset.gap = g.id; b.classList.add('show'); }
+    if (g) { b.style.top = Math.max(90, Math.min(innerHeight - 140, g.y + 64)) + 'px'; $('gapTxt').textContent = { under: 'Play the cutscene into the Underworld', lim: 'Play the cutscene into Liminality', door: 'Play the door cutscene into α+1' }[g.id]; b.dataset.gap = g.id; b.classList.add('show'); }
     else b.classList.remove('show');
     viewRaf = requestAnimationFrame(tick);
   };
@@ -850,7 +910,9 @@ function startViewTick() {
 function stopViewTick() { cancelAnimationFrame(viewRaf); viewRaf = 0; $('gapBtn').classList.remove('show'); }
 $('gapBtn').onclick = () => {
   const id = $('gapBtn').dataset.gap; if (!id || Cave.inCutscene()) return;
-  document.body.classList.add('cutscene'); sfx(id === 'under' ? 'rumble' : 'hum'); setTimeout(() => sfx(id === 'under' ? 'cut' : 'tear'), id === 'under' ? 1500 : 1450);
+  document.body.classList.add('cutscene');
+  if (id === 'door') { sfx('crackle'); return Cave.playGap(id, () => document.body.classList.remove('cutscene')); }   // the door happens in silence
+  sfx(id === 'under' ? 'rumble' : 'hum'); setTimeout(() => sfx(id === 'under' ? 'cut' : 'tear'), id === 'under' ? 1500 : 1450);
   if (id === 'under') { setTimeout(() => sfx('fall'), 1700); setTimeout(() => sfx('impact'), 3700); }
   Cave.playGap(id, () => document.body.classList.remove('cutscene'));
 };
@@ -886,7 +948,14 @@ function start() {
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
-  if (z) { if (z.k === 9 || z.k === LIMK || (z.lim && z.theme === 0 && z.k > LIMK)) return worldSwitch(z); banner(z); if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
+  const kn = Cave.zoneOfStep(n).k;
+  if (Cave.isOmega(kn) && !tut) {
+    const i = n - Cave.firstStep(kn);                                   // 0..4: which of ω's five rhymes this was
+    if (i === 2) goSilent();                                             // after the third, the sound cuts out
+    if (n === Cave.firstStep(kn + 1) - 1) return worldSwitch(Cave.Z(kn + 1));   // the fifth: through the door
+  }
+  if (z && z.lim && z.theme === 0 && z.k > LIMK) return;                // you already arrived here through the door
+  if (z) { if (z.k === 9 || z.k === LIMK) return worldSwitch(z); banner(z); if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
 }
 /* ---------------- holding the game still ---------------- */
 function freeze() { if (paused) return; frozenLeft = left(); comboLeftAtPause = comboUntil - performance.now(); paused = true; drawFuse(); }
@@ -935,17 +1004,33 @@ function worldSwitch(z) {
   const wait = (ms, f) => { worldSwitch.t = setTimeout(() => phase === 'play' && f(), ms); };
   ({ under: Cave.riftCutscene, lim: Cave.limCutscene, door: Cave.doorCutscene })[into](() => {
     if (phase !== 'play') return;
-    document.body.classList.remove('cine'); banner(z);
+    document.body.classList.remove('cine');
+    if (into === 'door') { showZone(z.k); doorWord(); }
+    banner(z);
     if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('gems'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY<small>Unlocked forever</small>'); } }
     // the game is still frozen here: nothing moves and you can't type
-    if (!cuts) return wait(into === 'door' ? 1200 : 2000, () => countdown(resumePlay));
+    const go = () => { unSilence(); countdown(resumePlay); };
+    if (!cuts) return wait(into === 'door' ? 1200 : 2000, go);
     wait(2000, () => {
       spotlight(true);
-      wait(1500, () => sliceFuse(cut, () => wait(700, () => { spotlight(false); wait(500, () => countdown(resumePlay)); })));
+      wait(1500, () => { unSilence(); sliceFuse(cut, () => wait(700, () => { spotlight(false); wait(500, go); })); });
     });
   });
 }
 /* the end of the fuse is chopped off and falls away, then the bar stretches back out to full width */
+/* the zone shown in the HUD and index, when the camera is somewhere your rhyme count doesn't say yet (just through the door) */
+function showZone(k) {
+  const z = Cave.Z(k); document.documentElement.style.setProperty('--zc', zc(z));
+  $('zname').textContent = 'Layer ' + z.name; $('zdepth').textContent = Cave.zoneMetres(k) + ' m'; reachedK = Math.max(reachedK, k); renderDepth(k);
+}
+/* through the door, ω's word is over: a new one arrives (no crumbling, you've left that room behind) */
+function doorWord() {
+  wordStart = depthSteps();
+  const w = nextTarget(); targets.push(w); ti = targets.length - 1; T = E.makeTarget(w); used = new Set();
+  setTargetVisual(w, 'drop'); renderUsed();
+  const top = Math.max(frozenLeft, Math.min(20, CAP * 0.67)); if (top > frozenLeft + 0.05) floatAt($('time'), '+' + fmt(top - frozenLeft) + 's', '#ffe08a'); frozenLeft = top; drawFuse();
+  feedback('good', `New word: rhyme with ${w.toUpperCase()}`); save(false);
+}
 function sliceFuse(cut, done) {
   sfx('cut');
   const f = $('fuse'), fill = $('fill'), p = parseFloat(fill.style.width) || 0, r = cut.cap / CAP, at = (r * 100).toFixed(2) + '%';
@@ -995,7 +1080,7 @@ function submit(e) {
     if (cm > 1) comboPop(cm); else sfx(top ? (r.type === 'perfect' ? 'perfect' : 'long') : 'near');
     descend(r, cm); renderStreak(); renderUsed(); save(false);
     if (!tut && mode === 'daily' && depthSteps() >= dailyLast()) { busy = true; freeze(); lockInput(true); setPauseIcon(); setTimeout(() => endGame(true), 1600); }
-    else if (!tut && depthSteps() % perWord() === 0) { if (busy) pendingSwitch = true; else switchTarget(); }
+    else if (!tut && wordDue()) { if (busy) pendingSwitch = true; else switchTarget(); }
   } else {
     const msgs = {
       notword: [`“${esc(r.word || raw)}” isn't in the dictionary`, -2],
@@ -1012,7 +1097,15 @@ function submit(e) {
   }
   if (tut) tutorialCheck(r);
 }
+/* time for a new word? Every 8 rhymes, and also right before ω, so ω gets a word of its own for exactly its 5 rhymes */
+function wordDue() {
+  const n = depthSteps(), next = Cave.zoneOfStep(n + 1).k;
+  if (Cave.isOmega(Cave.zoneOfStep(n).k) && Cave.isOmega(next)) return false;   // ω's word lasts the whole room
+  if (Cave.isOmega(next) && !Cave.isOmega(Cave.zoneOfStep(n).k)) return true;   // the next rhyme is the first in ω
+  return n - wordStart >= PER_WORD;
+}
 function switchTarget() {
+  wordStart = depthSteps();
   busy = true; freeze(); lockInput(true); setPauseIcon();
   const t = $('target'), old = T.word;
   t.classList.remove('pop', 'drop', 'intro', 'danger'); t.classList.add('crumbling');
@@ -1041,7 +1134,7 @@ function endGame(won) {
   if (phase !== 'play') return;
   endGame.won = !!won;
   phase = 'over'; clearHolds(); cancelAnimationFrame(raf); $('inp').disabled = true; $('go').disabled = true; drawFuse(); Cave.setDanger(0.6);
-  $('fuse').classList.remove('low'); sfx('end'); setLimSound(false);
+  $('fuse').classList.remove('low'); unSilence(); sfx('end'); setLimSound(false);
   const secs = Math.round((Date.now() - startedAt) / 1000);
   const rec = { score, rhymes: depthSteps(), bestMult, word: targets.join(' → '), secs };
   if (dev) {}
@@ -1144,7 +1237,7 @@ function showHelp() {
     <li>Small typos in longer words get fixed, one letter at most (two in very long words).</li>
     <li>Every 2 rhymes takes you into a new part of the cave (the Core is bigger, and Liminality’s spaces take 3). How deep can you go?</li>
     <li><b>The Underworld:</b> below the Core lie ten strange layers, −1 to −10. Breaking in <b>cuts a quarter off your fuse</b> (the game stops so you can watch it happen, then counts you back in). <b>The daily is beaten when you get through −10.</b> In Unlimited, something waits beneath it… <span style="color:#e8d982">?????</span></li>
-    <li>Every 9 rhymes the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
+    <li>Every 8 rhymes the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
     <li>Need a break? Press <b>pause</b> at the top left (or Esc). The game counts down from 3 before it starts again.</li>
   </ul>
   <div class="mrow"><button class="btn gold" id="hTut">Play the tutorial</button><button class="btn ghost" data-close>Got it</button></div>`);
