@@ -277,7 +277,27 @@ body.dev.playing .devbar{display:flex}
 .devbar span{font:800 11px Unbounded;letter-spacing:.08em;color:#03220f;background:#16e08a;padding:3px 8px;border-radius:99px}
 .devbar .btn{min-height:36px;padding:6px 12px;font-size:13px;border-color:rgba(22,224,138,.5)}
 .devbar #dAuto.off{opacity:.6}
+@media(min-width:1100px){.devbar{top:auto;bottom:24px}}
 @media(max-width:600px){.devbar{top:auto;bottom:calc(var(--kb,0px) + max(26px,6vh) + 96px)}}
+
+.depth button{display:flex;align-items:center;gap:8px;font:700 12px Figtree;color:rgba(255,255,255,.35);padding:4px 6px;border-radius:8px;border:0;background:none;text-align:left;cursor:default;transition:color .4s,background .4s}
+.depth button i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.depth button.seen{color:rgba(255,255,255,.75)}
+.depth button.now{color:#fff;background:rgba(255,255,255,.1)}
+.depth button.now i{background:var(--zc);box-shadow:0 0 10px var(--zc)}
+.depth .dsep{margin:6px 6px 2px;font:800 10px Unbounded;letter-spacing:.08em;text-transform:uppercase;color:#ff6a7e}
+.depth{max-height:70vh;overflow-y:auto;scrollbar-width:thin}
+body.viewing .depth{display:flex}
+body.viewing .depth button:not(:disabled){cursor:pointer;color:rgba(255,255,255,.85)}
+body.viewing .depth button:not(:disabled):hover{background:rgba(255,255,255,.14);color:#fff}
+@media(max-width:1099px){body.viewing .depth{top:64px;transform:none;left:10px;max-height:calc(100vh - 170px);padding:8px 6px}body.viewing .depth button{font-size:11px;padding:3px 5px}}
+.alert{position:fixed;left:50%;top:auto;bottom:calc(var(--kb,0px) + max(26px,6vh) + 150px);transform:translateX(-50%);z-index:8;pointer-events:none;display:none;font:800 clamp(20px,4.5vw,34px)/1.15 Unbounded;color:#ff3355;text-align:center;width:min(92vw,620px);text-shadow:0 0 24px rgba(255,40,70,.8),0 3px 0 #2a0008}
+.alert.go{display:block;animation:alertin 2.6s ease both}
+@keyframes alertin{0%{opacity:0;transform:translateX(-50%) scale(1.4)}10%{opacity:1;transform:translateX(-50%) scale(1)}14%{transform:translateX(calc(-50% - 6px))}18%{transform:translateX(calc(-50% + 6px))}22%,80%{opacity:1;transform:translateX(-50%)}100%{opacity:0}}
+.fchunk{position:absolute;left:50%;right:0;top:0;bottom:0;border-radius:0 99px 99px 0;background:linear-gradient(90deg,#ff8a9a,#ff2d55);animation:fdrop .8s ease-in forwards}
+@keyframes fdrop{to{transform:translateY(60px) rotate(18deg);opacity:0}}
+.fslash{position:absolute;left:50%;top:-14px;bottom:-14px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 14px #ff2d55,0 0 4px #fff;animation:fslash .5s ease-out forwards}
+@keyframes fslash{from{transform:scaleY(0) rotate(20deg)}40%{transform:scaleY(1.2) rotate(20deg)}to{opacity:0;transform:scaleY(1) rotate(20deg)}}
 </style>
 </head>
 <body>
@@ -313,6 +333,7 @@ body.dev.playing .devbar{display:flex}
 <div class="devbar" id="devbar"><span>&gt;_ DEV</span><button class="btn ghost" id="dAuto">Autoplay: on</button><button class="btn ghost" id="dEnd">End game</button></div>
 <div class="viewbar glass" id="viewbar"><span id="vText">Drag or scroll to explore your cave</span><button class="btn ghost" id="vSkip">Skip</button><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button><button class="btn gold" id="vExit">Exit preview</button></div>
 <div class="banner" id="banner"></div>
+<div class="alert" id="alert" role="alert"></div>
 <div class="combo" id="combo"></div>
 <div class="back" id="back"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 <script src="verse-data.js"></script>
@@ -323,10 +344,13 @@ body.dev.playing .devbar{display:flex}
 const $ = (id) => document.getElementById(id);
 const E = VerseEngine.makeEngine(window.VERSE_DATA);
 const POOL = E.targetPool();
-const START = 20, CAP = 30, MAXMULT = 5, COMBO_WINDOW = 7;
+const START = 20, MAXMULT = 5, COMBO_WINDOW = 7;
+let CAP = 30;
+const DAILY_LAST = 64 + 29; // the daily ends after layer −10
 let comboUntil = 0, comboLeftAtPause = 0;
 const GAIN = { perfect: 6, long: 6, mosaic: 6, near: 3, accent: 3 };
 const LABEL = { perfect: 'Perfect', long: 'Long', mosaic: 'Mosaic', near: 'Near', accent: 'Near' };
+const zc = (z) => z.color || ZCOL[z.id];
 const ZCOL = { entrance: '#9fd8ff', bats: '#b9cfe6', ore: '#ffbf3a', mine: '#ffb066', gems: '#c78bff', stal: '#7fdcff', magma: '#ff6a1f', ruins: '#7dffb0', core: '#a996ff' };
 const DAY = Math.floor((Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) - Date.UTC(2026, 11, 2)) / 864e5) + 1;
 const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -375,6 +399,7 @@ function sfx(type, n = 0) {
     if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(bus); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
     if (type === 'newword') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.5, 0.06, 'sine'));
     if (type === 'stage') { const b = 392 * Math.pow(2, n * 2 / 12); [1, 1.25, 1.5].forEach((m, i) => tone(b * m, i * 0.05, 0.35, 0.07, i === 2 ? 'sine' : 'triangle')); }
+    if (type === 'cut') { tone(1800, 0, 0.08, 0.08, 'sawtooth', true); tone(220, 0.05, 0.6, 0.1, 'square'); tone(110, 0.1, 0.8, 0.09, 'sine'); }
     if (type === 'tick') tone(1400, 0, 0.04, 0.05, 'square', true);
     if (type === 'end') [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.12, 0.4, 0.07));
     if (type === 'start') [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.25, 0.06));
@@ -387,16 +412,25 @@ function hear() {
 }
 
 /* ---------------- zones ---------------- */
-$('depth').innerHTML = Cave.ZONES.map((z, i) => `<div data-z="${i}"><i></i>${z.name}</div>`).join('');
+let reachedK = 0;
+function renderDepth(k) {
+  const items = [];
+  for (let i = 0; i < 9; i++) items.push([i, Cave.Z(i).name]);
+  if (reachedK >= 9) { items.push(['sep', 'The Underworld']); for (let i = 9; i <= reachedK; i++) items.push([i, 'Layer ' + Cave.Z(i).name]); }
+  $('depth').innerHTML = items.map(([i, name]) => i === 'sep' ? `<p class="dsep">${name}</p>` : `<button data-z="${i}" class="${i === k ? 'now' : i < k ? 'seen' : ''}" ${i > reachedK ? 'disabled' : ''}><i></i>${name}</button>`).join('');
+  const now = $('depth').querySelector('.now'); if (now) now.scrollIntoView({ block: 'nearest' });
+}
+$('depth').addEventListener('click', (e) => { const b = e.target.closest('button[data-z]'); if (b && document.body.classList.contains('viewing')) Cave.jumpTo(+b.dataset.z); });
 function setZone(n) {
-  const z = Cave.zoneOfStep(n), k = Cave.ZONES.indexOf(z);
-  document.documentElement.style.setProperty('--zc', ZCOL[z.id]);
-  $('zname').textContent = z.name; $('zdepth').textContent = Cave.metres(n) + ' m';
-  [...$('depth').children].forEach((d, i) => { d.classList.toggle('now', i === k); d.classList.toggle('seen', i < k); });
+  const z = Cave.zoneOfStep(n), k = z.k;
+  if (k > reachedK || n === 0) reachedK = n === 0 ? 0 : k;
+  document.documentElement.style.setProperty('--zc', zc(z));
+  $('zname').textContent = z.under ? 'Layer ' + z.name : z.name; $('zdepth').textContent = Cave.metres(n) + ' m';
+  renderDepth(k);
 }
 function banner(z) {
   const t = $('stagetop').getBoundingClientRect().bottom, d = $('dock').getBoundingClientRect().top; document.documentElement.style.setProperty('--bannerY', ((t + d) / 2) + 'px');
-  const b = $('banner'); b.innerHTML = `<small>${z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
+  const b = $('banner'); b.innerHTML = `<small>${z.k === 9 ? 'You broke into the Underworld · layer' : z.under ? 'Deeper · layer' : z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
   b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400);
 }
 
@@ -474,6 +508,7 @@ function nextTarget() {
 }
 function resetRound(word) {
   targets = word ? [word] : []; ti = 0;
+  CAP = 30; reachedK = 0;
   T = word ? E.makeTarget(word) : null; used = new Set(); entries = []; streak = 0; bestMult = 1; setScore(0);
   setTargetVisual(word);
   paused = true; frozenLeft = START; renderStreak(); renderUsed(); $('fb').innerHTML = ''; setZone(0); drawFuse();
@@ -535,7 +570,7 @@ function setViewbar(kind) {
   show('vSkip', kind === 'cut'); show('vRes', kind !== 'preview'); show('vMenu', kind !== 'preview'); show('vExit', kind === 'preview');
   $('vText').textContent = kind === 'cut' ? 'Retracing your descent…' : kind === 'preview' ? 'Developer preview: the whole cave, unlocked' : 'Drag or scroll to explore your cave';
 }
-function previewCave() { phase = 'preview'; document.body.classList.remove('inmenu', 'playing', 'cutscene'); document.body.classList.add('viewing'); setViewbar('preview'); Cave.preview(); }
+function previewCave() { reachedK = Cave.zoneIndexOfStep(DAILY_LAST); renderDepth(-1); phase = 'preview'; document.body.classList.remove('inmenu', 'playing', 'cutscene'); document.body.classList.add('viewing'); setViewbar('preview'); Cave.preview(); }
 function viewCave() {
   Cave.restore(entries.filter((e) => e.kind === 'rhyme').map((e, i) => ({ ...e, step: e.step || i + 1 })), depthSteps());
   $('back').classList.remove('show'); document.body.classList.remove('inmenu', 'playing'); document.body.classList.add('viewing', 'cutscene'); setViewbar('cut');
@@ -572,8 +607,25 @@ function start() {
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
-  if (z) { banner(z); if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(ZCOL[z.id], false); setTimeout(() => sfx('zone'), 120); } }
+  if (z) { banner(z); if (z.k === 9) underworld(); else if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
 }
+function underworld() {
+  if (CAP <= 15) return;
+  const wasPaused = paused; const l = left();
+  paused = true; frozenLeft = l; drawFuse(); Cave.burst('#ff2a4a', true); sfx('cut');
+  const f = $('fuse'), fill = $('fill'), p = parseFloat(fill.style.width) || 0;
+  const chunk = document.createElement('div'); chunk.className = 'fchunk'; f.appendChild(chunk);
+  const slash = document.createElement('div'); slash.className = 'fslash'; f.appendChild(slash);
+  f.style.clipPath = 'inset(-20px 50% -20px -20px)'; fill.style.transition = 'width .45s ease-in'; fill.style.width = (p / 2) + '%';
+  alertMsg('⚠ Your fuse has been cut in half!');
+  setTimeout(() => {
+    chunk.remove(); slash.remove(); f.style.clipPath = ''; CAP = 15; frozenLeft = l / 2;
+    fill.style.transition = 'none'; fill.style.width = p + '%'; f.style.transformOrigin = 'left center'; f.style.transform = 'scaleX(.5)';
+    void f.offsetWidth; f.style.transition = 'transform .6s cubic-bezier(.3,1.4,.5,1)'; f.style.transform = 'scaleX(1)';
+    setTimeout(() => { f.style.transition = ''; f.style.transform = ''; fill.style.transition = ''; if (!wasPaused && phase === 'play') { paused = false; deadline = performance.now() + frozenLeft * 1000; } drawFuse(); }, 650);
+  }, 800);
+}
+function alertMsg(text) { const a = $('alert'); a.textContent = text; a.classList.remove('go'); void a.offsetWidth; a.classList.add('go'); clearTimeout(alertMsg.t); alertMsg.t = setTimeout(() => a.classList.remove('go'), 2600); }
 function submit(e) {
   e.preventDefault();
   if (phase !== 'play' && phase !== 'tutorial') return;
@@ -593,7 +645,8 @@ function submit(e) {
     feedback(top ? 'good' : 'near', `${LABEL[r.type]} rhyme +${fmt(r.points * m)}${sub} · +${gain}s${fix}`);
     if (cm > 1) comboPop(cm); else sfx(top ? (r.type === 'perfect' ? 'perfect' : 'long') : 'near');
     descend(r, cm); renderStreak(); renderUsed(); save(false);
-    if (!tut && depthSteps() % PER_WORD === 0) switchTarget();
+    if (!tut && mode === 'daily' && depthSteps() >= DAILY_LAST) { paused = true; frozenLeft = left(); $('inp').disabled = true; setTimeout(() => endGame(true), 1600); }
+    else if (!tut && depthSteps() % PER_WORD === 0) switchTarget();
   } else {
     const msgs = {
       notword: [`“${esc(r.word || raw)}” isn't in the dictionary`, -2],
@@ -621,7 +674,7 @@ function switchTarget() {
     if (phase !== 'play') return;
     const w = nextTarget(); targets.push(w); ti = targets.length - 1; T = E.makeTarget(w); used = new Set();
     setTargetVisual(w, 'drop'); renderUsed();
-    const top = Math.max(frozenLeft, 20); if (top > frozenLeft + 0.05) floatAt($('time'), '+' + fmt(top - frozenLeft) + 's', '#ffe08a'); frozenLeft = top; drawFuse();
+    const top = Math.max(frozenLeft, Math.min(20, CAP * 0.67)); if (top > frozenLeft + 0.05) floatAt($('time'), '+' + fmt(top - frozenLeft) + 's', '#ffe08a'); frozenLeft = top; drawFuse();
     wordBanner(w); sfx('newword'); save(false);
   }, 1250);
   setTimeout(() => {
@@ -635,8 +688,9 @@ function wordBanner(w) {
   const b = $('banner'); b.innerHTML = `<small>The echo changes · new word</small><b>${esc(w.toUpperCase())}</b>`;
   b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400);
 }
-function endGame() {
+function endGame(won) {
   if (phase !== 'play') return;
+  endGame.won = !!won;
   phase = 'over'; cancelAnimationFrame(raf); $('inp').disabled = true; $('go').disabled = true; drawFuse(); Cave.setDanger(0.6);
   $('fuse').classList.remove('low'); sfx('end');
   const secs = Math.round((Date.now() - startedAt) / 1000);
@@ -644,7 +698,8 @@ function endGame() {
   if (dev) {}
   else if (mode === 'daily') { const log = store.get('log', {}); if (!log[DAY]) { log[DAY] = rec; store.set('log', log); } save(true); }
   else { const f = store.get('free', []); f.push({ ...rec, hard }); store.set('free', f.slice(-300)); }
-  feedback('info', 'Your fuse burnt out!');
+  feedback('info', won ? 'You reached the bottom of today\'s Echo!' : 'Your fuse burnt out!');
+  if (won) { Cave.burst('#ffe08a', true); sfx('gems'); }
   setTimeout(() => showResult(true, secs), 900);
 }
 /* ---------------- result ---------------- */
@@ -659,24 +714,23 @@ function showResult(fresh, secs) {
   const n = (t) => good.filter((e) => e.type === t).length;
   const secsT = targets.map((w, i) => {
     const Ti = E.makeTarget(w), mine = good.filter((e) => (e.ti || 0) === i), tails = new Set(mine.map((e) => e.tail));
-    const common = E.perfectRhymes(Ti, 3);
-    return { w, i, mine, common, found: common.filter((x) => tails.has(x.w)).length, missed: common.filter((x) => !tails.has(x.w)).slice(0, 18) };
+    const common = E.perfectRhymes(Ti, 3), all = E.allRhymes(Ti, 5, false), allW = new Set([...all.perfect, ...all.long, ...all.near].map((x) => x.w));
+    const total = allW.size + mine.filter((e) => !allW.has(e.tail)).length;
+    return { w, i, mine, common, total, found: mine.length, missed: common.filter((x) => !tails.has(x.w)).slice(0, 18) };
   });
-  const totC = secsT.reduce((a, x) => a + x.common.length, 0), totF = secsT.reduce((a, x) => a + x.found, 0);
+  const totC = secsT.reduce((a, x) => a + x.total, 0), totF = secsT.reduce((a, x) => a + x.found, 0);
   const longest = good.slice().sort((a, b) => b.display.length - a.display.length)[0];
-  const spellings = new Set(good.filter((e) => e.type !== 'near' && e.type !== 'accent').map((e) => E.spelling(e.tail)));
-  const z = Cave.zoneOfStep(good.length), zi = Cave.ZONES.indexOf(z);
-  open(`<h2 class="center">${fresh ? 'Fuse out!' : (mode === 'daily' ? "Today's Echo" : 'Your Echo')}</h2>
+  const z = Cave.zoneOfStep(good.length), zi = z.k;
+  open(`<h2 class="center">${fresh ? (endGame.won ? 'Bottom reached!' : 'Fuse out!') : (mode === 'daily' ? "Today's Echo" : 'Your Echo')}</h2>
     <p class="center muted" style="margin:0">${targets.length > 1 ? `${targets.length} words: ` : 'Rhymes for '}<b style="color:#fff">${targets.map((w) => esc(w.toUpperCase())).join(' → ')}</b>${secs ? ` · lasted ${secs}s` : ''}</p>
     <div class="big" id="bigScore">0</div><p class="center muted" style="margin:4px 0 0">points</p>
-    <div class="reach"><div><b>${z.name}</b><span>Deepest you reached · ${Cave.metres(good.length)} m down</span></div></div>
-    <div class="zones">${Cave.ZONES.map((zz, i) => `<i style="${i <= zi ? `background:${ZCOL[zz.id]};box-shadow:0 0 8px ${ZCOL[zz.id]}` : ''}" title="${zz.name}"></i>`).join('')}</div>
+    <div class="reach"><div><b>${z.under ? 'Underworld layer ' + z.name : z.name}</b><span>Deepest you reached · ${Cave.metres(good.length)} m down</span></div></div>
+    <div class="zones">${Cave.ZONES.map((zz, i) => `<i style="${i <= zi ? `background:${ZCOL[zz.id]};box-shadow:0 0 8px ${ZCOL[zz.id]}` : ''}" title="${zz.name}"></i>`).join('')}${zi >= 9 ? `<i class="uw" style="flex:2;background:linear-gradient(90deg,#ff2a4a,${zc(z)})" title="Underworld"></i>` : ''}</div>${zi >= 9 ? `<p class="center" style="margin:0;color:#ff8a9a;font-weight:700">Underworld layer ${z.name}</p>` : ''}
     <div class="tally">${['perfect', 'long', 'mosaic', 'near', 'accent'].filter((t) => n(t)).map((t) => `<span class="tag t-${t}">${n(t)} ${t === 'accent' ? 'accent' : LABEL[t].toLowerCase()}</span>`).join('') || '<span class="muted">No rhymes this time</span>'}</div>
-    <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b>${totF}/${totC}</b><small>Common rhymes</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
-    ${spellings.size >= 3 ? `<div class="badge"><span>👂</span> Rhyming by ear: ${spellings.size} different spellings (${[...spellings].slice(0, 4).map((x) => '-' + esc(x)).join(', ')})</div>` : ''}
+    <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b>${totF}/${totC}</b><small>Rhymes found</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
     ${longest ? `<p class="center">Longest rhyme: <b>${esc(longest.display)}</b></p>` : ''}
     <p style="margin:16px 0 0"><b>Rhymes you could have used</b> <span class="muted">(most common first)</span></p>
-    ${secsT.map((x) => `<div class="tsec"><div class="th"><b>${esc(x.w.toUpperCase())}</b><span>${x.mine.length} rhyme${x.mine.length === 1 ? '' : 's'} · ${x.found}/${x.common.length} common</span></div>
+    ${secsT.map((x) => `<div class="tsec"><div class="th"><b>${esc(x.w.toUpperCase())}</b><span>${x.mine.length} rhyme${x.mine.length === 1 ? '' : 's'} · found ${x.found} of ${x.total} possible</span></div>
       <div class="missed">${x.missed.map((m) => `<span>${m.w}</span>`).join('') || '<span>You found every common one!</span>'}</div>
       <button class="btn ghost sm" data-all="${x.i}">Show all rhymes for ${esc(x.w.toUpperCase())}</button></div>`).join('')}
     <div class="mrow"><button class="btn gold" id="share">Copy result</button><button class="btn ghost" id="toMenu">Menu</button><button class="btn ghost" id="toView">See the cave</button></div>`);
@@ -699,7 +753,7 @@ function showAll(i) {
 function zoneCountUp(el) {
   const good = entries.filter((e) => e.kind === 'rhyme'), N = good.length;
   const cum = [0]; good.forEach((e) => cum.push(cum[cum.length - 1] + e.points * (e.mult || 1)));
-  const paint = (k) => { const c = ZCOL[Cave.ZONES[k].id]; el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`; };
+  const paint = (k) => { const c = zc(Cave.Z(k)); el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`; };
   let zone = 0; paint(0);
   if (!N) { el.textContent = '0'; return; }
   const t0 = performance.now(), dur = Math.min(4200, 700 + N * 140);
@@ -707,8 +761,8 @@ function zoneCountUp(el) {
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 2), x = e * N, i = Math.floor(x);
     const v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i);
     el.textContent = fmt(Math.min(v, score));
-    const k = Cave.ZONES.indexOf(Cave.zoneOfStep(Math.min(N, Math.ceil(x))));
-    if (k > zone) { zone = k; paint(k); sfx('stage', k); el.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+    const k = Cave.zoneOfStep(Math.min(N, Math.ceil(x))).k;
+    if (k > zone) { zone = k; paint(k); sfx('stage', Math.min(k, 16)); el.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
     if (p < 1) requestAnimationFrame(f); else { el.textContent = fmt(score); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
   };
   requestAnimationFrame(f);
@@ -740,6 +794,7 @@ function showHelp() {
     <li>The word itself, or it with a word stuck on the front (QUICKSAND), doesn't count.</li>
     <li>Small typos in longer words get fixed, one letter at most (two in very long words).</li>
     <li>Every 3 rhymes takes you into a new part of the cave. How deep can you go?</li>
+    <li><b>The Underworld:</b> below the Core lies an endless underworld of numbered layers (−1, −2, −3…). Breaking into it <b>cuts your fuse in half</b>. The daily game ends at layer −10; Unlimited goes on forever.</li>
     <li>Every 3 zones (9 rhymes) the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
   </ul>
   <div class="mrow"><button class="btn gold" id="hTut">Play the tutorial</button><button class="btn ghost" data-close>Got it</button></div>`);

@@ -159,35 +159,38 @@ function makeEngine(raw) {
   }
 
   /* all single-word perfect rhymes for the target (for the end screen) */
-  function perfectRhymes(target, maxLv = 5) {
-    const out = [];
+  /* one-time index of every word's rhyme keys, so lookups are fast even for dozens of target words */
+  let IX = null;
+  function index() {
+    if (IX) return IX;
+    const items = [], byKey = new Map();
     for (const [w, e] of W) {
-      if (e.lv > maxLv || w === target.word || isCompoundOf(w, target.word)) continue;
-      if (e.prons.some((p) => target.flat.has(p.join(' ')))) continue;
-      if (e.prons.some((p) => target.keys.has(rimeKey(p)))) out.push({ w, lv: e.lv, syl: syllables(e.prons[0]) });
+      const it = { w, lv: e.lv, keys: e.prons.map(rimeKey), uks: e.prons.map((p) => rimeKey(uk(p, w))), syl: e.prons.map(syllables), flat: e.prons.map((p) => p.join(' ')) };
+      items.push(it);
+      for (const k of new Set(it.keys)) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(it); }
     }
+    return (IX = { items, byKey });
+  }
+  const skip = (it, target, maxLv) => it.lv > maxLv || it.w === target.word || (it.w.endsWith(target.word) && isCompoundOf(it.w, target.word)) || it.flat.some((f) => target.flat.has(f));
+  function perfectRhymes(target, maxLv = 5) {
+    const ix = index(), seen = new Set(), out = [];
+    for (const k of target.keys) for (const it of ix.byKey.get(k) || []) if (!seen.has(it) && !skip(it, target, maxLv)) { seen.add(it); out.push({ w: it.w, lv: it.lv, syl: it.syl[0] }); }
     return out.sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w));
   }
 
   /* every rhyme for the target, by type (for the results screen) */
   const PRON = ['it', 'him', 'her', 'me', 'you', 'them', 'us', 'up', 'in', 'on'];
-  function allRhymes(target, maxLv = 5) {
-    const out = { perfect: [], long: [], mosaic: [], near: [] };
-    const keys = [...target.keys];
-    const tw = target.word;
-    for (const [w, e] of W) {
-      if (e.lv > maxLv || w === tw || isCompoundOf(w, tw)) continue;
-      if (e.prons.some((p) => target.flat.has(p.join(' ')))) continue;
-      let type = null;
-      for (const p of e.prons) {
-        const k = rimeKey(p);
-        if (target.keys.has(k)) { type = syllables(p) >= 3 ? 'long' : 'perfect'; break; }
-        if (keys.some((t) => isNear(t, k))) type = type || 'near';
-        else if (!type && target.ukKeys.has(rimeKey(uk(p, w)))) type = 'accent';
-      }
-      if (type === 'accent') out.near.push({ w, lv: e.lv, accent: true });
-      else if (type) out[type].push({ w, lv: e.lv });
+  function allRhymes(target, maxLv = 5, withMosaic = true) {
+    const ix = index(), out = { perfect: [], long: [], mosaic: [], near: [] }, tk = [...target.keys];
+    const nearKeys = new Set(); for (const k of ix.byKey.keys()) if (!target.keys.has(k) && tk.some((t) => isNear(t, k))) nearKeys.add(k);
+    for (const it of ix.items) {
+      if (skip(it, target, maxLv)) continue;
+      const pi = it.keys.findIndex((k) => target.keys.has(k));
+      if (pi >= 0) out[it.syl[pi] >= 3 ? 'long' : 'perfect'].push({ w: it.w, lv: it.lv });
+      else if (it.keys.some((k) => nearKeys.has(k))) out.near.push({ w: it.w, lv: it.lv });
+      else if (it.uks.some((k) => target.ukKeys.has(k))) out.near.push({ w: it.w, lv: it.lv, accent: true });
     }
+    if (!withMosaic) { for (const k in out) out[k].sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w)); return out; }
     // mosaic examples: a word plus a little unstressed word, rhyming across the gap
     const pr = PRON.map((p) => [p, W.get(p) && W.get(p).prons[0].map((t) => isV(t) ? base(t) + '0' : t)]).filter((x) => x[1]);
     for (const [w, e] of W) {
