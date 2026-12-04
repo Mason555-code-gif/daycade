@@ -152,8 +152,8 @@ body.viewing{touch-action:none;cursor:grab}
 .prow .ex{font-size:14px;color:var(--muted)}.prow .ex b{color:#fff;font-family:Unbounded;font-weight:600;font-size:13px}
 .prow .pp{font:800 16px Unbounded;text-align:right}.prow .pp small{display:block;font:600 12px Figtree;color:var(--muted)}
 .rules{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;color:#d7e2f2}
-.rules li{display:grid;grid-template-columns:20px 1fr;gap:6px}
-.rules li::before{content:"◆";color:var(--gold);font-size:11px;padding-top:4px}
+.rules li{position:relative;padding-left:24px}
+.rules li::before{content:"◆";position:absolute;left:3px;top:3px;color:var(--gold);font-size:11px}
 .zones{display:flex;gap:4px;margin:12px 0}
 .zones i{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.12)}
 .big{font:800 64px/1 Unbounded;text-align:center;color:#ffe08a;text-shadow:0 0 30px rgba(255,190,60,.55);font-variant-numeric:tabular-nums}
@@ -286,7 +286,9 @@ body.dev.playing .devbar{display:flex}
 @keyframes fslash{from{transform:scaleY(0) rotate(20deg)}40%{transform:scaleY(1.2) rotate(20deg)}to{opacity:0;transform:scaleY(1) rotate(20deg)}}
 
 body.cine .hud,body.cine .used,body.cine .gkb{opacity:.12;transition:opacity .4s}
-.cmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 10px}
+.cmap{display:block}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:4px 10px}
+@media(max-width:480px){.cgrid .cm{font-size:13px;gap:6px}}
 .cmap .dsep{grid-column:1/-1;margin:10px 0 2px;font:800 11px Unbounded;letter-spacing:.08em;text-transform:uppercase}
 .cmap .dsep.over{color:#4ade80}.cmap .dsep.under{color:#ff6a7e}.cmap .dsep.lim{color:#e8d982}
 .cm{display:flex;align-items:center;gap:8px;font:600 14px Figtree;color:var(--muted);padding:4px 6px;border-radius:8px;border:0;background:none;text-align:left}
@@ -449,10 +451,15 @@ const E = VerseEngine.makeEngine(window.VERSE_DATA);
 const POOL = E.targetPool();
 const START = 20, MAXMULT = 5;
 let CAP = 30;
-const comboWindow = () => CAP <= 15 ? 4 : 5;            // seconds between top rhymes to keep a combo; shorter once the fuse is cut in half
+const comboWindow = () => { const k = Cave.zoneOfStep(depthSteps()).k; return k >= LIMK ? 4 : k >= 9 ? 5 : 7; };   // seconds allowed between perfect rhymes: 7 in the Overworld, 5 in the Underworld, 4 in Liminality
+/* the fuse is cut three times, each time measured against the original 30 seconds */
+const CUTS = { under: { cap: 22.5, title: 'Your fuse has been cut by a quarter!', sub: 'It now holds 22.5 seconds, and combos last 5 seconds' },
+  lim: { cap: 20, title: 'Your fuse has been cut again!', sub: 'It’s down to two-thirds: 20 seconds. Combos last 4 seconds' },
+  door: { cap: 15, title: 'Your fuse has been cut in half!', sub: 'One full lap of Liminality: the fuse now holds 15 seconds' } };
 const LIMK = Cave.LIM_K, LIM_LAST_BASE = Cave.LIM_K + 23;
 const dailyLast = () => Cave.limFirst() - 1;             // (daily pace) the daily ends after underworld layer −10
-const perWord = () => mode === 'daily' ? 8 : 9;          // rhymes per word: never lands on the first rhyme of a new zone
+const perWord = () => 9;                                 // a new word every 9 rhymes
+let pendingSwitch = false;
 const setPace = () => Cave.setPace(tut ? 'free' : mode);
 let comboUntil = 0, comboLeftAtPause = 0, busy = false, held = false, wantPause = false;
 /* the same pixel icons every Daycade game uses for its top-right buttons */
@@ -490,7 +497,7 @@ let mode = 'daily', phase = 'ready', T = null, used = new Set(), entries = [], s
 const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length;
 
 /* ---------------- sound (with a cave echo) ---------------- */
-let soundOn = store.get('sound', true), actx = null, bus = null;
+let soundOn = store.get('sound', true), actx = null, bus = null, pitch = 1, amb = null;
 function audio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -501,7 +508,7 @@ function audio() {
 }
 function tone(f, at, dur, vol, wave = 'triangle', dry) {
   const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
-  o.type = wave; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.type = wave; o.frequency.setValueAtTime(f * pitch, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(dry ? actx.destination : bus); o.start(t); o.stop(t + dur + 0.05);
 }
 function sfx(type, n = 0) {
@@ -516,19 +523,49 @@ function sfx(type, n = 0) {
     if (type === 'combo') { const b = 523.25 * Math.pow(2, (n - 2) * 2 / 12); [1, 1.26, 1.5, 2].forEach((m, i) => tone(b * m, i * 0.07, 0.34, 0.08, i === 3 ? 'sine' : 'triangle')); }
     if (type === 'zone') [392, 494, 587, 784].forEach((f, i) => tone(f, i * 0.1, 0.5, 0.06, 'sine'));
     if (type === 'gems') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, i * 0.07, 0.6, 0.06, 'sine'));
-    if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(bus); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
+    if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(bus); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
     if (type === 'newword') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.5, 0.06, 'sine'));
     if (type === 'stage') { const b = 392 * Math.pow(2, n * 2 / 12); [1, 1.25, 1.5].forEach((m, i) => tone(b * m, i * 0.05, 0.35, 0.07, i === 2 ? 'sine' : 'triangle')); }
     if (type === 'cut') { tone(1800, 0, 0.08, 0.08, 'sawtooth', true); tone(220, 0.05, 0.6, 0.1, 'square'); tone(110, 0.1, 0.8, 0.09, 'sine'); }
-    if (type === 'rumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 1.6, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length); n.buffer = b; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; const g = actx.createGain(); g.gain.value = 0.6; n.connect(f); f.connect(g); g.connect(actx.destination); n.start(); tone(55, 0, 1.6, 0.12, 'sawtooth', true); }
+    if (type === 'rumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 1.6, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; const g = actx.createGain(); g.gain.value = 0.6; n.connect(f); f.connect(g); g.connect(actx.destination); n.start(); tone(55, 0, 1.6, 0.12, 'sawtooth', true); }
     if (type === 'key') tone(900 + Math.random() * 120, 0, 0.03, 0.025, 'triangle', true);
     if (type === 'tick') tone(1400, 0, 0.04, 0.05, 'square', true);
     if (type === 'end') [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.12, 0.4, 0.07));
     if (type === 'start') [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.25, 0.06));
     if (type === 'count') tone(n ? 660 : 990, 0, n ? 0.18 : 0.45, 0.09, 'square', true);
     if (type === 'hum') { [60, 120, 180].forEach((f, i) => tone(f, 0, 3.2, 0.05 - i * 0.012, 'sawtooth', true)); for (let i = 0; i < 6; i++) tone(120, 0.3 + i * 0.4 + Math.random() * 0.2, 0.06, 0.06, 'square', true); }
-    if (type === 'tear') { const n2 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.7, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.3) * Math.pow(1 - i / d.length, 1.5); n2.buffer = b; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; const g = actx.createGain(); g.gain.value = 0.7; n2.connect(f); f.connect(g); g.connect(actx.destination); n2.start(); tone(1760, 0.05, 0.6, 0.05, 'sine'); }
+    if (type === 'fall') { const n3 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 2.2, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n3.buffer = b; n3.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(300, actx.currentTime); f.frequency.exponentialRampToValueAtTime(2400, actx.currentTime + 1.1); f.frequency.exponentialRampToValueAtTime(200, actx.currentTime + 2.2); const g = actx.createGain(); g.gain.value = 0.8; n3.connect(f); f.connect(g); g.connect(actx.destination); n3.start(); }
+    if (type === 'impact') { tone(70, 0, 0.9, 0.16, 'sine', true); tone(140, 0, 0.3, 0.08, 'square', true); }
+    if (type === 'creak') { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(190 * pitch, t0); o.frequency.linearRampToValueAtTime(260 * pitch, t0 + 0.5); o.frequency.linearRampToValueAtTime(150 * pitch, t0 + 0.9); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 1); }
+    if (type === 'broken') { tone(440, 0, 0.18, 0.06, 'triangle'); tone(330, 0.09, 0.3, 0.06, 'triangle'); }
+    if (type === 'tear') { const n2 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.7, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.3) * Math.pow(1 - i / d.length, 1.5); n2.buffer = b; n2.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; const g = actx.createGain(); g.gain.value = 0.7; n2.connect(f); f.connect(g); g.connect(actx.destination); n2.start(); tone(1760, 0.05, 0.6, 0.05, 'sine'); }
   } catch {}
+}
+/* Liminality: every sound drops about four semitones, and an empty-building hum plays underneath */
+function setLimSound(on) {
+  pitch = on ? 0.79 : 1;
+  if (on && soundOn && !amb) startAmb(); else if (!on || !soundOn) stopAmb();
+}
+function startAmb() {
+  try {
+    audio(); const t0 = actx.currentTime, out = actx.createGain(); out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(1, t0 + 2); out.connect(actx.destination);
+    const nodes = [];
+    // the strip-light hum: mains buzz, slightly unsteady
+    const hum = actx.createOscillator(), hf = actx.createBiquadFilter(), hg = actx.createGain(); hum.type = 'sawtooth'; hum.frequency.value = 100; hf.type = 'lowpass'; hf.frequency.value = 650; hg.gain.value = 0.014; hum.connect(hf); hf.connect(hg); hg.connect(out); hum.start(); nodes.push(hum);
+    const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.17; lg.gain.value = 0.006; lfo.connect(lg); lg.connect(hg.gain); lfo.start(); nodes.push(lfo);
+    const low = actx.createOscillator(), lw = actx.createGain(); low.type = 'sine'; low.frequency.value = 50; lw.gain.value = 0.03; low.connect(lw); lw.connect(out); low.start(); nodes.push(low);
+    // the room itself: air handling, far away
+    const len = actx.sampleRate * 3, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+    const air = actx.createBufferSource(), af = actx.createBiquadFilter(), ag = actx.createGain(); air.buffer = b; air.loop = true; af.type = 'lowpass'; af.frequency.value = 380; ag.gain.value = 0.16; air.connect(af); af.connect(ag); ag.connect(out); air.start(); nodes.push(air);
+    amb = { out, nodes, t: 0 };
+    // every so often: a distant thud, a far-off chime, the lights flickering
+    const later = () => { amb.t = setTimeout(() => { if (!amb) return; const r = Math.random(); if (r < 0.4) { tone(55, 0, 0.8, 0.05, 'sine'); tone(82, 0.02, 0.5, 0.025, 'sine'); } else if (r < 0.7) { tone(659, 0, 1.4, 0.012, 'sine'); tone(523, 0.5, 1.8, 0.012, 'sine'); } else { for (let i = 0; i < 5; i++) tone(100, i * 0.07 + Math.random() * 0.04, 0.05, 0.03, 'square', true); } later(); }, 6000 + Math.random() * 9000); };
+    later();
+  } catch {}
+}
+function stopAmb() {
+  if (!amb) return; const a = amb; amb = null; clearTimeout(a.t);
+  try { const t0 = actx.currentTime; a.out.gain.cancelScheduledValues(t0); a.out.gain.setValueAtTime(a.out.gain.value, t0); a.out.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6); setTimeout(() => a.nodes.forEach((n) => { try { n.stop(); } catch {} }), 700); } catch {}
 }
 function setSoundIcon() { $('bSound').innerHTML = icon(soundOn ? 'sound' : 'mute', 20); $('bSound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off'); }
 $('bHelp').innerHTML = icon('help', 15); $('bLog').innerHTML = icon('stats', 18);
@@ -553,7 +590,7 @@ const zoneTitle = (z) => z.under ? 'Underworld layer ' + z.name : z.lim ? 'Limin
 const IDX = { items: [], f: 1, tgt: 1, raf: 0, sig: '', until: 0 };
 function renderDepth(k, maxK = reachedK) {
   k = Math.max(0, k);
-  const unlocked = limUnlocked() || maxK >= LIMK, list = [['h', 'over', 'The Overworld']];
+  const unlocked = (mode !== 'daily' || dev) && (limUnlocked() || maxK >= LIMK), list = [['h', 'over', 'The Overworld']];
   for (let i = 0; i < 9; i++) list.push(['z', i]);
   list.push(['h', 'under', 'The Underworld']); for (let i = 9; i < LIMK; i++) list.push(['z', i]);
   list.push(['h', 'lim', unlocked ? 'Liminality' : '?????']);
@@ -601,7 +638,7 @@ function setZone(n) {
 function banner(z) {
   const t = $('stagetop').getBoundingClientRect().bottom, d = $('dock').getBoundingClientRect().top; document.documentElement.style.setProperty('--bannerY', ((t + d) / 2) + 'px');
   const b = $('banner'); b.innerHTML = z.k === LIMK ? `<small>You found a secret section</small><b style="color:#e8d982">LIMINALITY</b>` : `<small>${z.k === 9 ? 'You broke into the Underworld · layer' : z.under ? 'The Underworld · layer' : z.lim ? 'Liminality · layer' : z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
-  b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400);
+  b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400); banner.until = performance.now() + 2400;
 }
 
 /* ---------------- fuse ---------------- */
@@ -721,7 +758,7 @@ function resetRound(word) {
 function showMenu() {
   phase = 'menu'; tut = null; cancelAnimationFrame(raf); clearTimeout(autoT); close();
   if (dev) mode = 'free';
-  setPace(); clearHolds(); stopViewTick();
+  setPace(); clearHolds(); setLimSound(false); stopViewTick();
   document.body.classList.remove('cutscene');
   $('coach').classList.remove('show'); document.body.classList.remove('playing', 'viewing'); document.body.classList.add('inmenu');
   $('inp').disabled = true; $('go').disabled = true; $('fuseLab').textContent = 'Fuse';
@@ -814,6 +851,7 @@ function stopViewTick() { cancelAnimationFrame(viewRaf); viewRaf = 0; $('gapBtn'
 $('gapBtn').onclick = () => {
   const id = $('gapBtn').dataset.gap; if (!id || Cave.inCutscene()) return;
   document.body.classList.add('cutscene'); sfx(id === 'under' ? 'rumble' : 'hum'); setTimeout(() => sfx(id === 'under' ? 'cut' : 'tear'), id === 'under' ? 1500 : 1450);
+  if (id === 'under') { setTimeout(() => sfx('fall'), 1700); setTimeout(() => sfx('impact'), 3700); }
   Cave.playGap(id, () => document.body.classList.remove('cutscene'));
 };
 function autoPlay() {
@@ -848,7 +886,7 @@ function start() {
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
-  if (z) { if (z.k === 9 || z.k === LIMK) return worldSwitch(z); banner(z); if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
+  if (z) { if (z.k === 9 || z.k === LIMK || (z.lim && z.theme === 0 && z.k > LIMK)) return worldSwitch(z); banner(z); if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
 }
 /* ---------------- holding the game still ---------------- */
 function freeze() { if (paused) return; frozenLeft = left(); comboLeftAtPause = comboUntil - performance.now(); paused = true; drawFuse(); }
@@ -856,13 +894,16 @@ function unfreeze() { if (!paused) return; paused = false; deadline = performanc
 // no typing during cutscenes, countdowns and pauses: the input, the Echo button and the game keyboard all lock
 function lockInput(on) { $('inp').disabled = on; $('go').disabled = on; document.body.classList.toggle('locked', on); if (!on && (phase === 'play' || phase === 'tutorial') && !useGkb) $('inp').focus(); }
 function clearHolds() {
-  busy = false; held = false; wantPause = false; clearTimeout(countdown.t); clearTimeout(worldSwitch.t);
+  busy = false; held = false; wantPause = false; pendingSwitch = false; clearTimeout(countdown.t); clearTimeout(worldSwitch.t); stopAmb();
   $('pause').classList.remove('show'); $('cd').classList.remove('go'); spotlight(false); document.body.classList.remove('cine', 'locked', 'canpause'); setPauseIcon();
 }
 /* back to play: the game picks up exactly where it froze */
 function resumePlay() {
   if (phase !== 'play') return;
+  comboLeftAtPause = Math.min(comboLeftAtPause, comboWindow() * 1000);
   busy = false; unfreeze(); lockInput(false); setPauseIcon();
+  setLimSound(!!Cave.zoneOfStep(depthSteps()).lim);           // Liminality's own sound starts once you're back in control
+  if (pendingSwitch) { pendingSwitch = false; return switchTarget(); }
   if (wantPause) { wantPause = false; pauseGame(); }
 }
 /* a big 3-2-1 in the middle of the screen before the game starts again */
@@ -882,35 +923,39 @@ function spotlight(on) {
   if (on) { const r = $('fuse').closest('.fuserow').getBoundingClientRect(), p = 12; Object.assign(sp.style, { left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + p * 2 + 'px', height: r.height + p * 2 + 'px' }); }
   sp.classList.toggle('on', on);
 }
-/* crossing into a new world: cutscene, a moment to take it in, (the fuse is cut in half), then 3-2-1 */
+/* crossing into a new world: cutscene, a moment to take it in, the fuse gets cut (under a spotlight), then 3-2-1.
+   Three crossings: into the Underworld, into Liminality, and through ω's door into α+1, α+2 … */
 function worldSwitch(z) {
-  const into = z.k === 9 ? 'under' : 'lim';
-  if (into === 'under' && CAP <= 15) return banner(z);
-  busy = true; freeze(); lockInput(true); setPauseIcon(); document.body.classList.add('cine');
-  sfx(into === 'under' ? 'rumble' : 'hum'); setTimeout(() => sfx(into === 'under' ? 'cut' : 'tear'), into === 'under' ? 1500 : 1450);
+  const into = z.k === 9 ? 'under' : z.k === LIMK ? 'lim' : 'door', cut = CUTS[into];
+  const cuts = cut && CAP > cut.cap && (into !== 'door' || z.k === LIMK + 24);
+  busy = true; freeze(); lockInput(true); setPauseIcon(); document.body.classList.add('cine'); stopAmb();
+  if (into === 'under') { sfx('rumble'); setTimeout(() => sfx('cut'), 1500); setTimeout(() => sfx('fall'), 1700); setTimeout(() => sfx('impact'), 3700); }
+  if (into === 'lim') { sfx('hum'); setTimeout(() => sfx('tear'), 1450); }
+  if (into === 'door') { setTimeout(() => sfx('creak'), 350); setTimeout(() => sfx('fall'), 1100); }
   const wait = (ms, f) => { worldSwitch.t = setTimeout(() => phase === 'play' && f(), ms); };
-  (into === 'under' ? Cave.riftCutscene : Cave.limCutscene)(() => {
+  ({ under: Cave.riftCutscene, lim: Cave.limCutscene, door: Cave.doorCutscene })[into](() => {
     if (phase !== 'play') return;
     document.body.classList.remove('cine'); banner(z);
     if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('gems'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY<small>Unlocked forever</small>'); } }
     // the game is still frozen here: nothing moves and you can't type
+    if (!cuts) return wait(into === 'door' ? 1200 : 2000, () => countdown(resumePlay));
     wait(2000, () => {
-      if (into === 'lim') return countdown(resumePlay);
       spotlight(true);
-      wait(1500, () => sliceFuse(() => wait(700, () => { spotlight(false); wait(500, () => countdown(resumePlay)); })));
+      wait(1500, () => sliceFuse(cut, () => wait(700, () => { spotlight(false); wait(500, () => countdown(resumePlay)); })));
     });
   });
 }
-function sliceFuse(done) {
+/* the end of the fuse is chopped off and falls away, then the bar stretches back out to full width */
+function sliceFuse(cut, done) {
   sfx('cut');
-  const f = $('fuse'), fill = $('fill'), p = parseFloat(fill.style.width) || 0;
-  const chunk = document.createElement('div'); chunk.className = 'fchunk'; f.appendChild(chunk);
-  const slash = document.createElement('div'); slash.className = 'fslash'; f.appendChild(slash);
-  f.style.clipPath = 'inset(-20px 50% -20px -20px)'; fill.style.transition = 'width .45s ease-in'; fill.style.width = (p / 2) + '%';
-  alertMsg('⚠ Your fuse has been cut in half!<small>The fuse now holds 15 seconds, and combos last 4 seconds</small>', 3400);
+  const f = $('fuse'), fill = $('fill'), p = parseFloat(fill.style.width) || 0, r = cut.cap / CAP, at = (r * 100).toFixed(2) + '%';
+  const chunk = document.createElement('div'); chunk.className = 'fchunk'; chunk.style.left = at; f.appendChild(chunk);
+  const slash = document.createElement('div'); slash.className = 'fslash'; slash.style.left = at; f.appendChild(slash);
+  f.style.clipPath = `inset(-20px ${(100 - r * 100).toFixed(2)}% -20px -20px)`; fill.style.transition = 'width .45s ease-in'; fill.style.width = (p * r) + '%';
+  alertMsg(`⚠ ${cut.title}<small>${cut.sub}</small>`, 3400);
   setTimeout(() => {
-    chunk.remove(); slash.remove(); f.style.clipPath = ''; CAP = 15; frozenLeft = frozenLeft / 2; comboLeftAtPause = Math.min(comboLeftAtPause, 4000);
-    fill.style.transition = 'none'; fill.style.width = p + '%'; f.style.transformOrigin = 'left center'; f.style.transform = 'scaleX(.5)';
+    chunk.remove(); slash.remove(); f.style.clipPath = ''; CAP = cut.cap; frozenLeft = frozenLeft * r;
+    fill.style.transition = 'none'; fill.style.width = p + '%'; f.style.transformOrigin = 'left center'; f.style.transform = `scaleX(${r})`;
     void f.offsetWidth; f.style.transition = 'transform .6s cubic-bezier(.3,1.4,.5,1)'; f.style.transform = 'scaleX(1)';
     setTimeout(() => { f.style.transition = ''; f.style.transform = ''; fill.style.transition = ''; drawFuse(); renderStreak(); done(); }, 650);
   }, 800);
@@ -919,7 +964,7 @@ function sliceFuse(done) {
 function pauseGame() {
   if (phase !== 'play' || held || tut) return;
   if (busy) { wantPause = true; return; }
-  busy = true; held = true; freeze(); lockInput(true);
+  busy = true; held = true; freeze(); lockInput(true); stopAmb();
   $('pauseNote').textContent = mode === 'daily' ? 'Your fuse and combo are frozen. Ending the game now finishes today’s Echo.' : 'Your fuse and combo are frozen.';
   $('pause').classList.add('show'); setPauseIcon(); sfx('info');
 }
@@ -938,18 +983,19 @@ function submit(e) {
   if (r.kind === 'rhyme') {
     $('inp').value = '';
     const top = r.type === 'perfect' || r.type === 'long' || r.type === 'mosaic';
-    streak = top ? streak + 1 : 0; if (top) comboUntil = performance.now() + comboWindow() * 1000;
+    const was = combo(); streak = top ? streak + 1 : 0; if (top) comboUntil = performance.now() + comboWindow() * 1000;
     const m = top ? mult() : 1, cm = top ? combo() : 1; bestMult = Math.max(bestMult, cm);
     used.add(r.key); entries.push({ ...r, mult: m, cm, ti, step: depthSteps() + 1 });
     setScore(score + r.points * m);
     const gain = GAIN[r.type] + (m > 1 ? m - 1 : 0); addTime(gain);
     floatAt($('score'), '+' + fmt(r.points * m), '#ffe08a');
     const sub = r.type === 'accent' ? ' <small>accent rhyme</small>' : r.type === 'long' ? ' <small>3+ syllables</small>' : r.type === 'mosaic' ? ' <small>across words</small>' : '';
-    feedback(top ? 'good' : 'near', `${LABEL[r.type]} rhyme +${fmt(r.points * m)}${sub} · +${gain}s${fix}`);
+    feedback(top ? 'good' : 'near', `${LABEL[r.type]} rhyme +${fmt(r.points * m)}${sub} · +${gain}s${fix}${!top && was > 1 ? ` · <b>combo ×${was} broken</b>` : ''}`);
+    if (!top && was > 1) setTimeout(() => sfx('broken'), 200);
     if (cm > 1) comboPop(cm); else sfx(top ? (r.type === 'perfect' ? 'perfect' : 'long') : 'near');
     descend(r, cm); renderStreak(); renderUsed(); save(false);
     if (!tut && mode === 'daily' && depthSteps() >= dailyLast()) { busy = true; freeze(); lockInput(true); setPauseIcon(); setTimeout(() => endGame(true), 1600); }
-    else if (!tut && depthSteps() % perWord() === 0) switchTarget();
+    else if (!tut && depthSteps() % perWord() === 0) { if (busy) pendingSwitch = true; else switchTarget(); }
   } else {
     const msgs = {
       notword: [`“${esc(r.word || raw)}” isn't in the dictionary`, -2],
@@ -958,8 +1004,8 @@ function submit(e) {
       same: [`${esc(r.display)} is the same sound as ${T.word.toUpperCase()}`, -1],
       'long-phrase': ['Phrases can be up to 4 words', 0], empty: ['', 0],
     }[r.kind];
-    if (r.kind === 'none') streak = 0;
-    feedback(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad', msgs[0] + (msgs[1] && !tut ? ` · ${msgs[1]}s` : '') + fix);
+    const was = combo(); if (r.kind !== 'empty') streak = 0;   // a combo needs perfect rhymes in a row: any other answer ends it
+    feedback(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad', msgs[0] + (msgs[1] && !tut ? ` · ${msgs[1]}s` : '') + fix + (was > 1 ? ` · <b>combo ×${was} broken</b>` : ''));
     if (msgs[1] && !tut) addTime(msgs[1]);
     sfx(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad'); shake(); $('inp').select();
     renderStreak();
@@ -973,17 +1019,18 @@ function switchTarget() {
   t.innerHTML = [...old].map((c, i) => `<span class="crumb" style="--d:${i * 50}ms;--r:${Math.round((Math.random() - 0.5) * 90)}deg;--x:${Math.round((Math.random() - 0.5) * 70)}px">${esc(c)}</span>`).join('');
   [...$('chips').children].forEach((li, i) => { li.style.setProperty('--d', i * 45 + 'ms'); li.classList.add('fall'); });
   Cave.crumble(); sfx('crumble'); feedback('info', `${depthSteps()} rhymes deep. The echo is changing…`);
+  const bl = Math.max(0, (banner.until || 0) - performance.now()), wb = Math.max(1250, bl + 100);
   setTimeout(() => {
     if (phase !== 'play') return;
     const w = nextTarget(); targets.push(w); ti = targets.length - 1; T = E.makeTarget(w); used = new Set();
     setTargetVisual(w, 'drop'); renderUsed();
     const top = Math.max(frozenLeft, Math.min(20, CAP * 0.67)); if (top > frozenLeft + 0.05) floatAt($('time'), '+' + fmt(top - frozenLeft) + 's', '#ffe08a'); frozenLeft = top; drawFuse();
     wordBanner(w); sfx('newword'); save(false);
-  }, 1250);
+  }, wb);
   setTimeout(() => {
     if (phase !== 'play') return;
     resumePlay(); feedback('good', `New word: rhyme with ${T.word.toUpperCase()}`);
-  }, 2700);
+  }, wb + 1450);
 }
 function wordBanner(w) {
   const t = $('stagetop').getBoundingClientRect().bottom, d = $('dock').getBoundingClientRect().top; document.documentElement.style.setProperty('--bannerY', ((t + d) / 2) + 'px');
@@ -994,7 +1041,7 @@ function endGame(won) {
   if (phase !== 'play') return;
   endGame.won = !!won;
   phase = 'over'; clearHolds(); cancelAnimationFrame(raf); $('inp').disabled = true; $('go').disabled = true; drawFuse(); Cave.setDanger(0.6);
-  $('fuse').classList.remove('low'); sfx('end');
+  $('fuse').classList.remove('low'); sfx('end'); setLimSound(false);
   const secs = Math.round((Date.now() - startedAt) / 1000);
   const rec = { score, rhymes: depthSteps(), bestMult, word: targets.join(' → '), secs };
   if (dev) {}
@@ -1088,16 +1135,16 @@ function showHelp() {
     <div class="prow"><span class="tag t-mosaic">Mosaic</span><span class="ex">A rhyme spread across words. <b>POET → KNOW IT</b></span><span class="pp">15<small>+6s</small></span></div>
     <div class="prow"><span class="tag t-near">Near</span><span class="ex">Same vowel, ending close. <b>SAND → SLAMMED</b>. Rhymes that only work in a British accent count here too, marked <i>accent rhyme</i> (<b>CAR → SPA</b>).</span><span class="pp">5<small>+3s</small></span></div>
   </div>
-  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes in a row starts a combo, and each one after keeps it climbing: ×2, ×3, ×4… Points multiply up to ×${MAXMULT} (so 50 for a perfect rhyme), plus bonus time. Each one must come <b>within 5 seconds</b> of the last (the bar under your combo counts it down), or the combo fizzles out. Once your fuse has been cut in half, you only get 4 seconds. A near rhyme or a non-rhyme ends it too.</p>
+  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes <b>in a row</b> start a combo, and each one after that keeps it climbing: ×2, ×3, ×4… Points multiply up to ×${MAXMULT} (so 50 for a perfect rhyme), plus bonus time. Each one has to land within <b>7 seconds</b> of the last (5 in the Underworld, 4 in Liminality); the bar under your combo counts it down. Anything else in between ends it straight away: a near rhyme, a wrong word or a repeat.</p>
   <ul class="rules">
     <li>Not in the dictionary, or not a rhyme: −2s.</li>
     <li>No repeats: they score nothing but cost nothing either. A phrase counts as its last word, so ROCK BAND after BAND is a repeat.</li>
     <li>Different words that sound the same are fine: BAND and BANNED both count.</li>
     <li>The word itself, or it with a word stuck on the front (QUICKSAND), doesn't count.</li>
     <li>Small typos in longer words get fixed, one letter at most (two in very long words).</li>
-    <li>Every few rhymes takes you into a new part of the cave: 3 per zone in Unlimited, 2 in the daily. How deep can you go?</li>
-    <li><b>The Underworld:</b> below the Core lie ten strange layers, −1 to −10. Breaking into it <b>cuts your fuse in half</b> (the game stops so you can see it happen, then counts you back in). <b>The daily is beaten when you get through −10.</b> In Unlimited each layer lasts a whole word, and something waits beneath them… <span style="color:#e8d982">?????</span></li>
-    <li>Every 9 rhymes (8 in the daily) the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
+    <li>Every 2 rhymes takes you into a new part of the cave (the Core is bigger, and Liminality’s spaces take 3). How deep can you go?</li>
+    <li><b>The Underworld:</b> below the Core lie ten strange layers, −1 to −10. Breaking in <b>cuts a quarter off your fuse</b> (the game stops so you can watch it happen, then counts you back in). <b>The daily is beaten when you get through −10.</b> In Unlimited, something waits beneath it… <span style="color:#e8d982">?????</span></li>
+    <li>Every 9 rhymes the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
     <li>Need a break? Press <b>pause</b> at the top left (or Esc). The game counts down from 3 before it starts again.</li>
   </ul>
   <div class="mrow"><button class="btn gold" id="hTut">Play the tutorial</button><button class="btn ghost" data-close>Got it</button></div>`);
@@ -1126,10 +1173,12 @@ function caveMap() {
   const row = (k) => `<button class="cm ${found(k) ? 'got' : ''}" data-lore="${k}"><i>${found(k) ? '✓' : ''}</i>${zoneLabel(Cave.Z(k), true)}<span class="lr">Lore ›</span></button>`;
   const head = (id, name) => `<button class="cm dsep ${id}" data-lore="${id}">${name} ›</button>`;
   let h = `<p style="margin:18px 0 6px"><b>Cave map</b> <span class="muted">· ${un ? 'every section' : 'three sections'} · tap any part for its lore</span></p><div class="cmap">`;
-  h += head('over', 'The Overworld'); for (let k = 0; k < 9; k++) h += row(k);
-  h += head('under', 'The Underworld'); for (let k = 9; k < LIMK; k++) h += row(k);
-  if (un) { h += head('lim', 'Liminality'); for (let k = LIMK; k <= LIM_LAST_BASE; k++) h += row(k); h += `<p class="muted" style="font-size:13px;margin:6px 0 0;grid-column:1/-1">…and it keeps going: α+1, β+1, …</p>`; }
-  else { h += `<button class="cm lock dsep lim q">?????</button>`; for (let k = 0; k < 24; k++) h += `<button class="cm lock"><i>?</i>?????</button>`; }
+  // each section reads top to bottom down the first column, then carries on down the second
+  const grid = (items) => `<div class="cgrid" style="grid-template-rows:repeat(${Math.ceil(items.length / 2)},auto)">${items.join('')}</div>`, ks = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+  h += head('over', 'The Overworld') + grid(ks(0, 9).map(row));
+  h += head('under', 'The Underworld') + grid(ks(9, LIMK).map(row));
+  if (un) h += head('lim', 'Liminality') + grid(ks(LIMK, LIM_LAST_BASE + 1).map(row)) + `<p class="muted" style="font-size:13px;margin:6px 0 0">…and it keeps going: α+1, β+1, …</p>`;
+  else h += `<button class="cm lock dsep lim q">?????</button>` + grid(Array.from({ length: 24 }, () => `<button class="cm lock"><i>?</i>?????</button>`));
   return h + '</div>';
 }
 function lockTip() {
@@ -1210,7 +1259,7 @@ $('bPause').onclick = () => (held ? resumeGame() : pauseGame());
 $('pResume').onclick = resumeGame;
 $('pEnd').onclick = () => { if (phase !== 'play') return; clearTimeout(autoT); clearHolds(); paused = false; deadline = performance.now(); endGame(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') pauseGame(); });
-$('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); };
+$('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); if (!soundOn) stopAmb(); else if (pitch < 1 && phase === 'play' && !held && !busy) startAmb(); };
 $('back').addEventListener('click', (e) => { if (e.target === $('back') || e.target.closest('[data-close]')) close(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

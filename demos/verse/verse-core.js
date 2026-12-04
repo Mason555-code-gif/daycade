@@ -30,11 +30,13 @@ function makeEngine(raw) {
   const W = new Map();               // word -> { lv, prons: [[tokens]] }
   for (const line of raw.split('\n')) {
     const parts = line.split(','); const w = parts[0];
-    W.set(w, { lv: +parts[1], prons: parts.slice(2).map(decode) });
+    W.set(w, { lv: parseInt(parts[1], 10), derived: parts[1].endsWith('d'), prons: parts.slice(2).map(decode) });
   }
 
   const rimeIdx = (tk) => { for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i]) && stressed(tk[i])) return i; for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i])) return i; return 0; };
-  const rimeKey = (tk) => tk.slice(rimeIdx(tk)).map(normV).join(' ');
+  // poor, pour and tour sound the same for most people (the "cure-force" merger): UH/UW before a final R counts as AO
+  const merge = (tk) => tk.map((t, i) => (/^(UH|UW)1$/.test(t) && tk[i + 1] === 'R' && (i + 2 >= tk.length || !isV(tk[i + 2])) ? 'AO1' : t));
+  const rimeKey = (tk) => merge(tk.slice(rimeIdx(tk))).map(normV).join(' ');
   const syllables = (tk) => tk.filter(isV).length;
 
   // British-ish variant: BATH words take the "father" vowel; R after a vowel goes silent.
@@ -46,7 +48,7 @@ function makeEngine(raw) {
       const t = out[i];
       if (t === 'R' && i > 0 && isV(out[i - 1]) && (i === out.length - 1 || !isV(out[i + 1]))) {
         const p = res[res.length - 1], s = p.slice(-1);
-        const m = { EH: 'EA', IH: 'IA', UH: 'UA', IY: 'IA', EY: 'EA', UW: 'UA' }[base(p)];
+        const m = { EH: 'EA', IH: 'IA', UH: 'AO', IY: 'IA', EY: 'EA', UW: 'AO' }[base(p)];
         if (m) res[res.length - 1] = m + s;
         continue;
       }
@@ -213,10 +215,10 @@ function makeEngine(raw) {
   function targetPool() {
     if (poolCache) return poolCache;
     const byKey = new Map();
-    for (const [w, e] of W) if (e.lv <= 4) for (const k of new Set(e.prons.map(rimeKey))) byKey.set(k, (byKey.get(k) || 0) + 1);
+    for (const [w, e] of W) if (e.lv <= 4 && !e.derived) for (const k of new Set(e.prons.map(rimeKey))) byKey.set(k, (byKey.get(k) || 0) + 1);
     const pool = [];
     for (const [w, e] of W) {
-      if (e.lv > 2 || w.length < 3 || w.length > 7 || FUNC.has(w) || BLOCK.test(w) || /(s|ed|ing|ly)$/.test(w) || e.prons.length > 1) continue;
+      if (e.lv > 2 || e.derived || w.length < 3 || w.length > 7 || FUNC.has(w) || BLOCK.test(w) || /(s|ed|ing|ly)$/.test(w) || e.prons.length > 1) continue;
       const p = e.prons[0], syl = syllables(p); if (syl > 2) continue;
       if ((byKey.get(rimeKey(p)) || 0) >= 30) pool.push(w);
     }

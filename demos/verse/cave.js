@@ -7,15 +7,17 @@
 (function () {
 'use strict';
 const ENT = 720;
-/* Every zone keeps a fixed size on screen; the pace (rhymes needed per zone) depends on the mode.
-   Free play: 3 per overworld zone, 15 for the Core (two word changes), 9 per underworld/liminality layer.
-   Daily: 2 per overworld zone, 4 for the Core, 2 per layer, so the bottom of the Underworld is reachable. */
-const PACES = { free: { o: 3, c: 15, l: 9 }, daily: { o: 2, c: 4, l: 2 } };
-let PACE = PACES.free;
-const ZPX = { o: 450, c: 2250, l: 1350 }, ZT1 = 135;
-const coreFirst = () => 1 + 7 * PACE.o, underFirst = () => coreFirst() + PACE.c, limFirst = () => underFirst() + 10 * PACE.l;
+/* Every zone keeps a fixed size on screen; the pace (rhymes needed to cross it) depends on the mode.
+   Unlimited: 2 per overworld zone, 15 for the Core (two word changes), 2 per underworld layer,
+   3 per liminal space, and 5 for ω, the white room. Daily: the same, but the Core takes 4, and it ends after −10. */
+const LIM_K = 19;
+const PACES = { free: { o: 2, c: 15, u: 2, l: 3, w: 5 }, daily: { o: 2, c: 4, u: 2, l: 3, w: 5 } };
+let PACE = PACES.free, limLock = false;
+const ZPX = { o: 450, c: 2250, l: 1350 }, ZT1 = 135, VOIDH = 1700;   // VOIDH: the black void between the Core and the Underworld
+const coreFirst = () => 1 + 7 * PACE.o, underFirst = () => coreFirst() + PACE.c, limFirst = () => underFirst() + 10 * PACE.u, cycleLen = () => 23 * PACE.l + PACE.w;
 const zoneHeight = (k) => k < 8 ? ZPX.o : k === 8 ? ZPX.c : ZPX.l;
-const zoneCount = (k) => k < 8 ? PACE.o : k === 8 ? PACE.c : PACE.l;
+const isOmega = (k) => k >= LIM_K && (k - LIM_K) % 24 === 23;
+const zoneCount = (k) => k < 8 ? PACE.o : k === 8 ? PACE.c : k < LIM_K ? PACE.u : isOmega(k) ? PACE.w : PACE.l;
 const ZONES = [
   { id: 'entrance', name: 'Sea cave entrance', bg: ['#0b1c26', '#0b1c26'], rock: '#3a4a52', rim: '#5d7380', frac: 0.18, dark: 0.15 },
   { id: 'bats', name: 'Bat cave', bg: ['#1f2f38', '#17232b'], rock: '#2b3b45', rim: '#3d5361', frac: 0.17, dark: 0.32 },
@@ -29,7 +31,6 @@ const ZONES = [
 ];
 /* Overworld: zones 0-8 (the Core is 8). Underworld: zones 9-18 = layers −1…−10.
    Liminality: zone 19+ = layers α, β, … ω, then α+1 … forever. */
-const LIM_K = 19;
 const UWT = [
   { id: 'code', label: 'Code', bg: ['#020a05', '#031208'], rock: '#06140b', rim: '#16e08a', frac: 0.12, dark: 0.35, color: '#3dff9a', dust: '#3dff9a', pat: 'grid' },
   { id: 'glitch', label: 'Glitch', bg: ['#0c0414', '#120621'], rock: '#1a0a2a', rim: '#ff2bd6', frac: 0.11, dark: 0.3, color: '#ff4fe0', dust: '#4ff2ff', pat: 'scan' },
@@ -63,9 +64,16 @@ const Z = (k) => {
   }
   return ZCACHE.get(k);
 };
-const firstStep = (k) => k <= 0 ? 0 : k < 8 ? 1 + PACE.o * (k - 1) : k === 8 ? coreFirst() : underFirst() + PACE.l * (k - 9);
-const zoneIndexOfStep = (n) => n <= 0 ? 0 : n < coreFirst() ? 1 + Math.floor((n - 1) / PACE.o) : n < underFirst() ? 8 : 9 + Math.floor((n - underFirst()) / PACE.l);
-const zoneTop = (k) => k <= 0 ? -1e9 : k <= 8 ? ZT1 + ZPX.o * (k - 1) : ZT1 + ZPX.o * 7 + ZPX.c + ZPX.l * (k - 9);
+function firstStep(k) {
+  if (k <= 0) return 0; if (k < 8) return 1 + PACE.o * (k - 1); if (k === 8) return coreFirst(); if (k < LIM_K) return underFirst() + PACE.u * (k - 9);
+  const L = k - LIM_K; return limFirst() + Math.floor(L / 24) * cycleLen() + (L % 24) * PACE.l;
+}
+function zoneIndexOfStep(n) {
+  if (n <= 0) return 0; if (n < coreFirst()) return 1 + Math.floor((n - 1) / PACE.o); if (n < underFirst()) return 8; if (n < limFirst()) return 9 + Math.floor((n - underFirst()) / PACE.u);
+  const m = n - limFirst(), c = Math.floor(m / cycleLen()); return LIM_K + c * 24 + Math.min(23, Math.floor((m - c * cycleLen()) / PACE.l));
+}
+const coreEnd = () => ZT1 + ZPX.o * 7 + ZPX.c;
+const zoneTop = (k) => k <= 0 ? -1e9 : k <= 8 ? ZT1 + ZPX.o * (k - 1) : coreEnd() + VOIDH + ZPX.l * (k - 9);
 const zoneAtY = (y) => y < ZT1 ? 0 : y < zoneTop(8) ? 1 + Math.floor((y - ZT1) / ZPX.o) : y < zoneTop(9) ? 8 : 9 + Math.floor((y - zoneTop(9)) / ZPX.l);
 /* where the n-th rhyme sits: spread evenly through its zone */
 function Y(n) { if (n <= 0) return 60; const k = zoneIndexOfStep(n), i = n - firstStep(k); return zoneTop(k) + (i + 0.5) * zoneHeight(k) / zoneCount(k); }
@@ -137,7 +145,7 @@ function build() {
     for (let i = 0; i < 12; i++) add({ t: 'rune', side: side(), y: a + R() * (b - a), g: Math.floor(R() * 6), ph: R() * 6 }); }
   // core
   { const [a] = range(8); add({ t: 'core', y: a + 260 });
-    const cb = zoneTop(9); add({ t: 'rift', y: cb - 20 });
+    const cb = coreEnd(); add({ t: 'void', y: cb, y0: cb, y1: zoneTop(9) }); add({ t: 'rift', y: cb - 20 });
     for (let i = 0; i < 90; i++) add({ t: 'crystal', side: side(), y: a + R() * (cb - a), c: ['#9d8bff', '#6fe7ff', '#ffffff'][i % 3], s: 0.5 + R() * 0.9, ang: (R() - 0.5) * 0.8, ph: R() * 6, d: R() * 20 }); }
 }
 
@@ -311,7 +319,7 @@ function layerDecor(k) {
 }
 function visibleDecor() {
   const ka = zoneAtY(camY - 300), kb = zoneAtY(camY + H + 300), out = ka <= 8 ? decor.slice() : [];
-  for (let k = Math.max(9, ka); k <= kb; k++) out.push(...layerDecor(k));
+  for (let k = Math.max(9, ka); k <= (limLock ? Math.min(kb, LIM_K - 1) : kb); k++) out.push(...layerDecor(k));
   for (const k of UWD.keys()) if (k < ka - 20 || k > kb + 20) UWD.delete(k); // forget layers far away
   return out;
 }
@@ -362,11 +370,13 @@ function drawDecor(t) {
       case 'rune': { const x = wallX(d.side, d.y) + d.side * 22, a = 0.5 + Math.sin(t * 2 + d.ph) * 0.4; ctx.strokeStyle = `rgba(125,255,176,${a})`; ctx.lineWidth = 2.2; ctx.beginPath();
         const G = [[[-6, -8, 6, 8], [6, -8, -6, 8]], [[0, -9, 0, 9], [-7, -3, 7, -3]], [[-7, 8, 0, -9], [0, -9, 7, 8], [-4, 2, 4, 2]], [[-6, -8, 6, -8], [6, -8, -6, 8], [-6, 8, 6, 8]], [[-7, 0, 7, 0], [0, -9, 0, 9], [-5, -6, 5, 6]], [[-6, -8, -6, 8], [-6, 0, 6, -8], [-6, 0, 6, 8]]][d.g];
         for (const [a1, b1, a2, b2] of G) { ctx.moveTo(x + a1, yy + b1); ctx.lineTo(x + a2, yy + b2); } ctx.stroke(); lights.push([x, yy, 34, '#7dffb0', a * 0.35]); break; }
-      case 'core': drawCore(W / 2, sy(Math.min(zoneTop(9) - 380, Math.max(d.y, camY + H * 0.6))), t); break;
+      case 'core': drawCore(W / 2, sy(Math.min(coreEnd() - 380, Math.max(d.y, camY + H * 0.6))), t); break;
+      case 'void': drawVoid(d, t); break;
       case 'rift': drawRift(yy, t); break;
       default: drawUnder(d, yy, t);
     }
   }
+  if (limLock) drawLockedVoid(t);
   for (const d of late) drawTear(sy(d.y), t);
 }
 
@@ -1212,30 +1222,60 @@ const LSC = [
     fogOver('#1a1c1a', 0.75);
   },
   // ω the white room: no walls, no ceiling, no end. White floor, white light, and one door standing on its own
-  (tr, t) => {
-    { const g = ctx.createLinearGradient(0, 0, 0, SV[1] + 2); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f0ec'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SV[1] + 2); }
-    { const g = ctx.createLinearGradient(0, SV[1], 0, H); g.addColorStop(0, '#e9e8e3'); g.addColorStop(0.25, '#f2f1ed'); g.addColorStop(1, '#fbfbf9'); ctx.fillStyle = g; ctx.fillRect(0, SV[1], W, H - SV[1]); }
-    // the faintest grid of floor tiles, so you can tell you are moving
-    floorGrid('rgba(160,158,150,.2)', 0.25, 0.25, tr, -6, 7, 1);
-    { const g = ctx.createLinearGradient(0, SV[1] - 30, 0, SV[1] + 60); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, SV[1] - 30, W, 90); }
-    // the door: always the same distance away
-    const dz = 2.3, u0 = 0.45, u1 = 0.55, hh = 0.44;
-    { const sh = [P3(u0 - 0.01, 0, dz), P3(u1 + 0.05, 0, dz), P3(u1 + 0.26, 0, dz + 0.5), P3(u0 + 0.12, 0, dz + 0.5)]; poly(sh, 'rgba(120,118,110,.18)'); }
-    box(u0 - 0.012, u0, 0, hh + 0.012, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
-    box(u1, u1 + 0.012, 0, hh + 0.012, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
-    box(u0 - 0.012, u1 + 0.012, hh, hh + 0.016, dz, dz + 0.03, '#dcdad4', '#c2c0ba', '#e8e6e0');
-    poly(faceQ(u0, u1, 0, hh, dz + 0.015), '#1a1a1c');                                            // the dark beyond the door
-    { const ga = 0.5 + Math.sin(t * 0.7) * 0.15; poly([P3(u0, 0, dz + 0.015), P3(u0, hh, dz + 0.015), P3(u0 + 0.06, hh - 0.01, dz - 0.05), P3(u0 + 0.06, 0.008, dz - 0.05)], '#f4f3ef'); poly(faceQ(u0 + 0.06, u1, 0, hh, dz + 0.016), `rgba(255,236,190,${0.12 * ga})`); }
-    { const kn = P3(u0 + 0.052, hh * 0.48, dz - 0.045); ctx.fillStyle = '#a8a49a'; ctx.beginPath(); ctx.arc(kn[0], kn[1], Math.max(1.2, 3 * SS(dz)), 0, 7); ctx.fill(); }
-    fogOver('#ffffff', 0.35, 0.45); grain(0.035);
+  (tr, t, d) => {
+    // the door is fixed to the floor: it starts far away and you reach it at the end of the layer
+    const p = d ? (camY + H * focus - d.y0) / (d.y1 - d.y0) : 0.5;
+    whiteRoom(p * 5.45, t, 0.22, 0);
   },
 ];
+/* the white room, seen from depth trp along the floor. The door stands at depth DOOR_Z, open by `open` (radians) */
+const DOOR_Z = 5.5;
+function whiteRoom(trp, t, open, through) {
+  { const g = ctx.createLinearGradient(0, 0, 0, SV[1] + 2); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f0ec'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SV[1] + 2); }
+  { const g = ctx.createLinearGradient(0, SV[1], 0, H); g.addColorStop(0, '#e9e8e3'); g.addColorStop(0.25, '#f2f1ed'); g.addColorStop(1, '#fbfbf9'); ctx.fillStyle = g; ctx.fillRect(0, SV[1], W, H - SV[1]); }
+  floorGrid('rgba(160,158,150,.2)', 0.25, 0.25, trp, -6, 7, 1);
+  { const g = ctx.createLinearGradient(0, SV[1] - 30, 0, SV[1] + 60); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, SV[1] - 30, W, 90); }
+  const rz = DOOR_Z - trp; if (rz < -0.6) return;
+  // a normal door: 0.9 m by 2 m, in the same units as the floor (u is stretched by the screen's shape, so convert)
+  const ux = (1.08 * H) / (1.12 * W), hh = 0.68, dw = 0.3 * ux, fr = 0.035 * ux, u0 = 0.5 - dw / 2, u1 = 0.5 + dw / 2;
+  if (rz > 0.02) {
+    poly([P3(u0 - fr, 0, rz), P3(u1 + fr * 3, 0, rz), P3(u1 + 0.45 * ux, 0, rz + 0.9), P3(u0 + 0.2 * ux, 0, rz + 0.9)], 'rgba(120,118,110,.16)');   // shadow on the floor
+    // through the doorway: dark, or the next space when it opens
+    const hole = [P3(u0, 0, rz), P3(u1, 0, rz), P3(u1, hh, rz), P3(u0, hh, rz)];
+    poly(hole, '#121214');
+    if (open > 0.4) { ctx.save(); poly(hole, null); ctx.clip(); ctx.globalAlpha = Math.min(1, (open - 0.4) * 1.6); LSC[0](0, t); ctx.restore(); }
+    else poly([P3(u0 + dw * 0.5, 0, rz + 0.01), P3(u1, 0, rz + 0.01), P3(u1, hh, rz + 0.01), P3(u0 + dw * 0.5, hh, rz + 0.01)], `rgba(255,236,190,${0.05 + Math.sin(t * 0.7) * 0.02})`);
+    // frame: two posts and a head, with a little depth
+    box(u0 - fr, u0, 0, hh + fr, rz - 0.02, rz + 0.04, '#dddbd5', '#c4c2bc', '#ebe9e3');
+    box(u1, u1 + fr, 0, hh + fr, rz - 0.02, rz + 0.04, '#dddbd5', '#c4c2bc', '#ebe9e3');
+    box(u0 - fr, u1 + fr, hh, hh + fr, rz - 0.02, rz + 0.04, '#dddbd5', '#c4c2bc', '#ebe9e3');
+    // the door itself, hinged on the left and swinging away from you
+    const ex = u0 + dw * Math.cos(open), ez = rz + dw * Math.sin(open);
+    const leaf = [P3(u0, 0.004, rz + 0.01), P3(u0, hh - 0.006, rz + 0.01), P3(ex, hh - 0.006, ez + 0.01), P3(ex, 0.004, ez + 0.01)];
+    poly(leaf, open > 1 ? '#d9d7d1' : '#f3f2ee', 'rgba(150,148,140,.6)', 1);
+    for (const [h0, h1] of [[0.06, 0.3], [0.38, 0.62]]) { const pi = (f, h) => P3(u0 + (ex - u0) * f, h, rz + 0.01 + (ez - rz) * f); poly([pi(0.15, h0), pi(0.15, h1), pi(0.85, h1), pi(0.85, h0)], null, 'rgba(150,148,140,.45)', 1); }
+    { const kp = P3(u0 + (ex - u0) * 0.88, hh * 0.47, rz + 0.01 + (ez - rz) * 0.88); ctx.fillStyle = '#a8a49a'; ctx.beginPath(); ctx.arc(kp[0], kp[1], Math.max(1.2, 4 * SS(rz)), 0, 7); ctx.fill(); }
+  } else {
+    // you're through it
+    LSC[0](0, t);
+  }
+  if (through > 0) { ctx.fillStyle = `rgba(0,0,0,${through})`; ctx.fillRect(0, 0, W, H); }
+  fogOver('#ffffff', 0.3 * (1 - Math.min(1, open)), 0.45); grain(0.035);
+}
+/* walking through the door at the end of ω into α+1 */
+let dfx = null;
+function drawDoorFx(t) {
+  ctx.save(); SV = [W / 2, H * 0.46]; whiteRoom(dfx.trp, t, dfx.open, 0); ctx.restore();
+  const e = dfx.e; let black = 0;
+  if (e > 2.2 && e < 2.55) black = (e - 2.2) / 0.35; else if (e >= 2.55) black = 1 - (e - 2.55) / 0.5;
+  return black;
+}
 function drawScene(d, t) {
   const top = sy(d.y0), bot = sy(d.y1); if (bot < 0 || top > H) return;
   ctx.save(); ctx.beginPath(); ctx.rect(0, Math.max(0, top), W, Math.min(H, bot) - Math.max(0, top)); ctx.clip();
   SV = [W / 2, H * 0.46];
   const tr = (camY - d.y0) * 0.0032;
-  if (d.t === 'brscene') sceneBackrooms(tr, t); else (LSC[d.th] || LSC[23])(tr, t);
+  if (d.t === 'brscene') sceneBackrooms(tr, t); else (LSC[d.th] || LSC[23])(tr, t, d);
   // blend into the layers above and below
   for (const [y, dir] of [[top, 1], [bot, -1]]) { if (y < -80 || y > H + 80) continue; const g = ctx.createLinearGradient(0, y, 0, y + dir * 90); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, Math.min(y, y + dir * 90), W, 90); }
   ctx.restore();
@@ -1421,11 +1461,58 @@ function drawCreep(d, yy, t) {
   }
   ctx.stroke(); ctx.restore();
 }
+/* ---------- the void under the crack: nothing at all between the Overworld and the Underworld ---------- */
+function drawVoid(d, t) {
+  const top = sy(d.y0), bot = sy(d.y1); if (bot < 0 || top > H) return;
+  const a = Math.max(0, top), b = Math.min(H, bot), open = step >= underFirst() && !(rfx && !rfx.broke);
+  if (!open) { // still sealed: the Core's floor, solid rock
+    const g = ctx.createLinearGradient(0, top, 0, top + 260); g.addColorStop(0, '#1b1342'); g.addColorStop(1, '#07050f'); ctx.fillStyle = g; ctx.fillRect(0, a, W, b - a);
+    ctx.strokeStyle = 'rgba(160,140,255,.08)'; ctx.lineWidth = 2; for (let y = d.y0 + 40; y < d.y1; y += 70) { const yy = sy(y); if (yy < -10 || yy > H + 10) continue; ctx.beginPath(); ctx.moveTo(0, yy); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, yy + Math.sin(x * 0.02 + y) * 6); ctx.stroke(); }
+    return;
+  }
+  ctx.fillStyle = '#000'; ctx.fillRect(0, a, W, b - a);
+  { const g = ctx.createLinearGradient(0, top, 0, top + 520); g.addColorStop(0, 'rgba(255,26,58,.42)'); g.addColorStop(0.35, 'rgba(120,0,20,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, Math.max(a, top), W, Math.min(b, top + 520) - Math.max(a, top)); }
+  { const g = ctx.createLinearGradient(0, bot - 420, 0, bot); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,120,60,.35)'); ctx.fillStyle = g; ctx.fillRect(0, Math.max(a, bot - 420), W, Math.min(b, bot) - Math.max(a, bot - 420)); }
+  // rubble and static falling through it
+  const len = d.y1 - d.y0;
+  for (let i = 0; i < 70; i++) {
+    const y = d.y0 + ((hr(i, 51) * len + t * (30 + hr(i, 52) * 90)) % len), yy = sy(y); if (yy < -20 || yy > H + 20) continue;
+    const x = hr(i, 53) * W, r = 1 + hr(i, 54) * 3;
+    ctx.fillStyle = i % 4 ? `rgba(255,${40 + (i % 3) * 30},70,${0.25 + hr(i, 55) * 0.4})` : 'rgba(255,255,255,.35)'; ctx.fillRect(x, yy, r, r * (1 + hr(i, 56) * 3));
+  }
+  ctx.font = '700 11px monospace'; ctx.textAlign = 'left';
+  for (let i = 0; i < 8; i++) { const y = d.y0 + 200 + hr(i, 57) * (len - 400), yy = sy(y); if (yy < -20 || yy > H + 20) continue; ctx.fillStyle = `rgba(255,60,80,${0.12 + 0.15 * Math.abs(Math.sin(t * 2 + i))})`; ctx.fillText(['NULL', '0x00000000', 'VOID', 'no floor', '////', 'ERR', 'fall()', '...'][i], hr(i, 58) * W * 0.85, yy); }
+}
+/* the daily never goes past −10: below it there is only a locked, chained-up dark */
+function drawLockedVoid(t) {
+  const top = sy(zoneTop(LIM_K)); if (top > H) return;
+  ctx.fillStyle = '#030304'; ctx.fillRect(0, Math.max(0, top), W, H - Math.max(0, top));
+  { const g = ctx.createLinearGradient(0, top, 0, top + 120); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, top, W, 120); }
+  ctx.font = `800 ${Math.min(40, W * 0.07)}px Unbounded, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < 14; i++) { ctx.fillStyle = `rgba(232,217,130,${0.05 + 0.05 * Math.sin(t * 0.8 + i * 1.7)})`; ctx.fillText('?', hr(i, 61) * W, top + 70 + hr(i, 62) * 420); }
+  const cy = top + 150, cx = W / 2;
+  // two chains crossing over the dark
+  const chain = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(L / 22), ang = Math.atan2(y1 - y0, x1 - x0);
+    for (let i = 0; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * 26; ctx.save(); ctx.translate(x, y); ctx.rotate(ang + (i % 2 ? Math.PI / 2 : 0) * 0); ctx.strokeStyle = i % 2 ? '#5c5f66' : '#8b8f98'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(0, 0, 14, i % 2 ? 3 : 8, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+  };
+  chain(-20, cy - 110, W + 20, cy + 110); chain(-20, cy + 110, W + 20, cy - 110);
+  // the padlock
+  ctx.save(); ctx.translate(cx, cy + 10 + Math.sin(t * 1.2) * 2);
+  ctx.strokeStyle = '#9aa0aa'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(0, -34, 24, Math.PI, 0); ctx.lineTo(24, -14); ctx.moveTo(-24, -34); ctx.lineTo(-24, -14); ctx.stroke();
+  const g = ctx.createLinearGradient(0, -20, 0, 40); g.addColorStop(0, '#e8c35a'); g.addColorStop(1, '#9a7420'); ctx.fillStyle = g; roundRect(-38, -20, 76, 62, 10); ctx.fill(); ctx.strokeStyle = '#5a4210'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#2a1e08'; ctx.beginPath(); ctx.arc(0, 4, 7, 0, 7); ctx.fill(); ctx.fillRect(-3, 6, 6, 18);
+  ctx.restore();
+  ctx.font = `800 ${Math.min(26, W * 0.05)}px Unbounded, sans-serif`; ctx.fillStyle = 'rgba(232,217,130,.75)'; ctx.fillText('? ? ? ? ?', cx, cy + 92);
+  ctx.font = '600 13px Figtree, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillText('Locked in the daily · keep going in Unlimited', cx, cy + 124);
+  lights.push([cx, cy, 160, '#e8c35a', 0.12]);
+}
+
 /* ---------- the torn page between the Sketchbook and Liminality ---------- */
 let lfx = null;
 function drawTear(yy, t) {
   if (yy < -320 || yy > H + 320) return;
-  const open = step >= limFirst() && !(lfx && !lfx.broke), ch = lfx ? lfx.charge : 0;
+  const open = !limLock && step >= limFirst() && !(lfx && !lfx.broke), ch = lfx ? lfx.charge : 0;
   const R = rng(911), top = [], bot = [];
   const gap = open ? 26 + Math.sin(t * 1.3) * 2 : 1.5 + ch * ch * ch * 22;
   for (let x = -20; x <= W + 20; x += 12) { const j = R(), k = R(); top.push([x, yy - gap * (0.35 + j * 0.9) - (open ? Math.sin(x * 0.013) * 6 : 0)]); bot.push([x, yy + gap * (0.35 + k * 0.9) + (open ? Math.sin(x * 0.017 + 2) * 6 : 0)]); }
@@ -1471,12 +1558,25 @@ function drawLimFx(t) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
   if (rfx) {
-    const e = (now - rfx.t0) / 1000, ry = zoneTop(9) - 20 - H * 0.5;
+    const e = (now - rfx.t0) / 1000, ry = coreEnd() - 20 - H * 0.5;
     if (e < 1.5) { camY += (ry - camY) * Math.min(1, dt * 4); rfx.charge = Math.min(1, e / 1.5); shake = 3 + rfx.charge * 12; }
     else if (e < 1.75) { if (!rfx.broke) { rfx.broke = true; flash = 1; burstFx = '#ff2a4a'; shake = 30; for (let i = 0; i < 160; i++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 520; parts.push({ x: W / 2 + (Math.random() - 0.5) * W, y: ry + H * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, g: 380, life: 1.4 + Math.random(), c: Math.random() < 0.6 ? '#ff2a4a' : '#ffffff', r: 2 + Math.random() * 3 }); } } }
-    else if (e < 3.0) { const p = (e - 1.75) / 1.25, q = p * p * (3 - 2 * p); camY = ry + (rfx.to - ry) * q; rfx.dive = 1 - Math.abs(p - 0.5) * 2; }
+    else if (e < 3.85) {
+      // the fall: through the crack, down the black void, and into the Underworld
+      const p = (e - 1.75) / 2.1, q = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; camY = ry + (rfx.to - ry) * q;
+      rfx.dive = Math.sin(Math.PI * Math.min(1, p * 1.05)); shake = 4 + rfx.dive * 14;
+      if (p > 0.93 && !rfx.landed) { rfx.landed = true; flash = 0.8; burstFx = '#3dff9a'; shake = 22; }
+    }
     else { const f = rfx.done; rfx = null; camTarget = camY; if (f) f(); }
     if (rfx) camTarget = camY;
+  } else if (dfx) {
+    const e = (now - dfx.t0) / 1000; dfx.e = e;
+    const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+    dfx.open = 0.22 + (1.45 - 0.22) * ease((e - 0.35) / 0.9);
+    const push = ease((e - 1.2) / 1.2); dfx.trp = dfx.trp0 + (DOOR_Z + 0.4 - dfx.trp0) * push * push;
+    if (e >= 2.55 && !dfx.jumped) { dfx.jumped = true; camY = camTarget = dfx.to; }
+    if (e >= 3.05) { const f = dfx.done; dfx = null; camTarget = camY; if (f) f(); }
+    else if (!dfx.jumped) camTarget = camY;
   } else if (lfx) {
     const e = (now - lfx.t0) / 1000, ly = zoneTop(LIM_K) - H * 0.5; lfx.e = e;
     if (e < 1.5) { camY += (ly - camY) * Math.min(1, dt * 4); lfx.charge = Math.min(1, e / 1.5); shake = 1 + lfx.charge * 6; }
@@ -1507,8 +1607,9 @@ function frame(now) {
   // ambient dust in the light
   if (Math.random() < 0.3) parts.push({ x: Math.random() * W, y: camY + H + 10, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 16, life: 4, c: Z(k).dust ? Z(k).dust : k === 4 ? '#d8b8ff' : k === 6 ? '#ffb347' : '#cfe6ff', r: 0.8 + Math.random() * 1.2 });
   ctx.globalCompositeOperation = 'source-over';
-  if (rfx && rfx.dive > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * H, l = 80 + Math.random() * 260 * rfx.dive; ctx.strokeStyle = Math.random() < 0.3 ? `rgba(255,40,70,${0.5 * rfx.dive})` : `rgba(255,255,255,${0.35 * rfx.dive})`; ctx.lineWidth = 1 + Math.random() * 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + l); ctx.stroke(); } ctx.restore(); }
+  if (rfx && rfx.dive > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40 + rfx.dive * 50; i++) { const x = Math.random() * W, y = Math.random() * H, l = 80 + Math.random() * 420 * rfx.dive; ctx.strokeStyle = Math.random() < 0.3 ? `rgba(255,40,70,${0.5 * rfx.dive})` : `rgba(255,255,255,${0.35 * rfx.dive})`; ctx.lineWidth = 1 + Math.random() * 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + l); ctx.stroke(); } ctx.restore(); }
   if (lfx) drawLimFx(t);
+  if (dfx) { const black = dfx.e < 2.55 ? drawDoorFx(t) : 1 - (dfx.e - 2.55) / 0.5; if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, black)})`; ctx.fillRect(0, 0, W, H); } }
   if (flash > 0) { ctx.fillStyle = rgba(burstFx || '#ffffff', flash * 0.5); ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.8); }
   requestAnimationFrame(frame);
 }
@@ -1526,27 +1627,34 @@ function aim(instant) {
 
 window.Cave = {
   ZONES, metres, zoneMetres, Z, firstStep, zoneIndexOfStep, LIM_K, UWT, LIM, GREEK, GREEK_NAMES, coreFirst, underFirst, limFirst,
-  setPace(m) { PACE = PACES[m] || PACES.free; },
+  setPace(m) { PACE = PACES[m] || PACES.free; limLock = m === 'daily'; },
+  isOmega,
   camZone: () => zoneAtY(camY + H * 0.5),
   zoneOfStep: (n) => Z(zoneIndexOfStep(n)),
-  jumpTo(k) { if (mode !== 'view' || cut || rfx || lfx) return; camTarget = Y(firstStep(k)) - H * 0.35; aim(false); },
+  jumpTo(k) { if (mode !== 'view' || cut || rfx || lfx || dfx) return; camTarget = Y(firstStep(k)) - H * 0.35; aim(false); },
   init(canvas) { cv = canvas; ctx = cv.getContext('2d'); build(); resize(); addEventListener('resize', resize); requestAnimationFrame((n) => { last = n; frame(n); }); },
-  ready() { cut = null; cut0 = null; rfx = null; lfx = null; mode = 'ready'; step = 0; words = []; aim(false); },
-  begin() { cut = null; cut0 = null; rfx = null; lfx = null; mode = 'play'; step = 0; words = []; aim(false); },
+  ready() { cut = null; cut0 = null; rfx = null; lfx = null; dfx = null; mode = 'ready'; step = 0; words = []; aim(false); },
+  begin() { cut = null; cut0 = null; rfx = null; lfx = null; dfx = null; mode = 'play'; step = 0; words = []; aim(false); },
   view() { cut = null; mode = 'view'; camTarget = Y(step) - H * 0.5; aim(false); },
-  pan(dy) { if (mode !== 'view' || cut || rfx || lfx) return; camTarget += dy; aim(false); },
+  pan(dy) { if (mode !== 'view' || cut || rfx || lfx || dfx) return; camTarget += dy; aim(false); },
   // fly from the cave mouth down to the deepest point reached, then hand back control
   cutscene(done) {
     mode = 'view'; const from = -ENT - H * 0.2, to = clamp(Y(step) - H * 0.5, from, Y(step) + 150 - H * 0.45);
     camY = from; camTarget = from; cut = { t0: performance.now() + 250, from, to, dur: Math.min(8000, 1400 + Math.sqrt(step) * 700) }; cut0 = done || null;
   },
   skipCutscene() { if (!cut) return; camY = camTarget = cut.to; cut = null; if (cut0) { const f = cut0; cut0 = null; f(); } },
-  inCutscene: () => !!cut || !!rfx || !!lfx,
+  inCutscene: () => !!cut || !!rfx || !!lfx || !!dfx,
+  // the end of ω: the door swings open and you walk through it into the next α
+  doorCutscene(done) {
+    cut = null; const k = zoneIndexOfStep(step) - 1, y0 = zoneTop(k), y1 = zoneTop(k + 1);
+    const p = (camY + H * focus - y0) / (y1 - y0);
+    dfx = { t0: performance.now(), e: 0, open: 0.22, trp0: Math.min(p, 0.95) * 5.45, trp: Math.min(p, 0.95) * 5.45, to: Y(step) - H * focus, done };
+  },
   riftCutscene(done) { cut = null; rfx = { t0: performance.now(), charge: 0, broke: false, dive: 0, to: Y(step) - H * focus, done }; },
   limCutscene(done) { cut = null; lfx = { t0: performance.now(), charge: 0, broke: false, dive: 0, e: 0, to: Y(step) - H * focus, done }; },
   // developer preview: is a gap between two worlds on screen? and replay its cutscene
   gapNear() {
-    for (const [id, y] of [['under', zoneTop(9) - 20], ['lim', zoneTop(LIM_K)]]) { const s2 = y - camY; if (s2 > H * 0.08 && s2 < H * 0.92) return { id, y: s2 }; }
+    for (const [id, y] of [['under', coreEnd() - 20], ['lim', zoneTop(LIM_K)]]) { const s2 = y - camY; if (s2 > H * 0.08 && s2 < H * 0.92) return { id, y: s2 }; }
     return null;
   },
   playGap(id, done) {
@@ -1555,7 +1663,7 @@ window.Cave = {
     if (id === 'under') rfx = { ...o, to: zoneTop(9) + 300 - H * 0.45 }; else lfx = { ...o, to: zoneTop(LIM_K) + 420 - H * 0.45 };
   },
   // developer preview: the whole cave unlocked, no words
-  preview(n) { PACE = PACES.free; if (n == null) n = limFirst() + 24 * PACE.l - 1; words = []; step = n; cut = null; mode = 'view'; camY = camTarget = -ENT - H * 0.2; },
+  preview(n) { PACE = PACES.free; limLock = false; if (n == null) n = firstStep(LIM_K + 24) - 1; words = []; step = n; cut = null; mode = 'view'; camY = camTarget = -ENT - H * 0.2; },
   setDanger(v) { danger = clamp(v, 0, 1); },
   stepTo(n) { const prevZone = zoneIndexOfStep(step); step = n; aim(false); return zoneIndexOfStep(n) !== prevZone ? Z(zoneIndexOfStep(n)) : null; },
   carve(text, type, mult) {
