@@ -319,7 +319,10 @@ function drawWords(now) {
     ctx.font = `700 ${W < 520 ? 14 : 17}px Unbounded, sans-serif`;
     const label = w.text.toUpperCase(), tw = Math.min(ctx.measureText(label).width, W * 0.42), bw = tw + 32, bh = W < 520 ? 32 : 36;
     const wall = wallX(w.side, w.y), x = w.side < 0 ? Math.max(wall + bw / 2 + 8, bw / 2 + 8) : Math.min(wall - bw / 2 - 8, W - bw / 2 - 8);
-    ctx.save(); ctx.translate(x, y); const sc = 1.5 - 0.5 * e; ctx.scale(sc, sc); ctx.globalAlpha = e;
+    w.sx = x; w.bw = bw; w.st = st;
+    let fy = 0, fr = 0, fa = 1;
+    if (w.fall) { const ft = (now - w.fall) / 1000; fy = 420 * ft * ft; fr = w.side * ft * 1.6; fa = Math.max(0, 1 - ft / 1.3); }
+    ctx.save(); ctx.translate(x, y + fy); ctx.rotate(fr); ctx.globalAlpha = fa; const sc = 1.5 - 0.5 * e; ctx.scale(sc, sc); ctx.globalAlpha = e * fa;
     ctx.rotate(w.rot);
     ctx.shadowColor = st.gl; ctx.shadowBlur = 14 + (1 - e) * 30;
     roundRect(-bw / 2, -bh / 2, bw, bh, st.wood ? 4 : 9); ctx.fillStyle = st.bg; ctx.fill();
@@ -329,7 +332,7 @@ function drawWords(now) {
     ctx.fillStyle = st.tx; ctx.shadowColor = st.gl; ctx.shadowBlur = 8; ctx.fillText(label, 5, 1, tw); ctx.shadowBlur = 0;
     if (w.mult > 1) { ctx.fillStyle = '#ffcf3f'; roundRect(bw / 2 - 12, -bh / 2 - 9, 26, 16, 8); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '800 10px Unbounded, sans-serif'; ctx.fillText('×' + w.mult, bw / 2 + 1, -bh / 2 - 1); }
     ctx.restore();
-    if (age < 1.2) lights.push([x, y, 90 * (1 - age / 1.2) + 30, st.gl, 0.5 * (1 - age / 1.2)]);
+    if (age < 1.2 && !w.fall) lights.push([x, y, 90 * (1 - age / 1.2) + 30, st.gl, 0.5 * (1 - age / 1.2)]);
   }
 }
 
@@ -394,7 +397,17 @@ window.Cave = {
     for (let i = 0; i < (big ? 90 : 40); i++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * (big ? 320 : 180); parts.push({ x: W / 2, y: Y(step), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 260, life: 1.2 + Math.random() * 0.8, c: color, r: 2 + Math.random() * 2.5 }); }
   },
   wobble(v = 6) { shake = v; },
-  restore(list) { words = []; step = 0; for (const e of list) { step++; const side = words.length % 2 ? 1 : -1; words.push({ text: e.display, type: e.type, mult: e.mult || 1, step, y: Y(step) + side * 18, side, born: 0, rot: 0 }); } mode = 'play'; aim(false); },
+  restore(list, total) { words = []; for (const e of list) { const n = e.step; const side = words.length % 2 ? 1 : -1; words.push({ text: e.display, type: e.type, mult: e.mult || 1, step: n, y: Y(n) + side * 18, side, born: 0, rot: 0 }); } step = total; mode = 'play'; aim(false); },
+  crumble() {
+    const now = performance.now();
+    for (const w of words) {
+      if (w.fall) continue; w.fall = now;
+      const st = w.st || STYLE.bats, x = w.sx || W / 2;
+      for (let i = 0; i < 14; i++) parts.push({ x: x + (Math.random() - 0.5) * (w.bw || 80), y: w.y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 80, g: 520, life: 1 + Math.random() * 0.6, c: i % 3 ? st.bd.startsWith('#') ? st.bd : '#cfd8e6' : st.gl, r: 1.5 + Math.random() * 2.5 });
+    }
+    shake = 8;
+    setTimeout(() => { words = words.filter((w) => !w.fall); }, 1400);
+  },
   setFocus(f) { focus = f; aim(false); },
 };
 })();

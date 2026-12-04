@@ -169,6 +169,41 @@ function makeEngine(raw) {
     return out.sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w));
   }
 
+  /* every rhyme for the target, by type (for the results screen) */
+  const PRON = ['it', 'him', 'her', 'me', 'you', 'them', 'us', 'up', 'in', 'on'];
+  function allRhymes(target, maxLv = 5) {
+    const out = { perfect: [], long: [], mosaic: [], near: [] };
+    const keys = [...target.keys];
+    const tw = target.word;
+    for (const [w, e] of W) {
+      if (e.lv > maxLv || w === tw || isCompoundOf(w, tw)) continue;
+      if (e.prons.some((p) => target.flat.has(p.join(' ')))) continue;
+      let type = null;
+      for (const p of e.prons) {
+        const k = rimeKey(p);
+        if (target.keys.has(k)) { type = syllables(p) >= 3 ? 'long' : 'perfect'; break; }
+        if (keys.some((t) => isNear(t, k))) type = type || 'near';
+        else if (!type && target.ukKeys.has(rimeKey(uk(p, w)))) type = 'accent';
+      }
+      if (type === 'accent') out.near.push({ w, lv: e.lv, accent: true });
+      else if (type) out[type].push({ w, lv: e.lv });
+    }
+    // mosaic examples: a word plus a little unstressed word, rhyming across the gap
+    const pr = PRON.map((p) => [p, W.get(p) && W.get(p).prons[0].map((t) => isV(t) ? base(t) + '0' : t)]).filter((x) => x[1]);
+    for (const [w, e] of W) {
+      if (e.lv > 3 || out.mosaic.length >= 40) continue;
+      const p0 = e.prons[0];
+      for (const [pw, pp] of pr) {
+        const tk = [...p0, ...pp];
+        if (rimeIdx(tk) < p0.length && target.keys.has(rimeKey(tk))) { out.mosaic.push({ w: w + ' ' + pw, lv: e.lv }); break; }
+      }
+    }
+    for (const k in out) out[k].sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w));
+    return out;
+  }
+  /* do two targets rhyme with each other? (so a new word is really new) */
+  const rhymesWith = (a, b) => [...a.keys].some((k) => b.keys.has(k) || [...b.keys].some((j) => isNear(k, j)));
+
   /* words that make good daily targets: common, short, plenty of perfect rhymes */
   const BLOCK = /^(rape|nazi|slut|whore|bitch|dick|cock|cunt|fag|piss|shit|fuck|crap|damn|hell|kill|dead|die|gun|bomb|drug|sex|porn|tit|ass|arse|butt|poo|pee|wank|kike|spic|gook|homo|nig|negro|jew|gay)/;
   let poolCache = null;
@@ -188,7 +223,7 @@ function makeEngine(raw) {
   /* spelling of the rhyming ending, e.g. band -> "and", banned -> "anned" */
   const spelling = (w) => { let core = w, tail = ''; const m = w.match(/[^aeiou](ed|es|e)$/); if (m) { tail = m[1]; core = w.slice(0, -tail.length); } return ((core.match(/[aeiouy]+[^aeiouy]*$/) || [core])[0]) + tail; };
 
-  return { W, judge, makeTarget, perfectRhymes, targetPool, spelling, correct, isNear, rimeKey, uk, has: (w) => W.has(w), POINTS };
+  return { W, judge, makeTarget, perfectRhymes, allRhymes, rhymesWith, targetPool, spelling, correct, isNear, rimeKey, uk, has: (w) => W.has(w), POINTS };
 }
 
 root.VerseEngine = { makeEngine };
