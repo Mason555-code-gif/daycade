@@ -169,9 +169,51 @@ body.viewing{touch-action:none;cursor:grab}
 .missed{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .missed span{background:rgba(255,255,255,.08);border:1px solid var(--edge);border-radius:8px;padding:3px 8px;font-size:14px;font-weight:600}
 .mrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
-@media(min-width:1100px){.log{display:flex}.depth{display:flex}.chips{display:none}}
+@media(min-width:1100px){.depth{display:flex}}
 @media(max-width:600px){.hud{padding:8px 10px 14px}.card{padding:12px 12px 14px}.target{margin:8px 0 4px}.entry .btn{min-width:80px}.stats4 b{font-size:17px}.logo{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- in-game layout: word floats at the top, typing near the bottom, used words down the right edge ---- */
+#hud{position:fixed;inset:0;max-width:none;margin:0;padding:0;pointer-events:none;z-index:2}
+#hud>*{pointer-events:auto}
+body.inmenu #hud *,body.viewing #hud *{pointer-events:none}
+.stagetop{position:absolute;top:58px;left:50%;transform:translateX(-50%);width:min(94vw,760px);text-align:center;pointer-events:none!important}
+.stagetop>*{pointer-events:auto}
+.stagetop::before{content:"";position:absolute;inset:-30px -40px -20px;background:radial-gradient(closest-side,rgba(0,0,0,.42),transparent);z-index:-1;pointer-events:none}
+.stagetop .hear{background:rgba(0,0,0,.28)}
+#hud .target{position:relative;display:inline-block;font:800 clamp(44px,10.5vw,104px)/1 Unbounded;letter-spacing:.01em;margin:6px 0 8px;text-transform:uppercase;
+  background:linear-gradient(180deg,#ffffff 35%,var(--zc));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 0 16px var(--zc)) drop-shadow(0 3px 0 rgba(0,0,0,.45));transition:filter 1s}
+#hud .target::before,#hud .target::after{content:attr(data-text);position:absolute;inset:0;background:none;color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.5px var(--zc);opacity:0;animation:ghost 3.6s ease-out infinite;pointer-events:none}
+#hud .target::after{animation-delay:1.8s}
+@keyframes ghost{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+#hud .target.echo::before{animation:ghost .9s ease-out}
+.stagetop .meta{gap:6px}
+.stagetop .sc,.stagetop .zone{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.34);border:1px solid var(--edge);color:var(--muted)}
+.stagetop .sc b{font:800 15px Unbounded;color:#fff;font-variant-numeric:tabular-nums}
+.stagetop .streak{height:28px;padding:0 6px}
+.stagetop .scorebox{display:none}
+.dockb{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--kb,0px) + max(26px,6vh));width:min(92vw,560px);transition:bottom .2s}
+.dockb .fb{min-height:0;padding:0 0 8px}
+.fuserow{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:12px;font-weight:700;color:var(--muted)}
+.fuserow .fuse{flex:1;margin:0;height:7px}
+.fuserow b{font:700 14px Unbounded;color:#fff;font-variant-numeric:tabular-nums;min-width:54px;text-align:right}
+.dockb .entry input{background:rgba(4,8,16,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.used{position:absolute;right:12px;top:130px;bottom:calc(var(--kb,0px) + max(26px,6vh) + 130px);width:min(30vw,190px);display:flex;flex-direction:column;align-items:flex-end;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent);pointer-events:none!important}
+.used p{margin:0 0 6px;font:700 11px Figtree;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.used ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.used li{display:inline-flex;align-items:center;gap:6px;max-width:100%;font:600 12px Unbounded;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:rgba(6,10,18,.6);border:1px solid var(--edge);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:tpop .35s cubic-bezier(.3,1.5,.5,1)}
+.used li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.used li i{flex:none;width:7px;height:7px;border-radius:50%}
+.used li.empty{font:500 12px Figtree;text-transform:none;color:var(--muted);white-space:normal;text-align:right;background:none;border:0}
+#hud .coach{position:absolute;left:50%;transform:translateX(-50%);width:min(92vw,560px);bottom:calc(var(--kb,0px) + max(26px,6vh) + 128px);margin:0}
+@media(min-width:1100px){.used{right:24px;width:220px}.used li{font-size:13px}}
+@media(max-width:600px){.stagetop{top:54px}.used{top:auto;bottom:auto;top:200px;max-height:calc(100% - 200px - var(--kb,0px) - 190px);width:min(34vw,140px)}.used li{font-size:11px;padding:3px 8px}.stagetop .sc,.stagetop .zone{font-size:12px;padding:4px 10px}}
+.stagetop{display:flex;flex-direction:column;align-items:center}
+.fuserow{text-shadow:0 1px 3px #000}
+.fuserow span{color:#d7e2f2}
+@media(max-width:600px){#hud .target{font-size:clamp(40px,13vw,64px);margin:4px 0 6px}.stagetop .hear{font-size:13px;min-height:32px;padding:4px 10px 4px 8px}.stagetop .meta{flex-wrap:nowrap}.stagetop .sc,.stagetop .zone{font-size:11px;padding:3px 8px;gap:4px}.stagetop .sc b{font-size:13px}.stagetop .zone span{display:none}.stagetop .streak{font-size:0}.stagetop .streak .mult{font-size:12px;padding:3px 8px}
+  .used{width:min(30vw,116px);right:8px}.used li{font-size:10px;padding:3px 7px;gap:5px}.used li:nth-child(n+8){display:none}.used p{font-size:10px}}
 </style>
 </head>
 <body>
@@ -185,27 +227,22 @@ body.viewing{touch-action:none;cursor:grab}
     </div>
 </header>
 <div class="hud" id="hud">
-  <section class="card glass" id="card">
-    <div class="toprow">
-      <button class="hear" id="bHear" aria-label="Hear the word"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Rhyme with</button>
-      <div class="scorebox">Score <b id="score">0</b></div>
-    </div>
-    <div class="target" id="target">…</div>
-    <div class="meta"><div class="zone" id="zone"><i></i><b id="zname">Sea cave entrance</b><span id="zdepth">0 m</span></div><div class="streak" id="streak"></div></div>
-    <div class="fuse" id="fuse"><div class="fill" id="fill"></div><div class="spark" id="spark"></div></div>
-    <div class="timerow"><span id="fuseLab">Fuse</span><b id="time">20.0s</b></div>
+  <section class="stagetop" id="stagetop">
+    <button class="hear" id="bHear" aria-label="Hear the word"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Rhyme with</button>
+    <div class="target" id="target" data-text="">…</div>
+    <div class="meta"><span class="sc">Score <b id="score">0</b></span><div class="zone" id="zone"><i></i><b id="zname">Sea cave entrance</b><span id="zdepth">0 m</span></div><div class="streak" id="streak"></div></div>
   </section>
   <div class="coach glass" id="coach"></div>
-  <div class="dock glass">
+  <div class="dockb" id="dock">
+    <div class="fb" id="fb" role="status" aria-live="polite"></div>
+    <div class="fuserow"><span id="fuseLab">Fuse</span><div class="fuse" id="fuse"><div class="fill" id="fill"></div><div class="spark" id="spark"></div></div><b id="time">20.0s</b></div>
     <form class="entry" id="entry" autocomplete="off">
       <input id="inp" type="text" placeholder="Type a rhyme…" aria-label="Your rhyme" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" disabled>
       <button class="btn" id="go" disabled>Echo</button>
     </form>
-    <div class="fb" id="fb" role="status" aria-live="polite"></div>
   </div>
-  <div class="chips" id="chips"></div>
+  <div class="used" id="usedBox"><p id="usedHead">Used</p><ol id="chips"></ol></div>
 </div>
-<aside class="log glass" id="logPanel"><h2>Echo log</h2><p class="sub" id="logSub">Words you've used</p><ul id="logList"></ul></aside>
 <nav class="depth glass" id="depth" aria-label="Cave zones"></nav>
 <section class="menu" id="menu"></section>
 <div class="viewbar glass" id="viewbar"><span>Drag or scroll to explore your cave</span><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button></div>
@@ -282,7 +319,7 @@ function setZone(n) {
   [...$('depth').children].forEach((d, i) => { d.classList.toggle('now', i === k); d.classList.toggle('seen', i < k); });
 }
 function banner(z) {
-  const r = document.querySelector('.dock').getBoundingClientRect(); document.documentElement.style.setProperty('--bannerY', Math.min(innerHeight - 70, r.bottom + 70) + 'px');
+  const t = $('stagetop').getBoundingClientRect().bottom, d = $('dock').getBoundingClientRect().top; document.documentElement.style.setProperty('--bannerY', ((t + d) / 2) + 'px');
   const b = $('banner'); b.innerHTML = `<small>${z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
   b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400);
 }
@@ -322,14 +359,15 @@ function renderStreak() {
 }
 function renderUsed() {
   const good = entries.filter((e) => e.kind === 'rhyme');
-  $('chips').innerHTML = good.length ? good.slice().reverse().map((e) => `<span class="chip"><i class="dot-${e.type}"></i>${esc(e.display)}</span>`).join('') : '<span class="none">Words you use appear here, and get carved into the cave.</span>';
-  $('logSub').textContent = good.length ? `${good.length} word${good.length === 1 ? '' : 's'} used` : "Words you've used";
-  $('logList').innerHTML = good.slice().reverse().map((e) => `<li><i class="tag t-${e.type}" style="padding:2px 6px;font-style:normal">${LABEL[e.type][0]}</i><b>${esc(e.display)}</b><small>+${fmt(e.points * e.mult)}</small></li>`).join('');
+  $('usedHead').textContent = good.length ? `Used · ${good.length}` : 'Used';
+  $('chips').innerHTML = good.length ? good.slice().reverse().map((e) => `<li><i class="dot-${e.type}"></i><span>${esc(e.display)}</span></li>`).join('') : '<li class="empty">Words you use appear here and get carved into the cave.</li>';
 }
 function feedback(cls, html) { $('fb').innerHTML = `<span class="pill ${cls}">${html}</span>`; }
 function shake() { const f = $('entry'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); Cave.wobble(5); }
 function setScore(v) { score = v; $('score').textContent = fmt(score); }
-function focusCave() { const r = $('hud').getBoundingClientRect(), H = innerHeight; const b = Math.min(r.bottom, H * 0.75); Cave.setFocus(Math.min(0.82, (b + (H - b) * 0.45) / H)); }
+function focusCave() { const a = $('stagetop').getBoundingClientRect().bottom, b = $('dock').getBoundingClientRect().top, H = innerHeight; Cave.setFocus(Math.max(0.3, Math.min(0.8, ((a + Math.max(a + 40, b)) / 2) / H))); }
+// keep the typing box above the on-screen keyboard (iPad / phones)
+if (window.visualViewport) { const vv = visualViewport; const kb = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', k + 'px'); if (phase === 'play' || phase === 'tutorial') setTimeout(focusCave, 220); }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
 addEventListener('resize', () => (phase === 'play' || phase === 'tutorial') && focusCave());
 
 function comboPop(m) {
@@ -342,7 +380,7 @@ function comboPop(m) {
 function pickTarget() { return mode === 'daily' ? DAILY_ORDER[(DAY - 1) % DAILY_ORDER.length] : POOL[Math.floor(Math.random() * POOL.length)]; }
 function resetRound(word) {
   T = word ? E.makeTarget(word) : null; used = new Set(); entries = []; streak = 0; bestMult = 1; setScore(0);
-  $('target').textContent = word || ''; $('target').classList.remove('pop'); void $('target').offsetWidth; $('target').classList.add('pop');
+  $('target').textContent = word || ''; $('target').dataset.text = word || ''; $('target').classList.remove('pop'); void $('target').offsetWidth; $('target').classList.add('pop');
   paused = true; frozenLeft = START; renderStreak(); renderUsed(); $('fb').innerHTML = ''; setZone(0); drawFuse();
 }
 function showMenu() {
@@ -423,7 +461,7 @@ function submit(e) {
     const msgs = {
       notword: [`“${esc(r.word || raw)}” isn't in the dictionary`, -2],
       none: [`${esc(r.display)}: close, but not a rhyme`, -2],
-      repeat: [r.display === r.tail ? `Already used ${esc(r.tail).toUpperCase()}` : `${esc(r.display)} counts as ${esc(r.tail).toUpperCase()}, already used`, -1],
+      repeat: [r.display === r.tail ? `Already used ${esc(r.tail).toUpperCase()}` : `${esc(r.display)} counts as ${esc(r.tail).toUpperCase()}, already used`, 0],
       same: [`${esc(r.display)} is the same sound as ${T.word.toUpperCase()}`, -1],
       'long-phrase': ['Phrases can be up to 4 words', 0], empty: ['', 0],
     }[r.kind];
@@ -501,7 +539,7 @@ function showHelp() {
   <p><b>Combos:</b> 3 perfect, long or mosaic rhymes in a row starts a combo. Points ×2, then ×3, up to ×${MAXMULT}, plus bonus time. A near rhyme or a miss ends it.</p>
   <ul class="rules">
     <li>Not in the dictionary, or not a rhyme: −2s.</li>
-    <li>No repeats (−1s). A phrase counts as its last word, so ROCK BAND after BAND is a repeat.</li>
+    <li>No repeats: they score nothing but cost nothing either. A phrase counts as its last word, so ROCK BAND after BAND is a repeat.</li>
     <li>Different words that sound the same are fine: BAND and BANNED both count.</li>
     <li>The word itself, or it with a word stuck on the front (QUICKSAND), doesn't count.</li>
     <li>Small typos in longer words get fixed, one letter at most (two in very long words).</li>
@@ -529,7 +567,7 @@ const STEPS = [
   { h: 'Type any word that rhymes with CAT', p: 'Then press Enter. Try HAT, BAT or FLAT.', ok: (r) => r.kind === 'rhyme' && r.type === 'perfect', done: 'Perfect rhyme! +1 point, +6 seconds on the fuse, and you echo one step deeper into the cave.' },
   { h: 'Now try a near rhyme', p: 'Same vowel sound, ending close but not the same. Try BAD, SAD or HAD.', ok: (r) => r.kind === 'rhyme' && (r.type === 'near' || r.type === 'accent'), done: 'Near rhyme: +½ point and +3 seconds. Some rhymes only work in a British accent (CAR → SPA): they count as near rhymes too.' },
   { h: 'Long words score more', p: 'A perfect rhyme with 3+ syllables is worth 1.5. Try ACROBAT or DIPLOMAT.', ok: (r) => r.kind === 'rhyme' && (r.type === 'long' || r.type === 'mosaic'), done: 'Long rhyme: +1.5! Rhymes spread across words, like POET → KNOW IT, are worth 1.5 too. That was your third rhyme, so you reached a new part of the cave.' },
-  { h: 'No repeats, even in phrases', p: () => `A phrase counts as its last word. Type “top ${tut.first}” and see.`, ok: (r) => r.kind === 'repeat', done: 'Already used, so no points (and −1s in the real game). But different words that sound alike, like BAND and BANNED, both count.' },
+  { h: 'No repeats, even in phrases', p: () => `A phrase counts as its last word. Type “top ${tut.first}” and see.`, ok: (r) => r.kind === 'repeat', done: 'Already used, so no points (but no penalty either). But different words that sound alike, like BAND and BANNED, both count.' },
   { h: 'Combos', p: 'Land 3 perfect rhymes in a row. SAT, MAT, CHAT, SPLAT, THAT…', ok: () => streak >= 3, done: 'COMBO! Keep the streak going for ×3, ×4, ×5, with bonus time. A near rhyme or a miss ends it.' },
 ];
 function startTutorial() {
