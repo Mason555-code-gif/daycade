@@ -298,38 +298,6 @@ body.viewing .depth button:not(:disabled):hover{background:rgba(255,255,255,.14)
 @keyframes fdrop{to{transform:translateY(60px) rotate(18deg);opacity:0}}
 .fslash{position:absolute;left:50%;top:-14px;bottom:-14px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 14px #ff2d55,0 0 4px #fff;animation:fslash .5s ease-out forwards}
 @keyframes fslash{from{transform:scaleY(0) rotate(20deg)}40%{transform:scaleY(1.2) rotate(20deg)}to{opacity:0;transform:scaleY(1) rotate(20deg)}}
-
-.depth .dsep.over{color:#4ade80}.depth .dsep.under{color:#ff6a7e}.depth .dsep.lim{color:#e8d982}.depth .dsep.q{opacity:.6;letter-spacing:.3em}
-body.inmenu .depth{display:flex;z-index:4;opacity:.55;pointer-events:none;top:50%;transform:translateY(-50%)}
-@media(max-width:700px){body.inmenu .depth{opacity:.28}}
-body.cine .hud,body.cine .used,body.cine .gkb{opacity:.12;transition:opacity .4s}
-.cmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 10px}
-.cmap .dsep{grid-column:1/-1;margin:10px 0 2px;font:800 11px Unbounded;letter-spacing:.08em;text-transform:uppercase}
-.cmap .dsep.over{color:#4ade80}.cmap .dsep.under{color:#ff6a7e}.cmap .dsep.lim{color:#e8d982}
-.cm{display:flex;align-items:center;gap:8px;font:600 14px Figtree;color:var(--muted);padding:4px 6px;border-radius:8px;border:0;background:none;text-align:left}
-.cm i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 10px Figtree;font-style:normal;background:rgba(255,255,255,.08);color:#fff;flex:none}
-.cm.got{color:#fff}.cm.got i{background:#4ade80;color:#03220f}
-button.cm.lock{cursor:pointer;color:#8a8470}button.cm.lock:hover{background:rgba(232,217,130,.1)}button.cm.lock i{background:rgba(232,217,130,.15);color:#e8d982}
-button.cm.lock.dsep{font:800 11px Unbounded;padding:4px 0}
-.locktip{position:sticky;bottom:0;margin-top:12px;padding:12px 14px;border-radius:14px;background:#1a1408;border:1px solid rgba(232,217,130,.5);color:#f4ecc8;font-weight:600;display:none}
-.locktip.go{display:block;animation:tpop .3s cubic-bezier(.3,1.5,.5,1)}
-
-/* compact see-through keyboard for iPad and phones */
-.gkb{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:7;width:min(100vw,760px);display:none;flex-direction:column;gap:6px;padding:7px 6px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,10,18,.08),rgba(6,10,18,.42));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-body.gkbon.playing:not(.viewing):not(.inmenu) .gkb{display:flex}
-.gkb .r{display:flex;gap:5px;justify-content:center}
-.gkb .k{flex:1;max-width:70px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.13);color:#fff;font:700 18px Figtree;text-transform:uppercase;display:grid;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.35);cursor:pointer;padding:0}
-.gkb .k.pr{background:rgba(255,255,255,.36);transform:translateY(1px)}
-.gkb .k.wide{flex:1.6;max-width:110px;font-size:14px}
-.gkb .k.sp{flex:5;max-width:none;font-size:13px;text-transform:none;color:rgba(255,255,255,.7)}
-.gkb .k.go{flex:2;max-width:none;background:linear-gradient(180deg,#ffe48a,#ffb72e);color:#1a1300;border-color:transparent;text-transform:none;font-size:16px}
-.gkb .r2{padding:0 4.5%}
-@media(min-width:700px){.gkb .k{height:50px;font-size:20px}}
-body.gkbon .dockb{bottom:calc(var(--kb,0px) + 12px)}
-.kbbtn{display:none;flex:none;width:48px;min-height:48px;border-radius:15px;border:1.5px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;place-items:center;cursor:pointer}
-.kbbtn svg{width:22px;height:22px}
-body.touch .kbbtn{display:grid}
-body.gkbon .kbbtn{background:rgba(255,207,63,.2);border-color:rgba(255,207,63,.6)}
 </style>
 </head>
 <body>
@@ -355,14 +323,12 @@ body.gkbon .kbbtn{background:rgba(255,207,63,.2);border-color:rgba(255,207,63,.6
     <div class="fuserow"><span id="fuseLab">Fuse</span><div class="fuse" id="fuse"><div class="fill" id="fill"></div><div class="spark" id="spark"></div></div><b id="time">20.0s</b></div>
     <form class="entry" id="entry" autocomplete="off">
       <input id="inp" type="text" placeholder="Type a rhyme…" aria-label="Your rhyme" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="send" disabled>
-      <button type="button" class="kbbtn" id="kbBtn" aria-label="Switch keyboard" title="Switch keyboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
       <button class="btn" id="go" disabled>Echo</button>
     </form>
   </div>
   <div class="used" id="usedBox"><p id="usedHead">Used</p><ol id="chips"></ol></div>
 </div>
 <nav class="depth glass" id="depth" aria-label="Cave zones"></nav>
-<div class="gkb" id="gkb" aria-hidden="true"></div>
 <section class="menu" id="menu"></section>
 <div class="devbar" id="devbar"><span>&gt;_ DEV</span><button class="btn ghost" id="dAuto">Autoplay: on</button><button class="btn ghost" id="dEnd">End game</button></div>
 <div class="viewbar glass" id="viewbar"><span id="vText">Drag or scroll to explore your cave</span><button class="btn ghost" id="vSkip">Skip</button><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button><button class="btn gold" id="vExit">Exit preview</button></div>
@@ -380,8 +346,7 @@ const E = VerseEngine.makeEngine(window.VERSE_DATA);
 const POOL = E.targetPool();
 const START = 20, MAXMULT = 5, COMBO_WINDOW = 7;
 let CAP = 30;
-const DAILY_LAST = Cave.LIM_FIRST - 1; // the daily ends after underworld layer −10
-const LIMK = Cave.LIM_K, LIM_LAST_BASE = Cave.LIM_K + 23;
+const DAILY_LAST = 64 + 29; // the daily ends after layer −10
 let comboUntil = 0, comboLeftAtPause = 0;
 const GAIN = { perfect: 6, long: 6, mosaic: 6, near: 3, accent: 3 };
 const LABEL = { perfect: 'Perfect', long: 'Long', mosaic: 'Mosaic', near: 'Near', accent: 'Near' };
@@ -435,8 +400,6 @@ function sfx(type, n = 0) {
     if (type === 'newword') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.5, 0.06, 'sine'));
     if (type === 'stage') { const b = 392 * Math.pow(2, n * 2 / 12); [1, 1.25, 1.5].forEach((m, i) => tone(b * m, i * 0.05, 0.35, 0.07, i === 2 ? 'sine' : 'triangle')); }
     if (type === 'cut') { tone(1800, 0, 0.08, 0.08, 'sawtooth', true); tone(220, 0.05, 0.6, 0.1, 'square'); tone(110, 0.1, 0.8, 0.09, 'sine'); }
-    if (type === 'rumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 1.6, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length); n.buffer = b; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; const g = actx.createGain(); g.gain.value = 0.6; n.connect(f); f.connect(g); g.connect(actx.destination); n.start(); tone(55, 0, 1.6, 0.12, 'sawtooth', true); }
-    if (type === 'key') tone(900 + Math.random() * 120, 0, 0.03, 0.025, 'triangle', true);
     if (type === 'tick') tone(1400, 0, 0.04, 0.05, 'square', true);
     if (type === 'end') [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.12, 0.4, 0.07));
     if (type === 'start') [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.25, 0.06));
@@ -449,36 +412,25 @@ function hear() {
 }
 
 /* ---------------- zones ---------------- */
-let reachedK = 0, deepK = store.get('deep', 0);
-const limUnlocked = () => dev || deepK >= LIMK;
-/* how a zone is written: overworld by name, underworld "Layer −5 (Backrooms)", liminality "Layer α" (+ "(Alpha)" in the log) */
-function zoneLabel(z, forLog) {
-  if (z.under) return `Layer ${z.name} (${z.label})`;
-  if (z.lim) return `Layer ${z.name}` + (forLog ? ` (${z.greek})` : '');
-  return z.name;
-}
-const zoneTitle = (z) => z.under ? 'Underworld layer ' + z.name : z.lim ? 'Liminality layer ' + z.name : z.name;
-function renderDepth(k, maxK = reachedK) {
-  const unlocked = limUnlocked() || maxK >= LIMK, items = [['h', 'over', 'The Overworld']];
-  for (let i = 0; i < 9; i++) items.push([i]);
-  items.push(['h', 'under', 'The Underworld']); for (let i = 9; i < LIMK; i++) items.push([i]);
-  items.push(['h', 'lim', unlocked ? 'Liminality' : '?????']);
-  if (unlocked) for (let i = LIMK; i <= Math.max(maxK, dev ? LIM_LAST_BASE : 0); i++) items.push([i]);
-  $('depth').innerHTML = items.map(([i, sec, name]) => i === 'h' ? `<p class="dsep ${sec}${name === '?????' ? ' q' : ''}">${name}</p>` : `<button data-z="${i}" class="${i === k ? 'now' : i < k ? 'seen' : ''}" ${i > maxK ? 'disabled' : ''}><i></i>${zoneLabel(Cave.Z(i))}</button>`).join('');
+let reachedK = 0;
+function renderDepth(k) {
+  const items = [];
+  for (let i = 0; i < 9; i++) items.push([i, Cave.Z(i).name]);
+  if (reachedK >= 9) { items.push(['sep', 'The Underworld']); for (let i = 9; i <= reachedK; i++) items.push([i, 'Layer ' + Cave.Z(i).name]); }
+  $('depth').innerHTML = items.map(([i, name]) => i === 'sep' ? `<p class="dsep">${name}</p>` : `<button data-z="${i}" class="${i === k ? 'now' : i < k ? 'seen' : ''}" ${i > reachedK ? 'disabled' : ''}><i></i>${name}</button>`).join('');
   const now = $('depth').querySelector('.now'); if (now) now.scrollIntoView({ block: 'nearest' });
 }
 $('depth').addEventListener('click', (e) => { const b = e.target.closest('button[data-z]'); if (b && document.body.classList.contains('viewing')) Cave.jumpTo(+b.dataset.z); });
 function setZone(n) {
   const z = Cave.zoneOfStep(n), k = z.k;
   if (k > reachedK || n === 0) reachedK = n === 0 ? 0 : k;
-  if (!dev && !tut && k > deepK) { if (deepK < LIMK && k >= LIMK) setZone.unlocked = true; deepK = k; store.set('deep', k); }
   document.documentElement.style.setProperty('--zc', zc(z));
-  $('zname').textContent = z.under || z.lim ? 'Layer ' + z.name : z.name; $('zdepth').textContent = Cave.metres(n) + ' m';
+  $('zname').textContent = z.under ? 'Layer ' + z.name : z.name; $('zdepth').textContent = Cave.metres(n) + ' m';
   renderDepth(k);
 }
 function banner(z) {
   const t = $('stagetop').getBoundingClientRect().bottom, d = $('dock').getBoundingClientRect().top; document.documentElement.style.setProperty('--bannerY', ((t + d) / 2) + 'px');
-  const b = $('banner'); b.innerHTML = z.k === LIMK ? `<small>You found a secret section</small><b style="color:#e8d982">LIMINALITY</b>` : `<small>${z.k === 9 ? 'You broke into the Underworld · layer' : z.under ? 'The Underworld · layer' : z.lim ? 'Liminality · layer' : z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
+  const b = $('banner'); b.innerHTML = `<small>${z.k === 9 ? 'You broke into the Underworld · layer' : z.under ? 'Deeper · layer' : z.id === 'gems' ? 'You broke through to a' : 'Now entering'}</small><b>${z.name}</b>`;
   b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('go'), 2400);
 }
 
@@ -530,41 +482,14 @@ function feedback(cls, html) { $('fb').innerHTML = `<span class="pill ${cls}">${
 function shake() { const f = $('entry'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); Cave.wobble(5); }
 function setScore(v) { score = v; $('score').textContent = fmt(score); }
 function focusCave() { const a = $('stagetop').getBoundingClientRect().bottom, b = $('dock').getBoundingClientRect().top, H = innerHeight; Cave.setFocus(Math.max(0.3, Math.min(0.8, ((a + Math.max(a + 40, b)) / 2) / H))); }
-// keep the typing box above whichever keyboard is up (the game's own, or the system one)
-const TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-let useGkb = TOUCH && store.get('kb', 'game') === 'game', nativeKb = 0;
-function syncKb() {
-  const on = useGkb && document.body.classList.contains('playing') && !document.body.classList.contains('viewing');
-  const h = on ? $('gkb').offsetHeight : nativeKb;
-  document.documentElement.style.setProperty('--kb', h + 'px');
-}
-function applyKb() {
-  const i = $('inp'); i.readOnly = useGkb; i.setAttribute('inputmode', useGkb ? 'none' : 'text');
-  document.body.classList.toggle('touch', TOUCH); document.body.classList.toggle('gkbon', useGkb);
-  requestAnimationFrame(() => { syncKb(); if (phase === 'play' || phase === 'tutorial') { focusCave(); if (!useGkb) i.focus(); } });
-}
-$('gkb').innerHTML = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, i) => `<div class="r ${i === 1 ? 'r2' : ''}">${[...r].map((c) => `<button class="k" data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button class="k wide" data-k="back" aria-label="Delete">⌫</button>' : ''}</div>`).join('') + '<div class="r"><button class="k sp" data-k=" ">space</button><button class="k go" data-k="enter">Echo ⏎</button></div>';
-function gkey(k) {
-  const i = $('inp'); if (i.disabled || (phase !== 'play' && phase !== 'tutorial')) return;
-  if (k === 'enter') { $('entry').requestSubmit(); return; }
-  if (k === 'back') i.value = i.value.slice(0, -1);
-  else if (k === ' ') { if (i.value && !i.value.endsWith(' ')) i.value += ' '; }
-  else if (i.value.length < 40) i.value += k;
-  sfx('key');
-}
-$('gkb').addEventListener('pointerdown', (e) => { const b = e.target.closest('.k'); if (!b) return; e.preventDefault(); b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 110); gkey(b.dataset.k); });
-$('kbBtn').onclick = () => { useGkb = !useGkb; store.set('kb', useGkb ? 'game' : 'system'); applyKb(); };
-document.addEventListener('keydown', (e) => {
-  if (!useGkb || (phase !== 'play' && phase !== 'tutorial') || $('back').classList.contains('show') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); gkey(e.key.toLowerCase()); } else if (e.key === 'Backspace') { e.preventDefault(); gkey('back'); } else if (e.key === 'Enter') { e.preventDefault(); gkey('enter'); } else if (e.key === ' ') { e.preventDefault(); gkey(' '); }
-});
-if (window.visualViewport) { const vv = visualViewport; const kb = () => { nativeKb = Math.max(0, innerHeight - vv.height - vv.offsetTop); syncKb(); if (phase === 'play' || phase === 'tutorial') setTimeout(focusCave, 220); }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
+// keep the typing box above the on-screen keyboard (iPad / phones)
+if (window.visualViewport) { const vv = visualViewport; const kb = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', k + 'px'); if (phase === 'play' || phase === 'tutorial') setTimeout(focusCave, 220); }; vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); }
 addEventListener('resize', () => (phase === 'play' || phase === 'tutorial') && focusCave());
 
 function comboPop(m) {
   const c = $('combo'); c.innerHTML = `<div class="c1">COMBO</div><div class="c2">×${m}</div>`;
   c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); clearTimeout(comboPop.t); comboPop.t = setTimeout(() => c.classList.remove('go'), 1000);
-  sfx('combo', Math.min(m, 10)); Cave.burst('#ffcf3f', false);
+  sfx('combo', m); Cave.burst('#ffcf3f', false);
 }
 
 /* ---------------- game flow ---------------- */
@@ -614,7 +539,6 @@ function showMenu() {
     body = `<button class="btn gold go" id="bStart">Enter the cave</button>
       ${mode === 'free' ? `<label class="chk"><input type="checkbox" id="hard" ${hard ? 'checked' : ''}> Hard mode: only perfect rhymes count</label>` : '<p class="note">Same word for everyone today. One go. Resets at 12am GMT.</p>'}`;
   }
-  renderDepth(-1, dev ? LIM_LAST_BASE : deepK);
   m.innerHTML = `<div class="mt">ECHO</div><p class="tl">Shout rhymes into the cave. Every rhyme echoes you one step deeper, past bats, mines and a secret gem cave, before your fuse burns out.</p>${streakHtml}${modes}${body}`;
   $('mDaily').onclick = () => mode !== 'daily' && setMode('daily');
   $('mFree').onclick = () => mode !== 'free' && setMode('free');
@@ -631,7 +555,7 @@ function leaveMenu(then) {
   $('menu').classList.add('leaving');
   setTimeout(() => { document.body.classList.remove('inmenu'); then(); }, 560);
 }
-function goIn() { document.body.classList.remove('inmenu', 'viewing'); document.body.classList.add('playing'); requestAnimationFrame(syncKb); window.scrollTo(0, 0); Cave.begin(); requestAnimationFrame(focusCave); $('inp').disabled = false; $('go').disabled = false; $('inp').value = ''; $('inp').focus(); }
+function goIn() { document.body.classList.remove('inmenu', 'viewing'); document.body.classList.add('playing'); window.scrollTo(0, 0); Cave.begin(); requestAnimationFrame(focusCave); $('inp').disabled = false; $('go').disabled = false; $('inp').value = ''; $('inp').focus(); }
 function dailyStreak() { const log = store.get('log', {}); let d = log[DAY] ? DAY : DAY - 1, n = 0; while (log[d]) { n++; d--; } return n; }
 function logDaily(s) { const log = store.get('log', {}); if (!log[DAY]) { log[DAY] = { score: s.score || 0, rhymes: (s.entries || []).filter((e) => e.kind === 'rhyme').length, bestMult: s.bestMult || 1, word: s.word, secs: s.secs || 0 }; store.set('log', log); } }
 function loadSaved(s) {
@@ -646,7 +570,7 @@ function setViewbar(kind) {
   show('vSkip', kind === 'cut'); show('vRes', kind !== 'preview'); show('vMenu', kind !== 'preview'); show('vExit', kind === 'preview');
   $('vText').textContent = kind === 'cut' ? 'Retracing your descent…' : kind === 'preview' ? 'Developer preview: the whole cave, unlocked' : 'Drag or scroll to explore your cave';
 }
-function previewCave() { reachedK = LIM_LAST_BASE; renderDepth(-1, LIM_LAST_BASE); phase = 'preview'; document.body.classList.remove('inmenu', 'playing', 'cutscene'); document.body.classList.add('viewing'); setViewbar('preview'); Cave.preview(); }
+function previewCave() { reachedK = Cave.zoneIndexOfStep(DAILY_LAST); renderDepth(-1); phase = 'preview'; document.body.classList.remove('inmenu', 'playing', 'cutscene'); document.body.classList.add('viewing'); setViewbar('preview'); Cave.preview(); }
 function viewCave() {
   Cave.restore(entries.filter((e) => e.kind === 'rhyme').map((e, i) => ({ ...e, step: e.step || i + 1 })), depthSteps());
   $('back').classList.remove('show'); document.body.classList.remove('inmenu', 'playing'); document.body.classList.add('viewing', 'cutscene'); setViewbar('cut');
@@ -683,18 +607,12 @@ function start() {
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 function descend(r, m) {
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
-  if (z) { if (z.k === 9) return underworld(z); banner(z); if (z.k === LIMK) { Cave.burst('#e8d982', true); setTimeout(() => sfx('gems'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY — unlocked forever'); } } else if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
+  if (z) { banner(z); if (z.k === 9) underworld(); else if (z.id === 'gems') { Cave.burst('#c78bff', true); setTimeout(() => sfx('gems'), 120); } else { Cave.burst(zc(z), false); setTimeout(() => sfx('zone'), 120); } }
 }
-function underworld(z) {
+function underworld() {
   if (CAP <= 15) return;
-  const l = left(); paused = true; frozenLeft = l; comboLeftAtPause = comboUntil - performance.now();
-  $('inp').disabled = true; $('go').disabled = true; document.body.classList.add('cine'); drawFuse(); sfx('rumble');
-  setTimeout(() => sfx('cut'), 1500);
-  Cave.riftCutscene(() => { document.body.classList.remove('cine'); banner(z); sliceFuse(l); });
-}
-function sliceFuse(l) {
-  const wasPaused = false;
-  sfx('cut');
+  const wasPaused = paused; const l = left();
+  paused = true; frozenLeft = l; drawFuse(); Cave.burst('#ff2a4a', true); sfx('cut');
   const f = $('fuse'), fill = $('fill'), p = parseFloat(fill.style.width) || 0;
   const chunk = document.createElement('div'); chunk.className = 'fchunk'; f.appendChild(chunk);
   const slash = document.createElement('div'); slash.className = 'fslash'; f.appendChild(slash);
@@ -704,7 +622,7 @@ function sliceFuse(l) {
     chunk.remove(); slash.remove(); f.style.clipPath = ''; CAP = 15; frozenLeft = l / 2;
     fill.style.transition = 'none'; fill.style.width = p + '%'; f.style.transformOrigin = 'left center'; f.style.transform = 'scaleX(.5)';
     void f.offsetWidth; f.style.transition = 'transform .6s cubic-bezier(.3,1.4,.5,1)'; f.style.transform = 'scaleX(1)';
-    setTimeout(() => { f.style.transition = ''; f.style.transform = ''; fill.style.transition = ''; if (!wasPaused && phase === 'play') { paused = false; deadline = performance.now() + frozenLeft * 1000; comboUntil = performance.now() + comboLeftAtPause; $('inp').disabled = false; $('go').disabled = false; $('inp').focus(); } drawFuse(); }, 650);
+    setTimeout(() => { f.style.transition = ''; f.style.transform = ''; fill.style.transition = ''; if (!wasPaused && phase === 'play') { paused = false; deadline = performance.now() + frozenLeft * 1000; } drawFuse(); }, 650);
   }, 800);
 }
 function alertMsg(text) { const a = $('alert'); a.textContent = text; a.classList.remove('go'); void a.offsetWidth; a.classList.add('go'); clearTimeout(alertMsg.t); alertMsg.t = setTimeout(() => a.classList.remove('go'), 2600); }
@@ -806,8 +724,8 @@ function showResult(fresh, secs) {
   open(`<h2 class="center">${fresh ? (endGame.won ? 'Bottom reached!' : 'Fuse out!') : (mode === 'daily' ? "Today's Echo" : 'Your Echo')}</h2>
     <p class="center muted" style="margin:0">${targets.length > 1 ? `${targets.length} words: ` : 'Rhymes for '}<b style="color:#fff">${targets.map((w) => esc(w.toUpperCase())).join(' → ')}</b>${secs ? ` · lasted ${secs}s` : ''}</p>
     <div class="big" id="bigScore">0</div><p class="center muted" style="margin:4px 0 0">points</p>
-    <div class="reach"><div><b>${zoneTitle(z)}</b><span>Deepest you reached · ${Cave.metres(good.length)} m down</span></div></div>
-    <div class="zones">${Cave.ZONES.map((zz, i) => `<i style="${i <= zi ? `background:${ZCOL[zz.id]};box-shadow:0 0 8px ${ZCOL[zz.id]}` : ''}" title="${zz.name}"></i>`).join('')}${zi >= 9 ? `<i class="uw" style="flex:2;background:linear-gradient(90deg,#ff2a4a,#ff6a7e)" title="Underworld"></i>` : ''}${zi >= LIMK ? `<i style="flex:2;background:#e8d982;box-shadow:0 0 8px #e8d982" title="Liminality"></i>` : ''}</div>
+    <div class="reach"><div><b>${z.under ? 'Underworld layer ' + z.name : z.name}</b><span>Deepest you reached · ${Cave.metres(good.length)} m down</span></div></div>
+    <div class="zones">${Cave.ZONES.map((zz, i) => `<i style="${i <= zi ? `background:${ZCOL[zz.id]};box-shadow:0 0 8px ${ZCOL[zz.id]}` : ''}" title="${zz.name}"></i>`).join('')}${zi >= 9 ? `<i class="uw" style="flex:2;background:linear-gradient(90deg,#ff2a4a,${zc(z)})" title="Underworld"></i>` : ''}</div>${zi >= 9 ? `<p class="center" style="margin:0;color:#ff8a9a;font-weight:700">Underworld layer ${z.name}</p>` : ''}
     <div class="tally">${['perfect', 'long', 'mosaic', 'near', 'accent'].filter((t) => n(t)).map((t) => `<span class="tag t-${t}">${n(t)} ${t === 'accent' ? 'accent' : LABEL[t].toLowerCase()}</span>`).join('') || '<span class="muted">No rhymes this time</span>'}</div>
     <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b>${totF}/${totC}</b><small>Rhymes found</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
     ${longest ? `<p class="center">Longest rhyme: <b>${esc(longest.display)}</b></p>` : ''}
@@ -876,7 +794,7 @@ function showHelp() {
     <li>The word itself, or it with a word stuck on the front (QUICKSAND), doesn't count.</li>
     <li>Small typos in longer words get fixed, one letter at most (two in very long words).</li>
     <li>Every 3 rhymes takes you into a new part of the cave. How deep can you go?</li>
-    <li><b>The Underworld:</b> below the Core lie ten strange layers, −1 to −10, each lasting one word. Breaking into it <b>cuts your fuse in half</b>. The daily game ends after −10. In Unlimited, something waits beneath it… <span style="color:#e8d982">?????</span></li>
+    <li><b>The Underworld:</b> below the Core lies an endless underworld of numbered layers (−1, −2, −3…). Breaking into it <b>cuts your fuse in half</b>. The daily game ends at layer −10; Unlimited goes on forever.</li>
     <li>Every 3 zones (9 rhymes) the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
   </ul>
   <div class="mrow"><button class="btn gold" id="hTut">Play the tutorial</button><button class="btn ghost" data-close>Got it</button></div>`);
@@ -891,29 +809,11 @@ function showLog() {
   const days = Object.entries(log).sort((a, b) => b[0] - a[0]).slice(0, 7);
   open(`<h2>Your log</h2>
   <div class="stats4"><div><b>${all.length}</b><small>Played</small></div><div><b>${fmt(best)}</b><small>Best score</small></div><div><b>${fmt(avg)}</b><small>Average</small></div><div><b>${streakD}</b><small>Daily streak</small></div></div>
-  <div class="reach"><div><b>${zoneTitle(Cave.zoneOfStep(deepest))}</b><span>Deepest ever · ${Cave.metres(deepest)} m</span></div></div>
-  ${caveMap()}
+  <div class="reach"><div><b>${Cave.zoneOfStep(deepest).name}</b><span>Deepest ever · ${Cave.metres(deepest)} m</span></div></div>
   ${days.length ? `<p><b>Recent dailies</b></p>${days.map(([d, r]) => `<div class="prow" style="margin-bottom:6px"><span class="tag t-perfect">#${d}</span><span class="ex"><b>${esc(r.word).toUpperCase()}</b> · ${r.rhymes} rhymes</span><span class="pp">${fmt(r.score)}</span></div>`).join('')}` : '<p class="center muted">No dailies yet.</p>'}
   <div class="mrow"><button class="btn gold" data-close>Close</button></div>
   <button class="devbtn" id="devBtn" aria-label="Developer mode" title="Developer mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></button>`);
   $('devBtn').onclick = devPrompt;
-  $('modal').querySelectorAll('.cm.lock').forEach((b) => { b.onclick = () => lockTip(); });
-}
-/* the log's map of the whole cave: what you've found so far; Liminality stays hidden until you reach it */
-function caveMap() {
-  const found = (k) => dev || k <= deepK, un = limUnlocked();
-  const row = (k) => `<div class="cm ${found(k) ? 'got' : ''}"><i>${found(k) ? '✓' : ''}</i>${zoneLabel(Cave.Z(k), true)}</div>`;
-  let h = `<p style="margin:18px 0 6px"><b>Cave map</b> <span class="muted">· ${un ? 'every section' : 'three sections'}</span></p><div class="cmap">`;
-  h += `<p class="dsep over">The Overworld</p>`; for (let k = 0; k < 9; k++) h += row(k);
-  h += `<p class="dsep under">The Underworld</p>`; for (let k = 9; k < LIMK; k++) h += row(k);
-  if (un) { h += `<p class="dsep lim">Liminality</p>`; for (let k = LIMK; k <= LIM_LAST_BASE; k++) h += row(k); h += `<p class="muted" style="font-size:13px;margin:6px 0 0">…and it keeps going: α+1, β+1, …</p>`; }
-  else { h += `<button class="cm lock dsep lim q">?????</button>`; for (let k = 0; k < 24; k++) h += `<button class="cm lock"><i>?</i>?????</button>`; }
-  return h + '</div>';
-}
-function lockTip() {
-  let t = $('modal').querySelector('.locktip'); if (!t) { t = document.createElement('div'); t.className = 'locktip'; $('modal').appendChild(t); }
-  t.innerHTML = `🔒 You haven't unlocked this section yet. Dive deeper into the cave and beat <b style="color:#ff6a7e">the Underworld</b> to unlock it!`;
-  t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
 }
 
 /* ---------------- tutorial ---------------- */
@@ -968,7 +868,7 @@ $('bHelp').onclick = showHelp; $('bLog').onclick = showLog; $('bHear').onclick =
 $('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); };
 $('back').addEventListener('click', (e) => { if (e.target === $('back') || e.target.closest('[data-close]')) close(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('back').classList.contains('show')) close(); });
-dev = store.get('dev', false); document.body.classList.toggle('dev', dev); applyKb();
+dev = store.get('dev', false); document.body.classList.toggle('dev', dev);
 const paintAuto = () => { $('dAuto').textContent = `Autoplay: ${autoOn ? 'on' : 'off'}`; $('dAuto').classList.toggle('off', !autoOn); };
 $('dAuto').onclick = () => { autoOn = !autoOn; paintAuto(); if (autoOn) autoPlay(); };
 $('dEnd').onclick = () => { if (!dev || phase !== 'play') return; clearTimeout(autoT); paused = false; deadline = performance.now(); endGame(); };
