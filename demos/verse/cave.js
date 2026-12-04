@@ -513,7 +513,7 @@ window.Cave = {
     for (let i = 0; i < (big ? 90 : 40); i++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * (big ? 320 : 180); parts.push({ x: W / 2, y: Y(step), vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 260, life: 1.2 + Math.random() * 0.8, c: color, r: 2 + Math.random() * 2.5 }); }
   },
   wobble(v = 6) { shake = v; },
-  restore(list, total) { words = []; for (const e of list) { const n = e.step; const side = sideFor(words.length, Y(n)); words.push({ text: e.display, type: e.type, mult: e.mult || 1, step: n, y: Y(n) + side * 18, side, born: 0, rot: 0 }); } step = total; mode = 'play'; aim(false); },
+  restore(list, total) { words = []; for (const e of list) { const n = e.step; const side = sideFor(words.length, Y(n)); words.push({ text: e.display, type: e.type, mult: e.cm || e.mult || 1, step: n, y: Y(n) + side * 18, side, born: 0, rot: 0 }); } step = total; mode = 'play'; aim(false); },
   crumble() {
     const now = performance.now();
     for (const w of words) {

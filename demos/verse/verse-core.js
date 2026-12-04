@@ -111,7 +111,7 @@ function makeEngine(raw) {
   }
 
   const RANK = { mosaic: 6, long: 5, perfect: 4, near: 3, accent: 2, none: 0 };
-  const POINTS = { perfect: 1, long: 1.5, mosaic: 1.5, near: 0.5, accent: 0.5, none: 0 };
+  const POINTS = { perfect: 10, long: 15, mosaic: 15, near: 5, accent: 5, none: 0 };
 
   /* judge one typed entry against the target. used = Set of keys already scored. */
   function judge(target, input, used, opts = {}) {

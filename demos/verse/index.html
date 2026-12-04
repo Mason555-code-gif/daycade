@@ -269,6 +269,15 @@ body.playing .scoretop{display:flex}
 .pwerr{color:#ff9aac;font-weight:600;min-height:22px;margin:0}
 .menu .modes button:disabled{opacity:.35;cursor:not-allowed}
 body.cutscene{cursor:default}
+.streak .mult{position:relative;overflow:hidden}
+.cbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#1a1300;opacity:.55;transform-origin:left;transform:scaleX(1)}
+.cbar.small{position:relative;display:inline-block;width:40px;height:4px;border-radius:9px;background:var(--gold);margin-left:8px;opacity:.9}
+.devbar{position:fixed;left:14px;top:70px;z-index:8;display:none;flex-direction:column;align-items:flex-start;gap:6px}
+body.dev.playing .devbar{display:flex}
+.devbar span{font:800 11px Unbounded;letter-spacing:.08em;color:#03220f;background:#16e08a;padding:3px 8px;border-radius:99px}
+.devbar .btn{min-height:36px;padding:6px 12px;font-size:13px;border-color:rgba(22,224,138,.5)}
+.devbar #dAuto.off{opacity:.6}
+@media(max-width:600px){.devbar{top:auto;bottom:calc(var(--kb,0px) + max(26px,6vh) + 96px)}}
 </style>
 </head>
 <body>
@@ -301,6 +310,7 @@ body.cutscene{cursor:default}
 </div>
 <nav class="depth glass" id="depth" aria-label="Cave zones"></nav>
 <section class="menu" id="menu"></section>
+<div class="devbar" id="devbar"><span>&gt;_ DEV</span><button class="btn ghost" id="dAuto">Autoplay: on</button><button class="btn ghost" id="dEnd">End game</button></div>
 <div class="viewbar glass" id="viewbar"><span id="vText">Drag or scroll to explore your cave</span><button class="btn ghost" id="vSkip">Skip</button><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button><button class="btn gold" id="vExit">Exit preview</button></div>
 <div class="banner" id="banner"></div>
 <div class="combo" id="combo"></div>
@@ -313,7 +323,8 @@ body.cutscene{cursor:default}
 const $ = (id) => document.getElementById(id);
 const E = VerseEngine.makeEngine(window.VERSE_DATA);
 const POOL = E.targetPool();
-const START = 20, CAP = 30, MAXMULT = 5;
+const START = 20, CAP = 30, MAXMULT = 5, COMBO_WINDOW = 7;
+let comboUntil = 0, comboLeftAtPause = 0;
 const GAIN = { perfect: 6, long: 6, mosaic: 6, near: 3, accent: 3 };
 const LABEL = { perfect: 'Perfect', long: 'Long', mosaic: 'Mosaic', near: 'Near', accent: 'Near' };
 const ZCOL = { entrance: '#9fd8ff', bats: '#b9cfe6', ore: '#ffbf3a', mine: '#ffb066', gems: '#c78bff', stal: '#7fdcff', magma: '#ff6a1f', ruins: '#7dffb0', core: '#a996ff' };
@@ -329,7 +340,7 @@ let targets = [], ti = 0, lastRes = null;
 /* developer mode: autoplay + whole-cave preview. The password is stored only as a hash (this keeps casual players out; it isn't real security). */
 const DEV_HASH = '1v8rjkk';
 const fnv = (t) => { let h = 0x811c9dc5; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
-let dev = false, autoT = 0, autoCache = {};
+let dev = false, autoOn = true, autoT = 0, autoCache = {};
 const PER_WORD = 9;
 let mode = 'daily', phase = 'ready', T = null, used = new Set(), entries = [], score = 0, streak = 0, bestMult = 1, deadline = 0, paused = false, frozenLeft = START, hard = false, startedAt = 0, tut = null, raf = 0, lastTick = 0;
 const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length;
@@ -404,6 +415,10 @@ function loop() {
   cancelAnimationFrame(raf);
   const stepF = () => {
     drawFuse();
+    if (phase === 'play' && !paused && streak > 0) {
+      const c = (comboUntil - performance.now()) / (COMBO_WINDOW * 1000); const bar = $('cbar'); if (bar) bar.style.transform = `scaleX(${Math.max(0, c)})`;
+      if (c <= 0) { const was = combo(); streak = 0; renderStreak(); if (was > 1) { feedback('info', `Combo ×${was} fizzled out`); sfx('info'); } }
+    }
     if (phase === 'play' && !paused) { const l = left(); if (l < 5 && Math.ceil(l) !== lastTick) { lastTick = Math.ceil(l); sfx('tick'); } if (l <= 0) return endGame(); }
     raf = requestAnimationFrame(stepF);
   };
@@ -417,11 +432,12 @@ function addTime(s) {
 function floatAt(el, text, color) { const f = document.createElement('span'); f.className = 'float'; f.textContent = text; f.style.color = color; el.parentElement.appendChild(f); setTimeout(() => f.remove(), 1000); }
 
 /* ---------------- render ---------------- */
-const mult = () => streak >= 3 ? Math.min(streak - 1, MAXMULT) : 1;
+const combo = () => streak >= 3 ? streak - 1 : 1;          // shown: grows forever
+const mult = () => Math.min(combo(), MAXMULT);              // used for points: capped at x5
 function renderStreak() {
-  const m = mult();
-  if (m > 1) $('streak').innerHTML = `<span class="mult">COMBO ×${m}</span>`;
-  else $('streak').innerHTML = [0, 1, 2].map((i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('') + `<span style="margin-left:4px">${streak ? 'combo charging' : '3 perfect in a row = combo'}</span>`;
+  const m = combo();
+  if (m > 1) $('streak').innerHTML = `<span class="mult">COMBO ×${m}<i class="cbar" id="cbar"></i></span>`;
+  else $('streak').innerHTML = [0, 1, 2].map((i) => `<i class="${i < streak ? 'on' : ''}"></i>`).join('') + `<span style="margin-left:4px">${streak ? 'combo charging' : '3 perfect in a row = combo'}</span>${streak && !tut ? '<i class="cbar small" id="cbar"></i>' : ''}`;
 }
 function renderUsed() {
   const good = entries.filter((e) => e.kind === 'rhyme' && (e.ti || 0) === ti);
@@ -530,7 +546,7 @@ function autoPlay() {
   if (!dev || phase !== 'play') return;
   autoT = setTimeout(() => {
     if (!dev || phase !== 'play') return;
-    if (!$('inp').disabled && !$('back').classList.contains('show')) {
+    if (autoOn && !$('inp').disabled && !$('back').classList.contains('show')) {
       const R = autoCache[T.word] || (autoCache[T.word] = E.allRhymes(T, 6));
       const pick = [...R.perfect, ...R.long, ...R.near].map((x) => x.w).find((w) => !used.has(w));
       if (pick) { $('inp').value = pick; $('entry').requestSubmit(); }
@@ -538,7 +554,7 @@ function autoPlay() {
     autoPlay();
   }, 550);
 }
-function setDev(on) { dev = on; store.set('dev', on); if (on) mode = 'free'; showMenu(); }
+function setDev(on) { dev = on; store.set('dev', on); document.body.classList.toggle('dev', on); if (on) mode = 'free'; showMenu(); }
 function devPrompt() {
   if (dev) { open(`<h2>Developer mode</h2><p class="muted">Developer mode is on: autoplay and the whole-cave preview are available from the menu.</p><div class="mrow"><button class="btn gold" id="dOff">Exit dev mode</button><button class="btn ghost" data-close>Close</button></div>`); $('dOff').onclick = () => setDev(false); return; }
   open(`<h2>Developer mode</h2><p class="muted" style="margin-top:0">Enter the developer password.</p>
@@ -567,16 +583,16 @@ function submit(e) {
   if (r.kind === 'rhyme') {
     $('inp').value = '';
     const top = r.type === 'perfect' || r.type === 'long' || r.type === 'mosaic';
-    streak = top ? streak + 1 : 0;
-    const m = top ? mult() : 1; bestMult = Math.max(bestMult, m);
-    used.add(r.key); entries.push({ ...r, mult: m, ti, step: depthSteps() + 1 });
+    streak = top ? streak + 1 : 0; if (top) comboUntil = performance.now() + COMBO_WINDOW * 1000;
+    const m = top ? mult() : 1, cm = top ? combo() : 1; bestMult = Math.max(bestMult, cm);
+    used.add(r.key); entries.push({ ...r, mult: m, cm, ti, step: depthSteps() + 1 });
     setScore(score + r.points * m);
     const gain = GAIN[r.type] + (m > 1 ? m - 1 : 0); addTime(gain);
     floatAt($('score'), '+' + fmt(r.points * m), '#ffe08a');
     const sub = r.type === 'accent' ? ' <small>accent rhyme</small>' : r.type === 'long' ? ' <small>3+ syllables</small>' : r.type === 'mosaic' ? ' <small>across words</small>' : '';
     feedback(top ? 'good' : 'near', `${LABEL[r.type]} rhyme +${fmt(r.points * m)}${sub} · +${gain}s${fix}`);
-    if (m > 1) comboPop(m); else sfx(top ? (r.type === 'perfect' ? 'perfect' : 'long') : 'near');
-    descend(r, m); renderStreak(); renderUsed(); save(false);
+    if (cm > 1) comboPop(cm); else sfx(top ? (r.type === 'perfect' ? 'perfect' : 'long') : 'near');
+    descend(r, cm); renderStreak(); renderUsed(); save(false);
     if (!tut && depthSteps() % PER_WORD === 0) switchTarget();
   } else {
     const msgs = {
@@ -595,13 +611,14 @@ function submit(e) {
   if (tut) tutorialCheck(r);
 }
 function switchTarget() {
-  paused = true; frozenLeft = left(); phase = 'play'; $('inp').disabled = true; $('go').disabled = true; drawFuse();
+  paused = true; frozenLeft = left(); comboLeftAtPause = comboUntil - performance.now(); phase = 'play'; $('inp').disabled = true; $('go').disabled = true; drawFuse();
   const t = $('target'), old = T.word;
   t.classList.remove('pop', 'drop', 'intro', 'danger'); t.classList.add('crumbling');
   t.innerHTML = [...old].map((c, i) => `<span class="crumb" style="--d:${i * 50}ms;--r:${Math.round((Math.random() - 0.5) * 90)}deg;--x:${Math.round((Math.random() - 0.5) * 70)}px">${esc(c)}</span>`).join('');
   [...$('chips').children].forEach((li, i) => { li.style.setProperty('--d', i * 45 + 'ms'); li.classList.add('fall'); });
   Cave.crumble(); sfx('crumble'); feedback('info', `${targets.length * 3} zones down. The echo is changing…`);
   setTimeout(() => {
+    if (phase !== 'play') return;
     const w = nextTarget(); targets.push(w); ti = targets.length - 1; T = E.makeTarget(w); used = new Set();
     setTargetVisual(w, 'drop'); renderUsed();
     const top = Math.max(frozenLeft, 20); if (top > frozenLeft + 0.05) floatAt($('time'), '+' + fmt(top - frozenLeft) + 's', '#ffe08a'); frozenLeft = top; drawFuse();
@@ -609,7 +626,7 @@ function switchTarget() {
   }, 1250);
   setTimeout(() => {
     if (phase !== 'play') return;
-    paused = false; deadline = performance.now() + frozenLeft * 1000; lastTick = 0;
+    paused = false; deadline = performance.now() + frozenLeft * 1000; comboUntil = performance.now() + comboLeftAtPause; lastTick = 0;
     $('inp').disabled = false; $('go').disabled = false; $('inp').focus(); feedback('good', `New word: rhyme with ${T.word.toUpperCase()}`);
   }, 2700);
 }
@@ -710,12 +727,12 @@ function showHelp() {
   open(`<h2>How to play</h2>
   <p>A word appears at the cave mouth. <b>Type words that rhyme with it</b> before your fuse burns out. Each rhyme echoes you one step deeper into the cave and gets carved into its walls. Good rhymes add time to the fuse.</p>
   <div class="ptable">
-    <div class="prow"><span class="tag t-perfect">Perfect</span><span class="ex">Same sound from the vowel to the end. <b>SAND → BAND</b></span><span class="pp">1<small>+6s</small></span></div>
-    <div class="prow"><span class="tag t-long">Long</span><span class="ex">A perfect rhyme of 3+ syllables. <b>UNDERSTAND</b></span><span class="pp">1.5<small>+6s</small></span></div>
-    <div class="prow"><span class="tag t-mosaic">Mosaic</span><span class="ex">A rhyme spread across words. <b>POET → KNOW IT</b></span><span class="pp">1.5<small>+6s</small></span></div>
-    <div class="prow"><span class="tag t-near">Near</span><span class="ex">Same vowel, ending close. <b>SAND → SLAMMED</b>. Rhymes that only work in a British accent count here too, marked <i>accent rhyme</i> (<b>CAR → SPA</b>).</span><span class="pp">½<small>+3s</small></span></div>
+    <div class="prow"><span class="tag t-perfect">Perfect</span><span class="ex">Same sound from the vowel to the end. <b>SAND → BAND</b></span><span class="pp">10<small>+6s</small></span></div>
+    <div class="prow"><span class="tag t-long">Long</span><span class="ex">A perfect rhyme of 3+ syllables. <b>UNDERSTAND</b></span><span class="pp">15<small>+6s</small></span></div>
+    <div class="prow"><span class="tag t-mosaic">Mosaic</span><span class="ex">A rhyme spread across words. <b>POET → KNOW IT</b></span><span class="pp">15<small>+6s</small></span></div>
+    <div class="prow"><span class="tag t-near">Near</span><span class="ex">Same vowel, ending close. <b>SAND → SLAMMED</b>. Rhymes that only work in a British accent count here too, marked <i>accent rhyme</i> (<b>CAR → SPA</b>).</span><span class="pp">5<small>+3s</small></span></div>
   </div>
-  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes in a row starts a combo. Points ×2, then ×3, up to ×${MAXMULT}, plus bonus time. A near rhyme or a miss ends it.</p>
+  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes in a row starts a combo, and each one after keeps it climbing: ×2, ×3, ×4… Points multiply up to ×${MAXMULT} (so 50 for a perfect rhyme), plus bonus time. Each perfect rhyme must come <b>within ${COMBO_WINDOW} seconds</b> of the last, or the combo fizzles out. A near rhyme or a non-rhyme ends it too.</p>
   <ul class="rules">
     <li>Not in the dictionary, or not a rhyme: −2s.</li>
     <li>No repeats: they score nothing but cost nothing either. A phrase counts as its last word, so ROCK BAND after BAND is a repeat.</li>
@@ -746,11 +763,11 @@ function showLog() {
 
 /* ---------------- tutorial ---------------- */
 const STEPS = [
-  { h: 'Type any word that rhymes with CAT', p: 'Then press Enter. Try HAT, BAT or FLAT.', ok: (r) => r.kind === 'rhyme' && r.type === 'perfect', done: 'Perfect rhyme! +1 point, +6 seconds on the fuse, and you echo one step deeper into the cave.' },
-  { h: 'Now try a near rhyme', p: 'Same vowel sound, ending close but not the same. Try BAD, SAD or HAD.', ok: (r) => r.kind === 'rhyme' && (r.type === 'near' || r.type === 'accent'), done: 'Near rhyme: +½ point and +3 seconds. Some rhymes only work in a British accent (CAR → SPA): they count as near rhymes too.' },
-  { h: 'Long words score more', p: 'A perfect rhyme with 3+ syllables is worth 1.5. Try ACROBAT or DIPLOMAT.', ok: (r) => r.kind === 'rhyme' && (r.type === 'long' || r.type === 'mosaic'), done: 'Long rhyme: +1.5! Rhymes spread across words, like POET → KNOW IT, are worth 1.5 too. That was your third rhyme, so you reached a new part of the cave.' },
+  { h: 'Type any word that rhymes with CAT', p: 'Then press Enter. Try HAT, BAT or FLAT.', ok: (r) => r.kind === 'rhyme' && r.type === 'perfect', done: 'Perfect rhyme! +10 points, +6 seconds on the fuse, and you echo one step deeper into the cave.' },
+  { h: 'Now try a near rhyme', p: 'Same vowel sound, ending close but not the same. Try BAD, SAD or HAD.', ok: (r) => r.kind === 'rhyme' && (r.type === 'near' || r.type === 'accent'), done: 'Near rhyme: +5 points and +3 seconds. Some rhymes only work in a British accent (CAR → SPA): they count as near rhymes too.' },
+  { h: 'Long words score more', p: 'A perfect rhyme with 3+ syllables is worth 15. Try ACROBAT or DIPLOMAT.', ok: (r) => r.kind === 'rhyme' && (r.type === 'long' || r.type === 'mosaic'), done: 'Long rhyme: +15! Rhymes spread across words, like POET → KNOW IT, are worth 15 too. That was your third rhyme, so you reached a new part of the cave.' },
   { h: 'No repeats, even in phrases', p: () => `A phrase counts as its last word. Type “top ${tut.first}” and see.`, ok: (r) => r.kind === 'repeat', done: 'Already used, so no points (but no penalty either). But different words that sound alike, like BAND and BANNED, both count.' },
-  { h: 'Combos', p: 'Land 3 perfect rhymes in a row. SAT, MAT, CHAT, SPLAT, THAT…', ok: () => streak >= 3, done: 'COMBO! Keep the streak going for ×3, ×4, ×5, with bonus time. A near rhyme or a miss ends it.' },
+  { h: 'Combos', p: 'Land 3 perfect rhymes in a row. SAT, MAT, CHAT, SPLAT, THAT…', ok: () => streak >= 3, done: 'COMBO! Keep it going: ×3, ×4, ×5 and beyond (points stop growing at ×5). In the real game each perfect rhyme must come within 7 seconds of the last.' },
 ];
 function startTutorial() {
   close(); if (phase === 'menu') return leaveMenu(startTutorial);
@@ -796,7 +813,10 @@ $('bHelp').onclick = showHelp; $('bLog').onclick = showLog; $('bHear').onclick =
 $('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); };
 $('back').addEventListener('click', (e) => { if (e.target === $('back') || e.target.closest('[data-close]')) close(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('back').classList.contains('show')) close(); });
-dev = store.get('dev', false);
+dev = store.get('dev', false); document.body.classList.toggle('dev', dev);
+const paintAuto = () => { $('dAuto').textContent = `Autoplay: ${autoOn ? 'on' : 'off'}`; $('dAuto').classList.toggle('off', !autoOn); };
+$('dAuto').onclick = () => { autoOn = !autoOn; paintAuto(); if (autoOn) autoPlay(); };
+$('dEnd').onclick = () => { if (!dev || phase !== 'play') return; clearTimeout(autoT); paused = false; deadline = performance.now(); endGame(); };
 setSoundIcon(); showMenu(); drawFuse();
 if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
 }
