@@ -406,6 +406,36 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 .lore .src{font-size:13px;color:var(--muted);border-top:1px solid var(--edge);padding-top:10px;margin-top:14px}
 .lore .src a{color:#cfe0ff}
 .lore .tagnew{display:inline-block;font:700 12px Figtree;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--edge);color:var(--muted);margin-bottom:8px}
+
+/* ---- results: depth meter, word list, pinned buttons ---- */
+.words .linkbtn{display:inline;border:0;background:none;color:#ffd77a;font:700 14px Figtree;text-decoration:underline;cursor:pointer;padding:2px 4px;margin-left:4px}
+.wordsall[hidden]{display:none}
+.wordsall{list-style:none;counter-reset:w;margin:10px 0 0;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.03)}
+.wordsall li{counter-increment:w;display:flex;align-items:baseline;gap:6px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.04)}
+.wordsall li::before{content:counter(w);font:700 11px Figtree;color:var(--muted);min-width:16px;text-align:right}
+.wordsall li b{font:700 13px Unbounded}.wordsall li span{margin-left:auto;font-size:12px;color:var(--muted)}
+.depthbox{margin:14px 0;padding:14px 16px 12px;border-radius:16px;border:1px solid var(--edge);background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 18%,transparent),rgba(255,255,255,.03));transition:background .4s}
+.depthbox .dtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}
+.depthbox small{display:block;font:700 11px Figtree;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.depthbox .dtop b{font:800 18px/1.2 Unbounded;color:#fff}
+.depthbox .dnum{text-align:right;white-space:nowrap}
+.depthbox .dnum b{display:inline-block;font:800 40px/1 Unbounded;font-variant-numeric:tabular-nums}
+.depthbox .dnum span{display:block;font:700 12px Figtree;color:var(--muted);margin-top:2px}
+.dmeter{display:flex;gap:4px;height:12px}
+.dmeter .seg{flex:1;position:relative;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.dmeter .seg.wide{flex:3}
+.dmeter .seg em{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:var(--c);box-shadow:0 0 10px var(--c)}
+.dmeter .seg.lock{background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 6px,rgba(255,255,255,.02) 6px 12px)}
+.dlabels{display:flex;gap:4px;margin-top:6px;font:700 11px Figtree;color:var(--muted);text-align:center}
+.tsec summary{cursor:pointer;list-style:none}
+.tsec summary::-webkit-details-marker{display:none}
+.tsec summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+.tsec[open] summary::after{transform:rotate(180deg)}
+.tsec .th{align-items:center}
+.tsec:not([open]){padding-bottom:12px}
+.modal .mrow.stick{position:sticky;bottom:-20px;margin:14px -22px -20px;padding:16px 22px 18px;background:linear-gradient(180deg,rgba(14,18,30,0),rgba(14,18,30,.96) 32%);z-index:2}
+@media(max-width:480px){.depthbox .dnum b{font-size:30px}.depthbox .dtop b{font-size:15px}}
+@media(max-width:560px){.modal .mrow.stick{flex-wrap:nowrap;gap:6px;padding:12px 14px 14px;margin:12px -22px -20px}.modal .mrow.stick .btn{flex:1;min-height:44px;padding:8px 6px;font-size:13.5px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -576,7 +606,19 @@ function setLimSound(on) {
 /* the radio dies: a crackle, then every sound in the game stops until you're through the door */
 function goSilent() { if (silent) return; sfx('crackle'); setTimeout(() => { if (phase !== 'play') return; silent = true; stopAmb(); }, 450); }
 function unSilence() { silent = false; }
+/* Liminality's background track. Set this to an audio file in this folder (one you have the rights to use) and it
+   streams on a loop instead of the built-in hum. Leave it null to use the built-in hum. */
+const AMB_FILE = null;   // e.g. 'liminal-ambience.mp3'
+let ambTrack = null;
 function startAmb() {
+  if (AMB_FILE) {
+    try {
+      if (!ambTrack) { ambTrack = new Audio(AMB_FILE); ambTrack.loop = true; ambTrack.preload = 'auto'; }
+      const a = ambTrack; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {});
+      clearInterval(a.fade); a.fade = setInterval(() => { a.volume = Math.min(0.55, a.volume + 0.03); if (a.volume >= 0.55) clearInterval(a.fade); }, 80);
+      amb = { track: a, nodes: [], t: 0 }; return;
+    } catch {}
+  }
   try {
     audio(); const t0 = actx.currentTime, out = actx.createGain(); out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(1, t0 + 2); out.connect(actx.destination);
     const nodes = [];
@@ -595,6 +637,7 @@ function startAmb() {
 }
 function stopAmb() {
   if (!amb) return; const a = amb; amb = null; clearTimeout(a.t);
+  if (a.track) { const t = a.track; clearInterval(t.fade); t.fade = setInterval(() => { t.volume = Math.max(0, t.volume - 0.05); if (t.volume <= 0) { clearInterval(t.fade); t.pause(); } }, 50); return; }
   try { const t0 = actx.currentTime; a.out.gain.cancelScheduledValues(t0); a.out.gain.setValueAtTime(a.out.gain.value, t0); a.out.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6); setTimeout(() => a.nodes.forEach((n) => { try { n.stop(); } catch {} }), 700); } catch {}
 }
 function setSoundIcon() { $('bSound').innerHTML = icon(soundOn ? 'sound' : 'mute', 20); $('bSound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off'); }
@@ -1179,37 +1222,59 @@ function shareText() {
   const good = entries.filter((e) => e.kind === 'rhyme'), z = Cave.zoneOfStep(good.length);
   return `Echo ${mode === 'daily' ? '#' + DAY : '∞'} · ${targets.map((w) => w.toUpperCase()).join(' → ')}\n${good.map((e) => sq[e.type]).join('') || '—'}\n${fmt(score)} pts · ${Cave.metres(good.length)} m deep · ${z.name}${bestMult > 1 ? ` · combo ×${bestMult}` : ''}`;
 }
+/* the colour of a depth: each Overworld zone has its own; the Underworld is red, Liminality is yellow */
+const depthColor = (k) => k <= 8 ? ZCOL[Cave.ZONES[k].id] : k < LIMK ? '#ff4a5e' : '#e8d982';
+const TOTALS = new Map();   // word -> how many rhymes it has (slow to work out, so it's done after the results appear)
 function showResult(fresh, secs) {
-  lastRes = [false, secs];
+  lastRes = [fresh, secs];
   const good = entries.filter((e) => e.kind === 'rhyme');
   const n = (t) => good.filter((e) => e.type === t).length;
   const secsT = targets.map((w, i) => {
     const Ti = E.makeTarget(w), mine = good.filter((e) => (e.ti || 0) === i), tails = new Set(mine.map((e) => e.tail));
-    const common = E.perfectRhymes(Ti, 3), all = E.allRhymes(Ti, 5, false), allW = new Set([...all.perfect, ...all.long, ...all.near].map((x) => x.w));
-    const total = allW.size + mine.filter((e) => !allW.has(e.tail)).length;
-    return { w, i, mine, common, total, found: mine.length, missed: common.filter((x) => !tails.has(x.w)).slice(0, 18) };
+    return { w, i, mine, found: mine.length, missed: E.perfectRhymes(Ti, 3).filter((x) => !tails.has(x.w)).slice(0, 18) };
   });
-  const totC = secsT.reduce((a, x) => a + x.total, 0), totF = secsT.reduce((a, x) => a + x.found, 0);
   const longest = good.slice().sort((a, b) => b.display.length - a.display.length)[0];
-  const z = Cave.zoneOfStep(good.length), zi = z.k;
+  const z = Cave.zoneOfStep(good.length), many = targets.length > 5, unlocked = mode !== 'daily' && (limUnlocked() || z.k >= LIMK);
+  const wordList = (ws) => ws.map((w) => esc(w.toUpperCase())).join(' → ');
+  // the depth meter: every Overworld zone, then the Underworld, then Liminality (or its lock)
+  const segs = Cave.ZONES.map((zz) => `<i class="seg" title="${esc(zz.name)}" style="--c:${ZCOL[zz.id]}"><em></em></i>`).join('')
+    + `<i class="seg wide" title="The Underworld" style="--c:#ff4a5e"><em></em></i>`
+    + (unlocked ? `<i class="seg wide" title="Liminality" style="--c:#e8d982"><em></em></i>` : `<i class="seg wide lock" title="?????"><em></em></i>`);
   open(`<h2 class="center">${fresh ? (endGame.won ? 'Bottom reached!' : 'Fuse out!') : (mode === 'daily' ? "Today's Echo" : 'Your Echo')}</h2>
-    <p class="center muted" style="margin:0">${targets.length > 1 ? `${targets.length} words: ` : 'Rhymes for '}<b style="color:#fff">${targets.map((w) => esc(w.toUpperCase())).join(' → ')}</b>${secs ? ` · lasted ${secs}s` : ''}</p>
+    <p class="center muted words" style="margin:0">${targets.length > 1 ? `${targets.length} words: ` : 'Rhymes for '}<b style="color:#fff">${many ? wordList(targets.slice(0, 4)) + ' → …' : wordList(targets)}</b>${secs ? ` · lasted ${secs}s` : ''}
+      ${many ? `<button class="linkbtn" id="allWords" aria-expanded="false">See all ${targets.length} words</button>` : ''}</p>
+    ${many ? `<ol class="wordsall" id="wordsAll" hidden>${secsT.map((x) => `<li><b>${esc(x.w.toUpperCase())}</b><span>${x.found} rhyme${x.found === 1 ? '' : 's'}</span></li>`).join('')}</ol>` : ''}
     <div class="big" id="bigScore">0</div><p class="center muted" style="margin:4px 0 0">points</p>
-    <div class="reach"><div><b>${zoneTitle(z)}</b><span>Deepest you reached · ${Cave.metres(good.length)} m down</span></div></div>
-    <div class="zones">${Cave.ZONES.map((zz, i) => `<i style="${i <= zi ? `background:${ZCOL[zz.id]};box-shadow:0 0 8px ${ZCOL[zz.id]}` : ''}" title="${zz.name}"></i>`).join('')}${zi >= 9 ? `<i class="uw" style="flex:2;background:linear-gradient(90deg,#ff2a4a,#ff6a7e)" title="Underworld"></i>` : ''}${zi >= LIMK ? `<i style="flex:2;background:#e8d982;box-shadow:0 0 8px #e8d982" title="Liminality"></i>` : ''}</div>
+    <div class="depthbox" id="depthBox">
+      <div class="dtop"><div><small>Deepest you reached</small><b id="dZone">${esc(zoneTitle(Cave.Z(0)))}</b></div><div class="dnum"><b id="dNum">0</b><span>m down</span></div></div>
+      <div class="dmeter" id="dMeter">${segs}</div>
+      <div class="dlabels"><span style="flex:9">The Overworld</span><span style="flex:3">The Underworld</span><span style="flex:3">${unlocked ? 'Liminality' : '?????'}</span></div>
+    </div>
     <div class="tally">${['perfect', 'long', 'mosaic', 'near', 'accent'].filter((t) => n(t)).map((t) => `<span class="tag t-${t}">${n(t)} ${t === 'accent' ? 'accent' : LABEL[t].toLowerCase()}</span>`).join('') || '<span class="muted">No rhymes this time</span>'}</div>
-    <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b>${totF}/${totC}</b><small>Rhymes found</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
+    <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b id="foundAll">${good.length}/…</b><small>Rhymes found</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
     ${longest ? `<p class="center">Longest rhyme: <b>${esc(longest.display)}</b></p>` : ''}
-    <p style="margin:16px 0 0"><b>Rhymes you could have used</b> <span class="muted">(most common first)</span></p>
-    ${secsT.map((x) => `<div class="tsec"><div class="th"><b>${esc(x.w.toUpperCase())}</b><span>${x.mine.length} rhyme${x.mine.length === 1 ? '' : 's'} · found ${x.found} of ${x.total} possible</span></div>
+    <p style="margin:16px 0 0"><b>Rhymes you could have used</b> <span class="muted">(most common first${many ? ', tap a word to open it' : ''})</span></p>
+    ${secsT.map((x) => `<details class="tsec"${many ? '' : ' open'}><summary class="th"><b>${esc(x.w.toUpperCase())}</b><span>${x.mine.length} rhyme${x.mine.length === 1 ? '' : 's'} · found ${x.found} of <i data-tot="${x.i}">…</i> possible</span></summary>
       <div class="missed">${x.missed.map((m) => `<span>${m.w}</span>`).join('') || '<span>You found every common one!</span>'}</div>
-      <button class="btn ghost sm" data-all="${x.i}">Show all rhymes for ${esc(x.w.toUpperCase())}</button></div>`).join('')}
-    <div class="mrow"><button class="btn gold" id="share">Copy result</button><button class="btn ghost" id="toMenu">Menu</button><button class="btn ghost" id="toView">See the cave</button></div>`);
+      <button class="btn ghost sm" data-all="${x.i}">Show all rhymes for ${esc(x.w.toUpperCase())}</button></details>`).join('')}
+    <div class="mrow stick"><button class="btn gold" id="share">Copy result</button><button class="btn ghost" id="toMenu">Menu</button><button class="btn ghost" id="toView">See the cave</button></div>`);
   zoneCountUp($('bigScore'), fresh);
+  if (many) $('allWords').onclick = () => { const o = $('wordsAll').hidden; $('wordsAll').hidden = !o; $('allWords').textContent = o ? 'Hide the word list' : `See all ${targets.length} words`; $('allWords').setAttribute('aria-expanded', o); };
   $('share').onclick = async () => { try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied!'; } catch { $('share').textContent = 'Copy blocked here'; } };
   $('toMenu').onclick = () => showMenu();
   $('toView').onclick = () => viewCave();
   document.querySelectorAll('[data-all]').forEach((b) => { b.onclick = () => showAll(+b.dataset.all); });
+  // count every possible rhyme a word at a time, without holding the screen up
+  let i = 0, totC = 0;
+  const next = () => {
+    if (!$('foundAll') || i >= secsT.length) { if ($('foundAll')) $('foundAll').textContent = `${good.length}/${totC}`; return; }
+    const x = secsT[i++];
+    if (!TOTALS.has(x.w)) { const all = E.allRhymes(E.makeTarget(x.w), 5, false), allW = new Set([...all.perfect, ...all.long, ...all.near].map((r) => r.w)); TOTALS.set(x.w, allW); }
+    const allW = TOTALS.get(x.w), tot = allW.size + x.mine.filter((e) => !allW.has(e.tail)).length; totC += tot;
+    const el = document.querySelector(`[data-tot="${x.i}"]`); if (el) el.textContent = tot;
+    setTimeout(next, 0);
+  };
+  setTimeout(next, 60);
 }
 function showAll(i) {
   const w = targets[i], R = E.allRhymes(E.makeTarget(w));
@@ -1219,22 +1284,39 @@ function showAll(i) {
     ${CATS.map(([k, name, sub]) => `<div class="catt"><i class="tag t-${k}" style="font-style:normal">${R[k].length}</i>${name}${sub ? `<span>${sub}</span>` : ''}</div>
       <div class="allw">${R[k].slice(0, 400).map((x) => `<span class="w-${k}${got.has(x.w) ? ' got' : ''}">${got.has(x.w) ? '✓ ' : ''}${esc(x.w)}${x.accent ? '<small> · accent</small>' : ''}</span>`).join('') || '<span class="muted" style="border:0">None for this word.</span>'}</div>`).join('')}
     <div class="mrow"><button class="btn gold" id="backRes">Back to results</button></div>`);
-  $('backRes').onclick = () => showResult(lastRes[0], lastRes[1]);
+  $('backRes').onclick = () => showResult(false, lastRes[1]);
 }
+/* the score, the depth number and the depth meter all count up together, rhyme by rhyme,
+   taking longer for deeper dives and slowing down towards the end */
 function zoneCountUp(el) {
   const good = entries.filter((e) => e.kind === 'rhyme'), N = good.length;
   const cum = [0]; good.forEach((e) => cum.push(cum[cum.length - 1] + e.points * (e.mult || 1)));
-  const paint = (k) => { const c = zc(Cave.Z(k)); el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`; };
-  let zone = 0; paint(0);
-  if (!N) { el.textContent = '0'; return; }
-  const t0 = performance.now(), dur = Math.min(4200, 700 + N * 140);
-  const f = (now) => {
-    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 2), x = e * N, i = Math.floor(x);
-    const v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i);
+  const segs = [...document.querySelectorAll('#dMeter .seg em')], dNum = $('dNum'), dZone = $('dZone'), box = $('depthBox');
+  const under = Cave.underFirst(), lim = Cave.limFirst(), lap = Cave.firstStep(LIMK + 24) - lim;
+  const fills = (x) => {
+    const f = Cave.ZONES.map((_, k) => { const a = Cave.firstStep(k), b = Cave.firstStep(k + 1); return Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a))); });
+    f.push(Math.max(0, Math.min(1, (x - under) / (lim - under)))); f.push(Math.max(0, Math.min(1, (x - lim) / lap))); return f;
+  };
+  const paint = (k) => {
+    const c = depthColor(k); el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`;
+    if (dNum) { dNum.style.color = mixWhite(c); dNum.style.textShadow = `0 0 18px ${c}`; dZone.textContent = zoneTitle(Cave.Z(k)); box.style.setProperty('--zc', c); }
+  };
+  const show = (x) => {
+    const i = Math.floor(x), v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i);
     el.textContent = fmt(Math.min(v, score));
+    if (dNum) { const m0 = Cave.metres(i), m1 = Cave.metres(Math.min(N, i + 1)); dNum.textContent = Math.round(i >= N ? Cave.metres(N) : m0 + (m1 - m0) * (x - i)).toLocaleString('en-GB'); }
+    fills(x).forEach((f, j) => { if (segs[j]) segs[j].style.width = (f * 100).toFixed(1) + '%'; });
+  };
+  let zone = 0, lastSfx = 0; paint(0); show(0);
+  if (!N) return;
+  const t0 = performance.now(), dur = Math.min(8000, 1000 + 1400 * Math.log2(1 + N / 8));
+  const f = (now) => {
+    if (!el.isConnected) return;
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), x = e * N;
+    show(x);
     const k = Cave.zoneOfStep(Math.min(N, Math.ceil(x))).k;
-    if (k > zone) { zone = k; paint(k); sfx('stage', Math.min(k, 16)); el.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
-    if (p < 1) requestAnimationFrame(f); else { el.textContent = fmt(score); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+    if (k > zone) { zone = k; paint(k); if (now - lastSfx > 110) { lastSfx = now; sfx('stage', Math.min(k, 16)); } for (const t of [el, dNum]) t && t.animate([{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+    if (p < 1) requestAnimationFrame(f); else { show(N); el.textContent = fmt(score); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
   };
   requestAnimationFrame(f);
 }
@@ -1394,6 +1476,7 @@ const paintAuto = () => { $('dAuto').textContent = `Autoplay: ${autoOn ? 'on' : 
 $('dAuto').onclick = () => { autoOn = !autoOn; paintAuto(); if (autoOn) autoPlay(); };
 $('dEnd').onclick = () => { if (!dev || phase !== 'play') return; clearTimeout(autoT); paused = false; deadline = performance.now(); endGame(); };
 setSoundIcon(); setPauseIcon(); showMenu(); drawFuse();
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { try { E.perfectRhymes(E.makeTarget('cat'), 1); } catch {} }, { timeout: 4000 });
 if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
 }
 </script>
