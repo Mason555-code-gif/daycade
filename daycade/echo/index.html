@@ -626,7 +626,7 @@ function goSilent() { if (silent) return; sfx('crackle'); setTimeout(() => { if 
 function unSilence() { silent = false; }
 /* Liminality's music: 4:20–8:20 of "liminal spaces // dark ambient music mix" by dreamscape (used with permission).
    Two copies take turns: a few seconds before one ends, the other starts from the top and they crossfade, so it never stops. */
-const AMB_FILE = 'liminal-ambience.mp3', AMB_VOL = 0.6, AMB_X = 8;
+const AMB_FILE = 'liminal-ambience.mp3', AMB_VOL = 1, AMB_X = 8;   // a bit louder than before (was 0.6)
 let music = null;
 function musicMake() {
   const deck = (i) => { const el = new Audio(AMB_FILE); el.preload = 'auto'; const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = i ? 0 : 1; src.connect(g); g.connect(music.bus); return { el, g }; };
@@ -754,7 +754,7 @@ $('depth').addEventListener('click', (e) => {
 function setZone(n) {
   const z = Cave.zoneOfStep(n), k = z.k;
   if (k > reachedK || n === 0) reachedK = n === 0 ? 0 : k;
-  if (!dev && !tut && k > deepK) { if (deepK < LIMK && k >= LIMK) setZone.unlocked = true; deepK = k; store.set('deep', k); }
+  if (!dev && !tut && k > deepK) { deepK = k; store.set('deep', k); }
   document.documentElement.style.setProperty('--zc', zc(z));
   $('zname').textContent = z.under || z.lim ? 'Layer ' + z.name : z.name; $('zdepth').textContent = Cave.metres(n) + ' m';
   renderDepth(k);
@@ -1059,11 +1059,14 @@ function start() {
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
 /* developer mode: pick a layer in the index to jump straight to it (the game pauses while you decide) */
 function teleportPrompt(k) {
-  if (busy && !held) return;
-  if (!held) pauseGame();
+  if (busy && !held) { teleportPrompt.pending = k; return; }   // mid-cutscene or word change: ask as soon as it's over
+  teleportPrompt.pending = null;
+  const wasHeld = held; if (!held) pauseGame(true);
   open(`<h2>Teleport?</h2><p>Teleport to <b>${esc(zoneLabel(Cave.Z(k), true))}</b>?</p><div class="mrow"><button class="btn gold" id="tpYes">Yes</button><button class="btn ghost" id="tpNo">No</button></div>`);
-  $('tpYes').onclick = () => { $('back').classList.remove('show'); teleport(k); resumeGame(); };
-  $('tpNo').onclick = () => { $('back').classList.remove('show'); resumeGame(); };
+  const back = () => { if (!wasHeld) resumeGame(); };   // ×, Esc or tapping outside: back to the game
+  close.after = back;
+  $('tpYes').onclick = () => { close.after = null; $('back').classList.remove('show'); teleport(k); back(); };
+  $('tpNo').onclick = () => { close(); };
 }
 function teleport(k) {
   const n = Cave.firstStep(k); stepOffset += n - depthSteps();
@@ -1072,7 +1075,6 @@ function teleport(k) {
   unSilence(); freshWord(); idxHome(); drawFuse(); renderStreak();
 }
 function descend(r, m) {
-  idxHome();
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
   const kn = Cave.zoneOfStep(n).k;
   if (Cave.isOmega(kn) && !tut) {
@@ -1089,7 +1091,7 @@ function unfreeze() { if (!paused) return; paused = false; deadline = performanc
 // no typing during cutscenes, countdowns and pauses: the input, the Echo button and the game keyboard all lock
 function lockInput(on) { $('inp').disabled = on; $('go').disabled = on; document.body.classList.toggle('locked', on); if (!on && (phase === 'play' || phase === 'tutorial') && !useGkb) $('inp').focus(); }
 function clearHolds() {
-  busy = false; held = false; wantPause = false; pendingSwitch = false; clearTimeout(countdown.t); clearTimeout(worldSwitch.t); stopAmb();
+  busy = false; held = false; wantPause = false; pendingSwitch = false; close.after = null; teleportPrompt.pending = null; clearTimeout(countdown.t); clearTimeout(worldSwitch.t); stopAmb();
   $('pause').classList.remove('show'); $('cd').classList.remove('go'); spotlight(false); scrim(false); document.body.classList.remove('cine', 'locked', 'canpause'); setPauseIcon();
 }
 /* back to play: the game picks up exactly where it froze */
@@ -1099,6 +1101,7 @@ function resumePlay() {
   busy = false; unfreeze(); lockInput(false); setPauseIcon();
   setLimSound(!!Cave.zoneOfStep(depthSteps()).lim);           // Liminality's own sound starts once you're back in control
   if (pendingSwitch) { pendingSwitch = false; return switchTarget(); }
+  if (teleportPrompt.pending != null && dev) return teleportPrompt(teleportPrompt.pending);
   if (wantPause) { wantPause = false; pauseGame(); }
 }
 /* a big 3-2-1 in the middle of the screen before the game starts again */
@@ -1134,7 +1137,7 @@ function worldSwitch(z) {
     if (into === 'door') showZone(z.k);
     freshWord(); pendingSwitch = false;                                   // every new world (and every trip through the door) starts with a new word
     banner(z); scrim(true);                                               // the background stays dark so the title can be read
-    if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('liminal'), 120); if (setZone.unlocked) { setZone.unlocked = false; alertMsg('????? is now LIMINALITY<small>Unlocked forever</small>'); } }
+    if (into === 'lim') { Cave.burst('#e8d982', true); setTimeout(() => sfx('liminal'), 120); }
     // the game is still frozen here: nothing moves and you can't type
     const go = () => { scrim(false); unSilence(); countdown(resumePlay); };
     if (!cuts) return wait(into === 'door' ? 1200 : 2000, go);
@@ -1175,12 +1178,13 @@ function sliceFuse(cut, done) {
   }, 800);
 }
 /* ---------------- pause ---------------- */
-function pauseGame() {
+function pauseGame(quiet) {
   if (phase !== 'play' || held || tut) return;
   if (busy) { wantPause = true; return; }
   busy = true; held = true; freeze(); lockInput(true); stopAmb();
   $('pauseNote').textContent = mode === 'daily' ? 'Your fuse and combo are frozen. Ending the game now finishes today’s Echo.' : 'Your fuse and combo are frozen.';
-  $('pause').classList.add('show'); setPauseIcon(); sfx('info');
+  if (!quiet) { $('pause').classList.add('show'); sfx('info'); }   // quiet: the same pause, with nothing on screen (the teleport question uses it)
+  setPauseIcon();
 }
 function resumeGame() {
   if (!held || phase !== 'play') return;
@@ -1399,7 +1403,7 @@ function countUp(el, to) {
 
 /* ---------------- modals ---------------- */
 function open(html) { $('modal').innerHTML = '<button class="x" aria-label="Close" data-close>×</button>' + html; $('back').classList.add('show'); $('modal').scrollTop = 0; $('modal').querySelector('button:not(.x)')?.focus({ preventScroll: true }); }
-function close() { $('back').classList.remove('show'); if (phase === 'play' || phase === 'tutorial') $('inp').focus(); else if (phase === 'over' && !document.body.classList.contains('viewing')) viewCave(); }
+function close() { $('back').classList.remove('show'); if (close.after) { const f = close.after; close.after = null; f(); } if (phase === 'play' || phase === 'tutorial') $('inp').focus(); else if (phase === 'over' && !document.body.classList.contains('viewing')) viewCave(); }
 function showHelp() {
   open(`<h2>How to play</h2>
   <p>A word appears at the cave mouth. <b>Type words that rhyme with it</b> before your fuse burns out. Each rhyme echoes you one step deeper into the cave and gets carved into its walls. Good rhymes add time to the fuse.</p>

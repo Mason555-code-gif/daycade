@@ -66,6 +66,7 @@ function makeEngine(raw) {
     for (const t of tk) { if (isV(t)) { if (cur !== null) g.push(cur); g.push(t); cur = ''; } else cur += (FAM[t] || t) + '.'; }
     g.push(cur || ''); return g;
   }
+  const loose = (c) => (c === 'CH' ? 'SH' : c);   // CH (and JH, already folded into it) sits right next to SH
   function isNear(a, b) {
     if (a === b) return false;
     const A = groups(a), B = groups(b);
@@ -73,8 +74,9 @@ function makeEngine(raw) {
     for (let i = 0; i < A.length; i++) {
       if (i % 2 === 0) { if (A[i] !== B[i]) return false; continue; }
       if (A[i] === B[i]) continue;
-      // a consonant cluster in the middle may differ if the two still share a sound: menTION / secTION (n-sh, k-sh)
-      if (i !== A.length - 1) { const X = A[i].split('.').filter(Boolean), Y = B[i].split('.').filter(Boolean); if (X.length && Y.length && X.some((c) => Y.includes(c))) continue; return false; }
+      // a consonant cluster in the middle may differ if the two still share a sound: menTION / secTION (n-sh, k-sh),
+      // and "ch" and "sh" count as the same sound there: kiTCHen / miSSion
+      if (i !== A.length - 1) { const X = A[i].split('.').filter(Boolean).map(loose), Y = B[i].split('.').filter(Boolean).map(loose); if (X.length && Y.length && X.some((c) => Y.includes(c))) continue; return false; }
       const strip = (s) => s.replace(/(T\.|S\.)$/, '');
       if (!(strip(A[i]) === B[i] || strip(B[i]) === A[i] || (strip(A[i]) === strip(B[i]) && strip(A[i]) !== A[i] && strip(B[i]) !== B[i]))) return false;
     }
