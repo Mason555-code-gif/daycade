@@ -52,3 +52,8 @@ The site is static except for Anglerithm's AI endpoint. On [Vercel](https://verc
 3. Optional: set `ANGLERITHM_MODEL` to change the model (default `claude-opus-5-5`; `claude-haiku-5-5` is cheaper).
 
 If the endpoint is unavailable, Anglerithm falls back to its built-in offline questions.
+
+## Credits
+
+- Echo's music in Liminality (`daycade/echo/liminal-ambience.mp3`) is a looped excerpt of "liminal spaces // dark ambient music mix" by dreamscape, used with permission. It is not covered by this repository's code licence.
+- Echo's lore for layers −5 and −6 quotes the [Backrooms Wiki](https://backrooms-wiki.wikidot.com/) ("Level 0" by DivineAtlas, DrAkimoto and RobertGoerman; "Level 37" by egglord), licensed CC BY-SA 3.0.

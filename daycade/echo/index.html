@@ -405,6 +405,7 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 .lore p{color:#d7e2f2}
 .lore .src{font-size:13px;color:var(--muted);border-top:1px solid var(--edge);padding-top:10px;margin-top:14px}
 .lore .src a{color:#cfe0ff}
+.modal .credit{font-size:12.5px;color:var(--muted);margin:14px 0 0;border-top:1px solid var(--edge);padding-top:10px}
 .lore .tagnew{display:inline-block;font:700 12px Figtree;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--edge);color:var(--muted);margin-bottom:8px}
 
 /* ---- results: depth meter, word list, pinned buttons ---- */
@@ -608,15 +609,21 @@ function goSilent() { if (silent) return; sfx('crackle'); setTimeout(() => { if 
 function unSilence() { silent = false; }
 /* Liminality's background track. Set this to an audio file in this folder (one you have the rights to use) and it
    streams on a loop instead of the built-in hum. Leave it null to use the built-in hum. */
-const AMB_FILE = null;   // e.g. 'liminal-ambience.mp3'
+// an excerpt of "liminal spaces // dark ambient music mix" by dreamscape, used with permission, looped seamlessly
+const AMB_FILE = 'liminal-ambience.mp3', AMB_VOL = 0.6;
 let ambTrack = null;
 function startAmb() {
   if (AMB_FILE) {
     try {
-      if (!ambTrack) { ambTrack = new Audio(AMB_FILE); ambTrack.loop = true; ambTrack.preload = 'auto'; }
-      const a = ambTrack; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {});
-      clearInterval(a.fade); a.fade = setInterval(() => { a.volume = Math.min(0.55, a.volume + 0.03); if (a.volume >= 0.55) clearInterval(a.fade); }, 80);
-      amb = { track: a, nodes: [], t: 0 }; return;
+      audio();
+      // played through the game's own audio, so its volume and fades work everywhere (iPads ignore a plain audio volume)
+      if (!ambTrack) { const el = new Audio(AMB_FILE); el.loop = true; el.preload = 'auto'; const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = 0.0001; src.connect(g); g.connect(actx.destination); ambTrack = { el, g }; }
+      const { el, g } = ambTrack, t0 = actx.currentTime; clearTimeout(ambTrack.stopT);
+      g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t0); g.gain.exponentialRampToValueAtTime(AMB_VOL, t0 + 2.5);
+      const p = el.play();
+      // some browsers only let it start after a tap or key press: if so, it starts on the next one
+      if (p && p.catch) p.catch(() => { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); if (amb && amb.track) el.play().catch(() => {}); }; addEventListener('pointerdown', go); addEventListener('keydown', go); });
+      amb = { track: ambTrack, nodes: [], t: 0 }; return;
     } catch {}
   }
   try {
@@ -637,7 +644,11 @@ function startAmb() {
 }
 function stopAmb() {
   if (!amb) return; const a = amb; amb = null; clearTimeout(a.t);
-  if (a.track) { const t = a.track; clearInterval(t.fade); t.fade = setInterval(() => { t.volume = Math.max(0, t.volume - 0.05); if (t.volume <= 0) { clearInterval(t.fade); t.pause(); } }, 50); return; }
+  if (a.track) {
+    try { const { el, g } = a.track, t0 = actx.currentTime; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+      clearTimeout(a.track.stopT); a.track.stopT = setTimeout(() => { if (!amb) el.pause(); }, 700); } catch {}
+    return;
+  }
   try { const t0 = actx.currentTime; a.out.gain.cancelScheduledValues(t0); a.out.gain.setValueAtTime(a.out.gain.value, t0); a.out.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6); setTimeout(() => a.nodes.forEach((n) => { try { n.stop(); } catch {} }), 700); } catch {}
 }
 function setSoundIcon() { $('bSound').innerHTML = icon(soundOn ? 'sound' : 'mute', 20); $('bSound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off'); }
@@ -1351,6 +1362,7 @@ function showHelp() {
     <li>Every 8 rhymes the echo changes: you get a <b>new word</b>, your fuse is topped up to at least 20s, and the fuse pauses while the new word arrives. Your combo carries on.</li>
     <li>Need a break? Press <b>pause</b> at the top left (or Esc). The game counts down from 3 before it starts again.</li>
   </ul>
+  <p class="credit">Music in Liminality: an excerpt of “liminal spaces // dark ambient music mix” by dreamscape, used with permission.</p>
   <div class="mrow"><button class="btn gold" id="hTut">Play the tutorial</button><button class="btn ghost" data-close>Got it</button></div>`);
   $('hTut').onclick = () => { close(); startTutorial(); };
 }
