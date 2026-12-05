@@ -171,3 +171,36 @@ body.theme-hub{transition:background-color .8s}
   .wk .cl{height:26px}
   .hero{padding-top:14px}
 }
+
+/* ---------- the flagship (Echo): a big feature card under the hero ---------- */
+.flagship{position:relative;overflow:hidden;border-radius:22px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);min-height:560px;margin-bottom:46px;
+  box-shadow:0 30px 80px -40px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.06);background:#07080d}
+.flagship .fart{position:absolute;inset:0;width:100%;height:100%;display:block}
+.flagship .fbody{position:relative;z-index:1;max-width:620px;padding:34px 36px 32px}
+.flagship .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flagship .tag{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink)}
+.flagship .tag.flag{background:linear-gradient(180deg,#ffe48a,#ffb72e);color:#1a1300;border-color:transparent}
+.flagship .st{font-size:13px;color:var(--muted);margin-left:auto}
+.flagship .st.done{color:#7dffb0}
+.flagship .ftitle{font-family:Unbounded,var(--display);font-weight:800;font-size:clamp(64px,11vw,128px);line-height:.92;letter-spacing:-.03em;margin:18px 0 10px;color:#fff;
+  text-shadow:0 0 40px rgba(255,214,120,.55),0 0 2px #fff}
+.flagship .flead{font-size:21px;line-height:1.45;font-weight:600;color:var(--ink);margin:0 0 12px;max-width:34ch}
+.flagship .fdesc{font-size:15.5px;line-height:1.6;color:var(--muted);margin:0 0 20px;max-width:58ch}
+.flagship .tiers{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.flagship .tiers li{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(10,11,18,.62);border:1px solid var(--line);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.flagship .tiers b{font-family:Unbounded,var(--display);font-weight:800;font-size:28px;line-height:1;text-align:center}
+.flagship .tiers .tn{display:block;font-weight:700;font-size:15px;color:var(--ink)}
+.flagship .tiers .tw{display:block;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.flagship .tiers .over b{color:#7fdcff}.flagship .tiers .under b{color:#ff6a7e}.flagship .tiers .lim b{color:#e8d982}.flagship .tiers .inf b{color:#ffcf3f;font-size:34px}
+.flagship .tiers .lim .tn{letter-spacing:.3em}
+.flagship .fnote{font-size:15px;color:var(--ink);margin:0 0 22px}
+.flagship .fnote b{font-family:Unbounded,var(--display);font-weight:800;color:#ffcf3f;font-size:18px}
+.flagship .acts{display:flex;gap:10px;flex-wrap:wrap}
+.flagship .acts .btn:not(.ghost){background:linear-gradient(180deg,#ffe48a,#ffb72e);color:#1a1300;font-size:17px;padding:15px 26px}
+@media (max-width:820px){
+  .flagship{min-height:0}
+  .flagship .fbody{padding:24px 20px 24px;max-width:none}
+  .flagship .flead{font-size:18px}
+  .flagship .st{margin-left:0;width:100%}
+}

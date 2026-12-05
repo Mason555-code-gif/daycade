@@ -39,10 +39,12 @@ function makeEngine(raw) {
   const rimeKey = (tk) => merge(tk.slice(rimeIdx(tk))).map(normV).join(' ');
   const syllables = (tk) => tk.filter(isV).length;
 
-  // British-ish variant: BATH words take the "father" vowel; R after a vowel goes silent.
-  function uk(tk, word) {
+  // British-ish variants: R after a vowel goes silent. In the South, BATH words take the "father" vowel;
+  // in the North, the STRUT vowel is the same as FOOT, so dull rhymes with bull and cut with put.
+  function uk(tk, word, north) {
     let out = tk.slice();
-    if (word && BATH.has(word)) { const i = out.indexOf('AE1'); if (i >= 0) out[i] = 'AA1'; }
+    if (!north && word && BATH.has(word)) { const i = out.indexOf('AE1'); if (i >= 0) out[i] = 'AA1'; }
+    if (north) out = out.map((t) => (t === 'AH1' ? 'UH1' : t));
     const res = [];
     for (let i = 0; i < out.length; i++) {
       const t = out[i];
@@ -102,6 +104,9 @@ function makeEngine(raw) {
   const clean = (s) => String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z\s-]/g, ' ').replace(/-/g, ' ').trim().split(/\s+/).filter(Boolean);
 
   // quick+sand, moon+light: the target word with a real word stuck on the front
+  // the same word in another spelling: colour/color, organise/organize, theatre/theater, travelled/traveled
+  const spellKey = (w) => w.replace(/our(s|ed|ing|ful|less|ite|ites|er|ers)?$/, 'or$1').replace(/is(e|es|ed|ing|er|ers|ation|ations)$/, 'iz$1').replace(/ys(e|es|ed|ing)$/, 'yz$1')
+    .replace(/([bt])re(s|d)?$/, '$1er$2').replace(/ll(ed|ing|er|ers)$/, 'l$1').replace(/ogue(s)?$/, 'og$1').replace(/mme(s)?$/, 'm$1').replace(/ence(s)?$/, 'ense$1').replace(/^grey/, 'gray').replace(/^cheque/, 'check');
   const isCompoundOf = (w, t) => w.length > t.length && w.endsWith(t) && W.has(w.slice(0, -t.length)) && w.length - t.length >= 3 &&
     W.get(w).prons.some((p) => W.get(t).prons.some((q) => p.join(' ').endsWith(q.join(' '))));
 
@@ -109,7 +114,7 @@ function makeEngine(raw) {
   function makeTarget(word) {
     const e = W.get(word);
     const prons = e.prons;
-    return { word, prons, keys: new Set(prons.map(rimeKey)), ukKeys: new Set(prons.map((p) => rimeKey(uk(p, word)))), flat: new Set(prons.map((p) => p.join(' '))) };
+    return { word, prons, keys: new Set(prons.map(rimeKey)), ukKeys: new Set(prons.map((p) => rimeKey(uk(p, word)))), nKeys: new Set(prons.map((p) => rimeKey(uk(p, word, true)))), flat: new Set(prons.map((p) => p.join(' '))) };
   }
 
   const RANK = { mosaic: 6, long: 5, perfect: 4, near: 3, accent: 2, none: 0 };
@@ -132,7 +137,7 @@ function makeEngine(raw) {
     const last = ws[ws.length - 1];
     // the target itself, a soundalike of it, or a word built on it (quicksand) is not a rhyme
     const lastE = W.get(last);
-    if (last === target.word || lastE.prons.some((p) => target.flat.has(p.join(' '))) || isCompoundOf(last, target.word))
+    if (last === target.word || spellKey(last) === spellKey(target.word) || isCompoundOf(last, target.word))
       return { kind: 'same', display, fixed };
     // every pronunciation combination (capped)
     let combos = [[]];
@@ -146,11 +151,11 @@ function makeEngine(raw) {
       const ri = rimeIdx(tk), lastStart = starts[starts.length - 1];
       const mosaic = ws.length > 1 && ri < lastStart;
       const key = rimeKey(tk);
-      const ukKey = rimeKey(uk(tk, ws.length === 1 ? ws[0] : null));
+      const ukKey = rimeKey(uk(tk, ws.length === 1 ? ws[0] : null)), nKey = rimeKey(uk(tk, null, true));
       let type = 'none';
       if (target.keys.has(key)) type = mosaic ? 'mosaic' : (syllables(c[c.length - 1].p) >= 3 ? 'long' : 'perfect');
       else if ([...target.keys].some((k) => isNear(k, key))) type = 'near';
-      else if (target.ukKeys.has(ukKey)) type = 'accent';
+      else if (target.ukKeys.has(ukKey) || target.nKeys.has(nKey)) type = 'accent';
       if (opts.hard && (type === 'near' || type === 'accent')) type = 'none';
       if (RANK[type] > RANK[best.type]) best = { type, mosaic };
     }
@@ -167,13 +172,13 @@ function makeEngine(raw) {
     if (IX) return IX;
     const items = [], byKey = new Map();
     for (const [w, e] of W) {
-      const it = { w, lv: e.lv, keys: e.prons.map(rimeKey), uks: e.prons.map((p) => rimeKey(uk(p, w))), syl: e.prons.map(syllables), flat: e.prons.map((p) => p.join(' ')) };
+      const it = { w, lv: e.lv, keys: e.prons.map(rimeKey), uks: e.prons.map((p) => rimeKey(uk(p, w))), nks: e.prons.map((p) => rimeKey(uk(p, null, true))), syl: e.prons.map(syllables), flat: e.prons.map((p) => p.join(' ')) };
       items.push(it);
       for (const k of new Set(it.keys)) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(it); }
     }
     return (IX = { items, byKey });
   }
-  const skip = (it, target, maxLv) => it.lv > maxLv || it.w === target.word || (it.w.endsWith(target.word) && isCompoundOf(it.w, target.word)) || it.flat.some((f) => target.flat.has(f));
+  const skip = (it, target, maxLv) => it.lv > maxLv || it.w === target.word || spellKey(it.w) === spellKey(target.word) || (it.w.endsWith(target.word) && isCompoundOf(it.w, target.word));
   function perfectRhymes(target, maxLv = 5) {
     const ix = index(), seen = new Set(), out = [];
     for (const k of target.keys) for (const it of ix.byKey.get(k) || []) if (!seen.has(it) && !skip(it, target, maxLv)) { seen.add(it); out.push({ w: it.w, lv: it.lv, syl: it.syl[0] }); }
@@ -190,7 +195,7 @@ function makeEngine(raw) {
       const pi = it.keys.findIndex((k) => target.keys.has(k));
       if (pi >= 0) out[it.syl[pi] >= 3 ? 'long' : 'perfect'].push({ w: it.w, lv: it.lv });
       else if (it.keys.some((k) => nearKeys.has(k))) out.near.push({ w: it.w, lv: it.lv });
-      else if (it.uks.some((k) => target.ukKeys.has(k))) out.near.push({ w: it.w, lv: it.lv, accent: true });
+      else if (it.uks.some((k) => target.ukKeys.has(k)) || it.nks.some((k) => target.nKeys.has(k))) out.near.push({ w: it.w, lv: it.lv, accent: true });
     }
     if (!withMosaic) { for (const k in out) out[k].sort((a, b) => a.lv - b.lv || a.w.localeCompare(b.w)); return out; }
     // mosaic examples: a word plus a little unstressed word, rhyming across the gap
