@@ -169,6 +169,11 @@ function drawSky(t) {
   // clouds
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.006) % 1.3 - 0.15) * W, cy = sy(-ENT + 70 + i * 38); ctx.beginPath(); ctx.ellipse(cx, cy, 46, 12, 0, 0, 7); ctx.ellipse(cx + 26, cy - 8, 30, 12, 0, 0, 7); ctx.ellipse(cx - 24, cy - 4, 24, 9, 0, 0, 7); ctx.fill(); }
+  // gulls gliding over the cliff
+  ctx.strokeStyle = 'rgba(52,64,76,.85)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const x = (((i * 0.37 + t * (0.012 + i * 0.004)) % 1.2) - 0.1) * W, y = sy(-ENT + 40 + i * 46) + Math.sin(t * 0.9 + i * 2) * 6, f = Math.sin(t * (3 + i * 0.4) + i) * 3, s2 = 7 - i;
+    ctx.beginPath(); ctx.moveTo(x - s2, y - f * 0.6); ctx.quadraticCurveTo(x - s2 * 0.4, y - 3 - f, x, y); ctx.quadraticCurveTo(x + s2 * 0.4, y - 3 - f, x + s2, y - f * 0.6); ctx.stroke(); }
+  ctx.lineCap = 'butt';
   // distant sea
   const sg = ctx.createLinearGradient(0, hz, 0, sy(-60));
   sg.addColorStop(0, '#3aa6d6'); sg.addColorStop(1, '#0d5b85');
@@ -176,54 +181,160 @@ function drawSky(t) {
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
   for (let i = 0; i < 7; i++) { const yy = hz + 8 + i * i * 6; ctx.beginPath(); for (let x = 0; x <= W; x += 12) ctx.lineTo(x, yy + Math.sin(x * 0.05 + t * 1.6 + i) * (1 + i * 0.4)); ctx.stroke(); }
 }
+/* ---------- the way in: a rocky island cliff with a sea cave in it ----------
+   The still parts (rock, mouth, dripstones, turf, bushes) are drawn once per screen size; grass, vines, drips,
+   the light on the cave roof and the surf move every frame. Nothing here uses Math.random while playing. */
+let CLIFF = null;
+function makeNoise(seed) {
+  const R = rng(seed), P = new Uint8Array(512), G = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { P[i] = i; G[i] = R(); }
+  for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)), k = P[i]; P[i] = P[j]; P[j] = k; }
+  for (let i = 0; i < 256; i++) P[i + 256] = P[i];
+  const v = (x, y) => G[P[P[x & 255] + (y & 255)]], sm = (t) => t * t * (3 - 2 * t);
+  const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = sm(x - xi), w = sm(y - yi), a = v(xi, yi), b = v(xi + 1, yi), c = v(xi, yi + 1), d = v(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; };
+  return (x, y, oct) => { let s = 0, amp = 0.5, f = 1, nm = 0; for (let o = 0; o < oct; o++) { s += amp * n(x * f + o * 17.3, y * f); nm += amp; amp *= 0.5; f *= 2.03; } return s / nm; };
+}
+function cliffShape() {
+  const top = -ENT + 250, mouthTop = -ENT * 0.58, base = 40;
+  const cl = AX(ZONES[1].frac + noise(0, 1.3)), cr = AX(1 - ZONES[1].frac - noise(0, 4.7)), mx = (cl + cr) / 2, rx = Math.min((cr - cl) / 2, Math.max(W * 0.18, 105)), xl = mx - rx, xr = mx + rx;
+  const R = rng(5150), ph = [R() * 6, R() * 6, R() * 6];
+  // the cliff's top edge: rolling and rocky, a little higher over the cave
+  const edge = (x) => top + Math.sin(x * 0.011 + ph[0]) * 10 + Math.sin(x * 0.037 + ph[1]) * 5 + Math.sin(x * 0.13 + ph[2]) * 2 - 12 * Math.exp(-(((x - mx) / (rx * 1.3)) ** 2));
+  // the mouth: an uneven arch, wider at the waterline, its roof bumpy with rock
+  const crown = Math.max(mouthTop, top + 64), shoulder = crown + Math.min(rx * 0.75, (base - crown) * 0.45), mouth = [];
+  for (let i = 0; i <= 18; i++) { const y = base - (base - shoulder) * (i / 18); mouth.push([xl + Math.sin(y * 0.045 + 1) * 6 + Math.sin(y * 0.13) * 3 - (1 - i / 18) * 10, y]); }
+  for (let i = 1; i < 40; i++) { const a = Math.PI - (i / 40) * Math.PI, wob = 1 + Math.sin(a * 7 + 0.6) * 0.03 + Math.sin(a * 13 + 2) * 0.018;
+    mouth.push([mx + Math.cos(a) * rx * wob, shoulder - Math.sin(a) * (shoulder - crown) * wob]); }
+  for (let i = 18; i >= 0; i--) { const y = base - (base - shoulder) * (i / 18); mouth.push([xr + Math.sin(y * 0.05 + 3) * 6 + Math.sin(y * 0.11 + 1) * 3 + (1 - i / 18) * 10, y]); }
+  // dripstones hang from the roof; longest near the middle
+  const drips = [];
+  for (let i = 0; i < 40; i++) { const p = mouth[19 + i]; if (!p || R() < 0.32) continue; const mid = 1 - Math.abs(p[0] - mx) / rx;
+    drips.push({ x: p[0] + (R() - 0.5) * 6, y: p[1] - 2, len: 10 + mid * 46 * (0.45 + R() * 0.75), w: 5 + R() * 7 + mid * 5, ph: R() * 9, per: 2.6 + R() * 3.4 }); }
+  return { top, mouthTop, base, xl, xr, mx, rx, edge, mouth, drips, shoulder, crown, R };
+}
+function buildCliff() {
+  const S = cliffShape(), y0 = S.top - 70, y1 = S.base + 20, cvs = document.createElement('canvas');
+  cvs.width = Math.ceil(W * dpr); cvs.height = Math.ceil((y1 - y0) * dpr);
+  const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, -y0 * dpr);   // draws in world coordinates
+  const R = S.R, addMouth = () => { S.mouth.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }, mouthPath = () => { c.beginPath(); addMouth(); };
+  const facePath = () => { c.beginPath(); c.moveTo(0, S.base + 20); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W)) + 6); c.lineTo(W, S.base + 20); c.closePath(); };
+  // the rock face, warm where the low sun reaches it
+  c.save(); facePath(); addMouth(); c.clip('evenodd');
+  let g = c.createLinearGradient(0, S.top, 0, S.base); g.addColorStop(0, '#8a948f'); g.addColorStop(0.25, '#6c787b'); g.addColorStop(0.65, '#4a575e'); g.addColorStop(1, '#2b373e');
+  c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
+  g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(10,18,28,.28)'); g.addColorStop(0.55, 'rgba(10,18,28,0)'); g.addColorStop(0.85, 'rgba(255,214,160,.10)'); g.addColorStop(1, 'rgba(255,214,160,.16)');
+  c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
+  // the rock itself: lumpy, layered, cracked and lit from the sun's side, made from noise at half resolution
+  { const N = makeNoise(77), sc = 2, tw = Math.ceil(W / sc), th = Math.ceil((y1 - y0) / sc), hgt = new Float32Array(tw * th), lich = new Float32Array(tw * th), tnt = new Float32Array(tw * th);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const X = i * sc, Y = y0 + j * sc, big = N(X * 0.010, Y * 0.014, 5), fine = N(X * 0.07 + 31, Y * 0.07, 2);
+      const layer = Math.sin((Y + big * 70 + N(X * 0.003, 9, 2) * 50) * 0.075);
+      const crack = 1 - Math.abs(N(X * 0.009 + 5, Y * 0.0035, 2) * 2 - 1), tint = N(X * 0.004 + 90, Y * 0.006, 2);
+      hgt[j * tw + i] = big * 0.75 + fine * 0.2 + (layer > 0.55 ? (layer - 0.55) * 0.35 : 0) - (layer > 0.94 ? 0.12 : 0) - (crack > 0.992 ? 0.06 : 0);
+      lich[j * tw + i] = N(X * 0.03 + 50, Y * 0.03, 3); tnt[j * tw + i] = tint;
+    }
+    const tex = document.createElement('canvas'); tex.width = tw; tex.height = th; const tc = tex.getContext('2d'), img = tc.createImageData(tw, th), D = img.data;
+    const TOP = [139, 147, 143], MID = [92, 104, 108], BOT = [44, 56, 64], WEED = [36, 62, 50], LICH = [160, 172, 110];
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const k = j * tw + i, X = i * sc, Y = y0 + j * sc, f = Math.max(0, Math.min(1, (Y - S.top) / (S.base - S.top)));
+      const dx = hgt[k + (i < tw - 1 ? 1 : 0)] - hgt[k - (i > 0 ? 1 : 0)], dy = hgt[k + (j < th - 1 ? tw : 0)] - hgt[k - (j > 0 ? tw : 0)];
+      const shade = Math.max(0.35, Math.min(1.45, 0.92 - dx * 2.6 - dy * 3.2 + (hgt[k] - 0.5) * 0.5));
+      let col = f < 0.45 ? TOP.map((v, q) => v + (MID[q] - v) * (f / 0.45)) : MID.map((v, q) => v + (BOT[q] - v) * ((f - 0.45) / 0.55));
+      if (lich[k] > 0.7 && f < 0.6) col = col.map((v, q) => v + (LICH[q] - v) * Math.min(0.3, (lich[k] - 0.7) * 1.6));          // lichen
+      if (Y > S.base - 70) col = col.map((v, q) => v + (WEED[q] - v) * Math.min(0.75, (Y - (S.base - 70)) / 70));               // wet weed at the tide line
+      const tint = tnt[k]; col = col.map((v, q) => v * (0.9 + tint * 0.2) + (q === 0 ? (tint - 0.5) * 14 : q === 2 ? (0.5 - tint) * 12 : 0));                      // warmer and cooler patches
+      const warm = Math.max(0, (X / W - 0.55) * 0.25);                                                                          // the low sun, from the right
+      D[k * 4] = Math.min(255, col[0] * shade * (1 + warm * 0.9)); D[k * 4 + 1] = Math.min(255, col[1] * shade * (1 + warm * 0.55)); D[k * 4 + 2] = Math.min(255, col[2] * shade * (1 + warm * 0.2)); D[k * 4 + 3] = 255;
+    }
+    tc.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(tex, 0, y0, tw * sc, th * sc); }
+  g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(8,14,24,.25)'); g.addColorStop(0.5, 'rgba(8,14,24,0)'); c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
+  c.restore();
+  // the mouth: dark and deep, lit a little by the sea from below
+  c.save(); mouthPath(); c.clip();
+  g = c.createLinearGradient(0, S.crown, 0, S.base); g.addColorStop(0, '#1d2a31'); g.addColorStop(0.35, '#0d161c'); g.addColorStop(0.8, '#0a1419'); g.addColorStop(1, '#123040');
+  c.fillStyle = g; c.fillRect(S.xl - 40, S.crown - 10, S.xr - S.xl + 80, S.base - S.crown + 30);
+  const rg = c.createRadialGradient(S.mx, S.shoulder + 60, 10, S.mx, S.shoulder + 60, S.rx); rg.addColorStop(0, 'rgba(0,0,0,.6)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = rg; c.fillRect(S.xl - 40, S.crown - 10, S.xr - S.xl + 80, S.base - S.crown + 30);                                        // the tunnel going back into the dark
+  c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 34 * dpr; c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,.55)'; mouthPath(); c.stroke(); c.shadowBlur = 0;   // a soft shadow inside the rim
+  c.restore();
+  c.lineWidth = 2.5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,236,200,.16)'; c.beginPath(); S.mouth.slice(26, 56).forEach(([x, y], i) => (i ? c.lineTo(x, y - 1.5) : c.moveTo(x, y - 1.5))); c.stroke(); c.lineCap = 'butt';   // the sun on the lip of the roof
+  // dripstones
+  for (const d of S.drips) {
+    g = c.createLinearGradient(0, d.y, 0, d.y + d.len); g.addColorStop(0, '#4a565c'); g.addColorStop(0.7, '#68757b'); g.addColorStop(1, '#a9bcc4');
+    c.fillStyle = g; c.beginPath(); c.moveTo(d.x - d.w / 2, d.y); c.quadraticCurveTo(d.x - d.w * 0.18, d.y + d.len * 0.55, d.x, d.y + d.len); c.quadraticCurveTo(d.x + d.w * 0.22, d.y + d.len * 0.5, d.x + d.w / 2, d.y); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(20,28,34,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(d.x - d.w * 0.32, d.y + 1); c.quadraticCurveTo(d.x - d.w * 0.12, d.y + d.len * 0.55, d.x, d.y + d.len); c.stroke();
+    c.strokeStyle = 'rgba(225,240,245,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(d.x + d.w * 0.16, d.y + 2); c.lineTo(d.x + 1, d.y + d.len * 0.85); c.stroke();
+    if (d.w > 9) { c.fillStyle = '#56636a'; c.beginPath(); c.moveTo(d.x + d.w * 0.2, d.y); c.lineTo(d.x + d.w * 0.42, d.y + d.len * 0.35); c.lineTo(d.x + d.w * 0.55, d.y); c.closePath(); c.fill(); }   // a small one alongside
+  }
+  // rocks at the waterline, either side of the mouth
+  for (const [x, w, h] of [[S.xl - 4, 46, 38], [S.xl + 22, 26, 20], [S.xr + 6, 52, 42], [S.xr - 20, 22, 16]]) {
+    c.fillStyle = '#323e45'; c.beginPath(); c.moveTo(x - w / 2, S.base - 30); c.lineTo(x - w * 0.3, S.base - 30 - h * 0.7); c.lineTo(x - w * 0.05, S.base - 30 - h); c.lineTo(x + w * 0.35, S.base - 30 - h * 0.6); c.lineTo(x + w / 2, S.base - 30); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,240,215,.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - w * 0.3, S.base - 30 - h * 0.7); c.lineTo(x - w * 0.05, S.base - 30 - h); c.lineTo(x + w * 0.35, S.base - 30 - h * 0.6); c.stroke();
+  }
+  // turf: a thick mat of grass along the top, with a shadow where it overhangs the rock
+  c.beginPath(); c.moveTo(0, S.edge(0) + 14); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W)) + 14 + Math.sin(x * 0.3) * 1.5); c.lineTo(W, S.edge(W) + 30); for (let x = W; x >= 0; x -= 4) c.lineTo(x, S.edge(x) + 30); c.closePath();
+  c.fillStyle = 'rgba(10,20,14,.35)'; c.fill();
+  c.beginPath(); c.moveTo(0, S.edge(0)); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W))); for (let x = W; x >= 0; x -= 3) c.lineTo(x, S.edge(x) + 13 + Math.sin(x * 0.7) * 2.5 + (R() < 0.08 ? 6 : 0)); c.closePath();
+  g = c.createLinearGradient(0, S.top - 20, 0, S.top + 30); g.addColorStop(0, '#6cbf5a'); g.addColorStop(0.5, '#3f8d45'); g.addColorStop(1, '#2c6535'); c.fillStyle = g; c.fill();
+  // low shrubs and a few wildflowers
+  const LEAF = ['#25572c', '#2f6b36', '#3b8040', '#4c9a4b', '#62b356'];
+  for (let n = 0; n < W / 150; n++) { const bx = R() * W, by = S.edge(bx) + 4, s = 12 + R() * 14;
+    for (let i = 0; i < 46; i++) { const dx = (R() - 0.5) * 2, h = Math.sqrt(Math.max(0, 1 - dx * dx)), up = R() * h, lx = bx + dx * s, ly = by - up * s * 0.9;
+      c.fillStyle = LEAF[Math.min(4, Math.floor(up * 4 + R() * 1.4))]; c.beginPath(); c.ellipse(lx, ly, 3.6, 2, R() * 3, 0, 7); c.fill(); } }
+  for (let n = 0; n < W / 26; n++) { const x = R() * W; c.fillStyle = R() < 0.5 ? '#fff6d8' : '#ffd36b'; c.fillRect(x, S.edge(x) - 3 - R() * 4, 2.2, 2.2); }
+  CLIFF = { cvs, y0, y1, w: W, dpr, S,
+    blades: Array.from({ length: Math.round(W / 5) }, (_, i) => ({ x: i * 5 + R() * 4, h: 5 + R() * 9, l: R() < 0.4 })),
+    vines: Array.from({ length: 8 + Math.round(W / 220) }, (_, i) => { const over = i < 6; const x = over ? S.mx + (i - 2.5) * S.rx * 0.32 + (R() - 0.5) * 20 : R() * W;
+      return { x, y: over ? S.mouth.reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m), S.mouth[30])[1] - 3 : S.edge(x) + 12, len: over ? 24 + R() * 40 : 18 + R() * 50, ph: R() * 6 }; }) };
+}
 function drawCliff(t) {
-  const top = sy(-ENT + 250); if (top > H) return;
-  const mouthTop = sy(-ENT * 0.58), base = sy(40);
-  const xl = AX(ZONES[1].frac + noise(0, 1.3)), xr = AX(1 - ZONES[1].frac - noise(0, 4.7));
-  ctx.save();
-  // the dark inside of the mouth
-  const ig = ctx.createLinearGradient(0, mouthTop, 0, base);
-  ig.addColorStop(0, '#05090c'); ig.addColorStop(1, '#16232b');
-  ctx.fillStyle = ig; ctx.beginPath(); ctx.moveTo(xl, base); ctx.lineTo(xl, mouthTop + (xr - xl) * 0.45);
-  ctx.bezierCurveTo(xl, mouthTop - 10, xr, mouthTop - 10, xr, mouthTop + (xr - xl) * 0.45); ctx.lineTo(xr, base); ctx.closePath(); ctx.fill();
-  // daylight spilling in at the bottom of the mouth
-  glow(W / 2, base - 20, (xr - xl) * 0.5, '#7fc8e6', 0.25);
-  const g = ctx.createLinearGradient(0, top, 0, base);
-  g.addColorStop(0, '#6c7c80'); g.addColorStop(0.4, '#48565c'); g.addColorStop(1, '#2a353b');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.moveTo(0, base);
-  ctx.lineTo(0, top + 30);
-  for (let x = 0; x <= W; x += W / 12) ctx.lineTo(x, top + Math.sin(x * 0.03) * 14 + (Math.abs(x - W / 2) < W * 0.2 ? -8 : 10));
-  ctx.lineTo(W, base);
-  // cut the mouth (arch)
-  ctx.lineTo(xr, base);
-  ctx.lineTo(xr, mouthTop + (xr - xl) * 0.45);
-  ctx.bezierCurveTo(xr, mouthTop - 10, xl, mouthTop - 10, xl, mouthTop + (xr - xl) * 0.45);
-  ctx.lineTo(xl, base); ctx.closePath(); ctx.fill();
-  // grass cap
-  ctx.fillStyle = '#4f8f5a'; ctx.beginPath(); ctx.moveTo(0, top + 30);
-  for (let x = 0; x <= W; x += W / 12) ctx.lineTo(x, top + Math.sin(x * 0.03) * 14 + (Math.abs(x - W / 2) < W * 0.2 ? -8 : 10));
-  for (let x = W; x >= 0; x -= W / 12) ctx.lineTo(x, top + 12 + Math.sin(x * 0.03) * 14 + (Math.abs(x - W / 2) < W * 0.2 ? -8 : 10));
-  ctx.fill();
-  // rock strata
-  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
-  for (let i = 1; i < 6; i++) { const yy = top + i * (base - top) / 6; ctx.beginPath(); ctx.moveTo(0, yy); ctx.quadraticCurveTo(W * 0.1, yy + 10, xl - 4, yy + 4); ctx.moveTo(xr + 4, yy + 6); ctx.quadraticCurveTo(W * 0.9, yy - 6, W, yy); ctx.stroke(); }
-  // mouth rim light
-  ctx.strokeStyle = 'rgba(255,240,210,.25)'; ctx.lineWidth = 3; ctx.beginPath();
-  ctx.moveTo(xl, base); ctx.lineTo(xl, mouthTop + (xr - xl) * 0.45); ctx.bezierCurveTo(xl, mouthTop - 10, xr, mouthTop - 10, xr, mouthTop + (xr - xl) * 0.45); ctx.lineTo(xr, base); ctx.stroke();
-  ctx.restore();
-  // sea washing into the mouth
+  const top = sy(-ENT + 250 - 70); if (top > H) return;
+  if (!CLIFF) buildCliff();
+  else if (CLIFF.w !== W || CLIFF.dpr !== dpr) {                                // the window is being resized: redraw the rock once it settles
+    const now = performance.now(); if (CLIFF.key !== W + '|' + dpr) { CLIFF.key = W + '|' + dpr; CLIFF.since = now; }
+    if (now - CLIFF.since > 220) buildCliff();
+  }
+  const C = CLIFF, S = C.S;
+  if (sy(C.y1) > -40) {
+    ctx.drawImage(C.cvs, 0, sy(C.y0), W, C.y1 - C.y0);
+    // light off the water rippling on the cave roof
+    ctx.save(); ctx.beginPath(); S.mouth.forEach(([x, y], i) => (i ? ctx.lineTo(x, sy(y)) : ctx.moveTo(x, sy(y)))); ctx.closePath(); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 6; k++) { const f = 1 - k * 0.07; ctx.lineWidth = 2; ctx.beginPath();
+      S.mouth.slice(20, 59).forEach(([x, y], i) => { const X = S.mx + (x - S.mx) * f, Y = y + 14 + k * 11 + Math.sin(X * 0.06 + t * 1.7 + k) * 3 + Math.sin(X * 0.13 - t * 2.4) * 1.5; i ? ctx.lineTo(X, sy(Y)) : ctx.moveTo(X, sy(Y)); });
+      ctx.strokeStyle = `rgba(150,225,255,${0.1 - k * 0.013 + Math.sin(t * 2 + k) * 0.02})`; ctx.stroke(); }
+    ctx.restore();
+    // drips falling from the dripstones, and their rings in the water
+    for (const d of S.drips) { const p = ((t + d.ph) % d.per) / d.per, fall = S.base - 24 - (d.y + d.len), y = d.y + d.len + p * p * fall * 1.05;
+      if (p < 0.12) { ctx.fillStyle = 'rgba(190,230,245,.8)'; ctx.beginPath(); ctx.ellipse(d.x, sy(d.y + d.len + p * 12), 1.6, 1.6 + p * 14, 0, 0, 7); ctx.fill(); }
+      else if (y < S.base - 24) { ctx.fillStyle = 'rgba(190,230,245,.75)'; ctx.beginPath(); ctx.ellipse(d.x, sy(y), 1.4, 3.2, 0, 0, 7); ctx.fill(); }
+      const q = ((t + d.ph) % d.per - d.per * 0.97) / 0.9; if (q > 0 && q < 1) { ctx.strokeStyle = `rgba(200,240,255,${0.5 * (1 - q)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(d.x, sy(S.base - 24), 3 + q * 16, 1 + q * 4, 0, 0, 7); ctx.stroke(); } }
+    // vines swaying over the edge and the mouth
+    ctx.lineCap = 'round';
+    for (const v of C.vines) { const sw = Math.sin(t * 1.1 + v.ph) * 4; ctx.strokeStyle = '#2f6b36'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(v.x, sy(v.y)); ctx.quadraticCurveTo(v.x + sw * 0.5, sy(v.y + v.len * 0.5), v.x + sw, sy(v.y + v.len)); ctx.stroke();
+      ctx.fillStyle = '#4c9a4b'; for (let i = 1; i < 5; i++) { const f = i / 5, lx = v.x + sw * f * f + (i % 2 ? 3 : -3); ctx.beginPath(); ctx.ellipse(lx, sy(v.y + v.len * f), 3, 1.8, i % 2 ? 0.5 : -0.5, 0, 7); ctx.fill(); } }
+    // grass blowing in the wind along the top
+    ctx.lineWidth = 1.6;
+    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#8ad66f' : '#4fa04c'; ctx.beginPath();
+      for (const b of C.blades) { if (b.l !== !!pass) continue; const y = sy(S.edge(b.x) + 3), sw = Math.sin(t * 1.8 + b.x * 0.02) * 2.4 + 1; ctx.moveTo(b.x, y); ctx.quadraticCurveTo(b.x + sw * 0.4, y - b.h * 0.6, b.x + sw, y - b.h); }
+      ctx.stroke(); }
+    ctx.lineCap = 'butt';
+  }
+  // the sea washing into the mouth
   for (let i = 0; i < 4; i++) {
     const yy = sy(-70 + i * 22);
     if (sy(70) < yy) continue;
     ctx.fillStyle = i === 0 ? 'rgba(26,132,176,.9)' : `rgba(${14 + i * 4},${95 - i * 14},${130 - i * 18},.9)`;
     ctx.beginPath(); ctx.moveTo(0, H + 400);
-    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
     ctx.lineTo(W, sy(70)); ctx.lineTo(0, sy(70)); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 - i * 0.12) + ')'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
     ctx.stroke();
   }
+  // surf breaking along the foot of the cliff
+  ctx.fillStyle = 'rgba(240,250,255,.75)';
+  for (let x = 0; x < W; x += 7) { const v = Math.sin(x * 0.05 + t * 2.1) + Math.sin(x * 0.017 - t * 1.3); if (v > 0.7) { const r = 1.5 + (v - 0.7) * 2.2; ctx.beginPath(); ctx.arc(x, sy(-72) + Math.sin(x + t * 3) * 2, r, 0, 7); ctx.fill(); } }
   const fg = ctx.createLinearGradient(0, sy(70), 0, sy(220)); fg.addColorStop(0, 'rgba(14,60,86,.85)'); fg.addColorStop(1, 'rgba(14,60,86,0)');
   ctx.fillStyle = fg; ctx.fillRect(0, sy(70), W, sy(220) - sy(70));
 }
