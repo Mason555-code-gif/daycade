@@ -161,13 +161,13 @@ F.globalStreak = function () {
 /* ---------------- game registry ---------------- */
 F.BRAND = 'Daycade';
 F.GAMES = [
-  { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#ff8a3d', meta: '1 word chain · until your fuse burns out', max: null, emoji: '🔊', flagship: true,
+  { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#8fa6bd', meta: 'How long can you last before the fuse burns out?', max: null, emoji: '🔊', flagship: true,
     blurb: 'Shout rhymes into a sea cave. Every rhyme echoes you one step deeper, through the Overworld, the Underworld and whatever lies beneath.', short: 'Rhyme your way down a cave' },
   { id: 'anglerithm', name: 'Anglerithm', theme: 'ocean', themeName: 'Deep sea · AI', url: 'anglerithm.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
     blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win' },
   { id: 'oddfish', name: 'Odd Fish', theme: 'ocean', themeName: 'Shallow reef', url: 'oddfish.html', accent: '#5ff2d0', meta: '6 shoals · 30s each', max: 900, emoji: '🐟',
     blurb: 'A shoal of word-fish swirls past and one of them doesn’t belong. Crack the hidden link and tap the stray before the shoal swims off.', short: 'Spot the stray in the shoal' },
-  { id: 'parallax', name: 'Parallax', theme: 'space', themeName: 'Deep space', url: 'parallax.html', accent: '#39e7ff', meta: '5 observations · ~2 min', max: 500, emoji: '🪐',
+  { id: 'parallax', name: 'Parallax', theme: 'space', themeName: 'Deep space', url: 'parallax.html', accent: '#39e7ff', mark: '#7b61ff', meta: '5 observations · ~2 min', max: 500, emoji: '🪐',
     blurb: 'Five quick readings from a starship viewscreen. Count a star cluster, move satellites to accurate angles to scan a planet, time a probe slipping behind a black hole.', short: 'Deep-space perception tests' },
   { id: 'bloom', name: 'Bloom', theme: 'garden', themeName: 'Greenhouse', url: 'bloom.html', accent: '#e0607e', meta: '1 chain · how far can it grow?', max: null, emoji: '🌸',
     blurb: 'Watch the flowers bloom in order, then echo the sequence back. Every few rounds a breeze rearranges the pots.', short: 'Garden memory chain' },
@@ -175,6 +175,7 @@ F.GAMES = [
     blurb: 'Crack the daily 4-glyph access code. Every attempt lights up the slots you got right. Six tries before the system locks you out.', short: 'Retro code-breaker' },
 ];
 F.game = (id) => F.GAMES.find((g) => g.id === id);
+F.mark = (g) => g.mark || g.accent;   // the colour a game wears on the Daycade hub (its own page keeps its accent)
 
 /* brand mark: a sun rising over striped horizon, one stripe per game */
 F.logo = function (size = 28) {

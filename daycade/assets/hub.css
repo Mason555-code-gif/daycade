@@ -134,11 +134,12 @@ body.theme-hub{transition:background-color .8s}
   background:radial-gradient(80% 50% at 50% 0%,rgba(143,211,255,.10),transparent 70%),linear-gradient(180deg,#0c1422 0%,#090d17 45%,#07080d 100%);
   border:1px solid rgba(143,211,255,.16);box-shadow:0 20px 50px -24px #000}
 .c-echo:hover{box-shadow:0 0 0 1px rgba(255,190,90,.6),0 24px 70px -20px rgba(255,138,61,.45)}
-.c-echo .art{height:230px}
+.c-echo .art{height:230px;image-rendering:pixelated}
 .c-echo .cbody{gap:12px;padding:18px 26px 26px}
 .c-echo .e-tags{display:flex;gap:6px;flex-wrap:wrap}
 .c-echo .tag{background:rgba(143,211,255,.12);color:#bfe6ff}
-.c-echo .tag.flag{background:linear-gradient(180deg,#ffe48a,#ffb72e);color:#1a1300}
+.c-echo .tag.flag{display:inline-flex;align-items:center;gap:8px;color:#ffe3a1;background:linear-gradient(180deg,rgba(255,214,120,.16),rgba(255,214,120,.04));box-shadow:inset 0 0 0 1px rgba(255,214,120,.5),0 0 16px -6px rgba(255,200,90,.7)}
+.c-echo .tag.flag i{width:6px;height:6px;flex:none;transform:rotate(45deg);background:linear-gradient(135deg,#fff3c4,#ffc44d);box-shadow:0 0 8px rgba(255,205,90,.9)}
 .c-echo h3{font-family:Unbounded,var(--display);font-weight:800;font-size:clamp(64px,9vw,112px);line-height:.9;letter-spacing:-.03em;text-align:center;color:#fff;margin:4px 0 2px;
   text-shadow:0 0 40px #8fd3ff,0 0 4px #fff,0 8px 0 rgba(0,0,0,.25);animation:echoFloat 5s ease-in-out infinite}
 @keyframes echoFloat{50%{transform:translateY(-8px)}}
@@ -188,7 +189,7 @@ body.theme-hub{transition:background-color .8s}
 .c-echo .acts .go{background:linear-gradient(180deg,#ffe07a,#ffb52e);color:#1a1300;box-shadow:0 10px 26px -10px rgba(255,180,50,.9);padding:12px 22px;font-size:15px}
 .c-echo .acts .inf{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);color:#fff;padding:12px 20px;font-size:15px}
 /* portrait screens (phones, iPad upright): Echo is a card like the others, and opens up when you tap it */
-@media (orientation:portrait) and (max-width:980px){
+@media (max-width:860px){
   .c-echo{grid-column:span 1;cursor:pointer}
   .cards.has-echo:not(.echo-open) .card.c-cipher{grid-column:auto}
   .c-echo.open{grid-column:1/-1;cursor:default}
@@ -204,7 +205,7 @@ body.theme-hub{transition:background-color .8s}
   .c-echo .e-media,.c-echo .e-info{grid-template-columns:1fr}
   .c-echo .cbody{padding:18px 20px 20px}
 }
-@media (orientation:portrait) and (max-width:640px){ .cards .c-echo.open{grid-column:auto} }
+@media (max-width:640px){ .cards .c-echo.open{grid-column:auto} }
 
 /* ---------- week ---------- */
 .week{margin-top:54px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
@@ -232,7 +233,7 @@ body.theme-hub{transition:background-color .8s}
 .hub-foot{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;align-items:center}
 .hub-foot button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0}
 
-@media (max-width:980px){
+@media (max-width:860px){
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card,.card.wide{grid-column:span 1}
   .card.c-cipher{grid-column:1/-1}

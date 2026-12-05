@@ -27,7 +27,7 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
     return `M${p(a0)}A64 64 0 0 1 ${p(a1)}`;
   };
   const ring = `<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="10"/>${F.GAMES.map((g, i) =>
-    `<path class="seg" data-i="${i}" d="${arc(i)}" fill="none" stroke="${g.accent}" stroke-width="10" stroke-linecap="butt" opacity="${doneIds.includes(g.id) ? 1 : 0.16}"/>`).join('')}${F.GAMES.map((g, i) =>
+    `<path class="seg" data-i="${i}" d="${arc(i)}" fill="none" stroke="${F.mark(g)}" stroke-width="10" stroke-linecap="butt" opacity="${doneIds.includes(g.id) ? 1 : 0.16}"/>`).join('')}${F.GAMES.map((g, i) =>
     `<path class="hit" data-i="${i}" d="${arc(i)}" fill="none" stroke="transparent" stroke-width="24"/>`).join('')}</svg>`;
   const longDate = F.dayDate().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const cd = h('b'); F.countdown(cd);
@@ -42,12 +42,12 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
       h('p', { class: 'free' }, h('span', { class: 'inf', 'aria-hidden': 'true' }, '∞'), ' Every game can also be played in unlimited mode, for ', h('mark', {}, 'FREE'), '.'),
       h('p', { class: 'lead' }, 'A pocket arcade of daily puzzles. Shout rhymes down a sea cave, dive for rare answers, read a starship viewscreen, grow a memory garden, crack a terminal code. Everyone gets the same puzzles each day, and unlimited mode is there when you want more.'),
       h('div', { class: 'ctas' },
-        nextUp ? h('a', { class: 'btn', href: nextUp.url, onmouseenter: () => setTint(nextUp.accent) }, `Play ${nextUp.name} →`) : h('span', { class: 'btn', style: { pointerEvents: 'none' } }, 'All six done today ✓'),
+        nextUp ? h('a', { class: 'btn', href: nextUp.url, onmouseenter: () => setTint(F.mark(nextUp)) }, `Play ${nextUp.name} →`) : h('span', { class: 'btn', style: { pointerEvents: 'none' } }, 'All six done today ✓'),
         surprise)),
     h('div', { class: 'panel today rise d2' },
       h('div', { class: 'eyebrow center' }, 'Today'),
       ringEl = h('div', { class: 'ring', html: ring }, h('div', { class: 'mid' }, h('b', {}, `${doneIds.length}/${F.GAMES.length}`), h('span', {}, 'played')), tip),
-      h('div', { class: 'dots' }, F.GAMES.map((g) => h('i', { class: doneIds.includes(g.id) ? 'on' : '', style: { '--c': g.accent }, title: `${g.name}: ${doneIds.includes(g.id) ? 'done' : 'not played yet'}` }))),
+      h('div', { class: 'dots' }, F.GAMES.map((g) => h('i', { class: doneIds.includes(g.id) ? 'on' : '', style: { '--c': F.mark(g) }, title: `${g.name}: ${doneIds.includes(g.id) ? 'done' : 'not played yet'}` }))),
       h('div', { class: 'row' }, 'New puzzles in', cd),
       h('p', { class: 'gmt' }, 'A new daily drops every 24 hours at 12am GMT.'),
       h('div', { class: 'row' }, 'Day streak', h('b', {}, `${streak} 🔥`)),
@@ -60,7 +60,7 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
     const show = (e) => {
       const r = ringEl.getBoundingClientRect();
       segs.forEach((s, k) => s.classList.toggle('hov', k === +hp.dataset.i));
-      tip.style.setProperty('--c', g.accent); tip.lastChild.textContent = g.name;
+      tip.style.setProperty('--c', F.mark(g)); tip.lastChild.textContent = g.name;
       tip.style.left = e.clientX - r.left + 'px'; tip.style.top = e.clientY - r.top + 'px'; tip.classList.add('on');
     };
     hp.addEventListener('pointerenter', show); hp.addEventListener('pointermove', show); hp.addEventListener('pointerleave', hide);
@@ -72,11 +72,11 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
 const cardsEl = h('div', { class: 'cards has-echo' });
 main.append(h('div', { class: 'sec-head' }, h('h2', {}, 'Today’s games'), h('p', {}, `Puzzle #${N} · resets at 12am GMT`)), cardsEl);
 const arts = [];
-/* Echo, the flagship: a whole row on landscape screens (with its preview loop, trailer and the worlds of the cave);
-   on portrait screens it's the same size as the other cards and opens up when you tap it */
+/* Echo, the flagship: a whole row on computers and iPads held sideways (with its preview loop, trailer and the worlds of the cave);
+   on narrower screens (phones, iPads upright) it's the same size as the other cards and opens up when you tap it */
 (function echoCard() {
   const g = F.game('echo'), st = F.statusOf('echo'), M = 'assets/media/';
-  const full = matchMedia('(orientation: landscape), (min-width: 981px)');
+  const full = matchMedia('(min-width: 861px)');   // by width only: in some embedded viewers the page is taller than it is wide even on a big screen
   const small = matchMedia('(max-width: 700px)').matches || !!(navigator.connection && navigator.connection.saveData);
   const cv = h('canvas', { class: 'art', 'aria-hidden': 'true' });
   // the preview: the whole cave, top to bottom and back, on a seamless loop
@@ -97,7 +97,7 @@ const arts = [];
   const card = h('article', { class: 'card c-echo rise d1' },
     cv,
     h('div', { class: 'cbody' },
-      h('div', { class: 'top' }, h('span', { class: 'e-tags' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'tag flag' }, '★ Flagship')),
+      h('div', { class: 'top' }, h('span', { class: 'e-tags' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'tag flag' }, h('i', { 'aria-hidden': 'true' }), 'Flagship')),
         h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `#${N} ready`)),
       h('h3', {}, 'ECHO'),
       h('p', { class: 'lead' }, g.blurb),
@@ -116,7 +116,7 @@ const arts = [];
             h('ol', { class: 'e-worlds' },
               world('over', 'The Overworld', '9', 'zones', 'A sea cave, bats, mines, a secret gem cave, magma and lost ruins, down to the Core.'),
               world('under', 'The Underworld', '10', 'layers', 'Strange layers below the crack, from −1 to −10.'),
-              world('lim', '?????', '24', 'places', 'A secret world underneath. You’ll know it when you find it.'),
+              world('lim', '?????', '24', 'levels', 'A secret world underneath. You’ll know it when you find it.'),
               world('inf', 'Unlimited', '∞', 'no bottom', 'Reach the bottom and the descent carries on, deeper and deeper.')),
             h('p', { class: 'e-sum' }, h('b', {}, '43'), ' places to reach in a single descent.'))))),
       h('div', { class: 'meta' }, g.meta),
@@ -136,10 +136,10 @@ const arts = [];
   card.addEventListener('click', (e) => { if (full.matches || e.target.closest('a, video, .e-play')) return; setOpen(!card.classList.contains('open')); });
   full.addEventListener('change', sync);
   addEventListener('pointerdown', () => { if (!loop.paused || !loop.getAttribute('src')) return; kick(); }, { once: true });   // browsers that only start videos after a tap
-  const a = { cv, ctx: cv.getContext('2d'), draw: (aa, t) => ART.echo(aa, t), px: 1, w: 0, h: 0, visible: true, hv: false, hover: 0, st: {} };
-  card.addEventListener('pointerenter', () => { setTint(g.accent); a.hv = true; });
+  const a = { cv, ctx: cv.getContext('2d'), draw: (aa, t) => ART.echo(aa, t), px: 2, w: 0, h: 0, visible: true, hv: false, hover: 0, st: {} };
+  card.addEventListener('pointerenter', () => { setTint(F.mark(g)); a.hv = true; });
   card.addEventListener('pointerleave', () => { a.hv = false; });
-  card.addEventListener('focusin', () => setTint(g.accent));
+  card.addEventListener('focusin', () => setTint(F.mark(g)));
   arts.push(a); cardsEl.append(card); sync();
 })();
 F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big section at the top
@@ -156,9 +156,9 @@ F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big
         h('a', { class: 'go', href: g.url }, st.done ? 'See result' : `Play #${N}`),
         h('a', { class: 'inf', href: `${g.url}?mode=unlimited` }, '∞ Unlimited'))));
   const a = { cv, ctx: cv.getContext('2d'), draw: (aa, t) => ART[g.id](aa, t), px: g.theme === 'ocean' ? 3 : 1, w: 0, h: 0, visible: true, hv: false, hover: 0, st: {} };
-  card.addEventListener('pointerenter', () => { setTint(g.accent); a.hv = true; });
+  card.addEventListener('pointerenter', () => { setTint(F.mark(g)); a.hv = true; });
   card.addEventListener('pointerleave', () => { a.hv = false; });
-  card.addEventListener('focusin', () => setTint(g.accent));
+  card.addEventListener('focusin', () => setTint(F.mark(g)));
   arts.push(a);
   cardsEl.append(card);
 });
@@ -173,12 +173,12 @@ cardsEl.addEventListener('pointerleave', () => setTint(DEFAULT_TINT));
     days.map((d) => { const dt = dateOf(d); return h('div', { class: 'dh' + (d === N ? ' now' : '') }, dt.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }), h('b', {}, dt.getUTCDate())); }),
     F.GAMES.map((g) => {
       const hist = F.stats.get(g.id).hist;
-      return [h('div', { class: 'gn', style: { '--c': g.accent } }, h('i'), h('span', {}, g.name)),
+      return [h('div', { class: 'gn', style: { '--c': F.mark(g) } }, h('i'), h('span', {}, g.name)),
         days.map((d) => {
           const v = hist[d];
-          if (v != null) return h('a', { class: 'cl on', style: { '--c': g.accent }, href: d === N ? g.url : null, title: `${g.name} #${d}: ${label(g, v)}` }, '✓');
+          if (v != null) return h('a', { class: 'cl on', style: { '--c': F.mark(g) }, href: d === N ? g.url : null, title: `${g.name} #${d}: ${label(g, v)}` }, '✓');
           if (d < 1) return h('div', { class: 'cl pre', title: 'Before Daycade began' });
-          return h('div', { class: 'cl' + (d === N ? ' todo' : ''), style: { '--c': g.accent }, title: d === N ? `${g.name}: not played yet today` : `${g.name} #${d}: missed` });
+          return h('div', { class: 'cl' + (d === N ? ' todo' : ''), style: { '--c': F.mark(g) }, title: d === N ? `${g.name}: not played yet today` : `${g.name} #${d}: missed` });
         })];
     }));
   const tot = (v, l) => h('div', {}, h('b', {}, String(v)), h('span', {}, l));
@@ -219,44 +219,124 @@ function findColor(cv, [r, g, b]) {
 }
 const ART = {
   echo(a, t) {
-    // a shaft sinking through every world's colours, echo rings rippling out of it and rhymes carved into its walls drifting up
-    const c = a.ctx, dpr = a.dpr, W = a.w, H = a.h, S = a.st, hv = a.hover;
-    const BANDS = ['#9fd8ff', '#b9cfe6', '#ffbf3a', '#ffb066', '#c78bff', '#7fdcff', '#ff6a1f', '#7dffb0', '#a996ff', '#000000', '#3dff9a', '#ff4fe0', '#ff4a2a', '#45e0e8', '#e8d982', '#9fe8f0', '#9fa8ff', '#f0b84a', '#bfe2ff', '#f3ecd9', '#d8d0c0', '#ffffff'];
-    const WORDS = ['SAND', 'BAND', 'GRAND', 'UNDERSTAND', 'HAND', 'EXPAND', 'LAND', 'BRAND', 'STAND', 'COMMAND', 'DEMAND', 'MISUNDERSTAND'];
-    if (!S.init) { S.init = true; S.lt = t; S.sink = 0; S.ring = 0; }
+    // pixel art of the sea cave's mouth, like Echo's first screen: a headland with the cave in it, open sea either side
+    const c = a.ctx, W = a.cv.width, H = a.cv.height, S = a.st, hv = a.hover;
+    if (!W || !H) return;
+    const cx = Math.round(W / 2), hor = Math.round(H * 0.6), seaY = Math.round(H * 0.84), topY = Math.round(H * 0.3);
+    const cw = Math.round(Math.max(W * 0.58, Math.min(W, 176))), xL = cx - (cw >> 1), xR = cx + (cw >> 1), sw = Math.round((seaY - topY) * 0.85);
+    const aw = Math.max(9, Math.round(Math.min(W * 0.062, (seaY - topY) * 0.42))), archTop = seaY - Math.round((seaY - topY) * 0.74);
+    const sunX = Math.round(W * 0.8), sunY = Math.round(H * 0.25), sunR = Math.max(3, Math.round(H * 0.075));
+    const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
+    const disc = (g, x, y, r, col) => { g.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.8)); g.fillRect(x - w, y + dy, w * 2 + 1, 1); } };
+    if (!S.init) {
+      S.init = true; S.lt = t; S.ring = 0; S.bats = []; S.spawn = 0;
+      let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      // the sky: stepped bands from blue down to a warm horizon, dithered where they meet
+      const sky = document.createElement('canvas'); sky.width = W; sky.height = H; const k = sky.getContext('2d');
+      const SK = ['#79b3dc', '#84b9de', '#90bfdf', '#9dc6df', '#acccdc', '#bdd2d6', '#cfd6cb', '#e0d6ba', '#edd3a6', '#f4cf98'];
+      for (let y = 0; y <= hor; y++) { const f = y / hor * (SK.length - 1), i = Math.floor(f); k.fillStyle = SK[i]; k.fillRect(0, y, W, 1); if (f - i > 0.7 && i < SK.length - 1) { k.fillStyle = SK[i + 1]; for (let x = y % 2; x < W; x += 2) k.fillRect(x, y, 1, 1); } }
+      // far away: a hazy island on the left horizon
+      k.fillStyle = '#9fb0b8'; for (let x = 0; x < W * 0.22; x++) { const hgt = Math.round(Math.max(0, Math.sin((x / (W * 0.22)) * Math.PI) * H * 0.07 + Math.sin(x * 0.3) * 0.6)); k.fillRect(Math.round(W * 0.04) + x, hor - hgt, 1, hgt); }
+      S.sky = sky;
+      // the headland: grass on top, layered grey rock, the cave mouth in the middle, sea stacks either side
+      const cl = document.createElement('canvas'); cl.width = W; cl.height = H; const g = cl.getContext('2d');
+      const top = []; let ctrl = topY; for (let x = 0; x < W; x++) { if (x % 14 === 0) ctrl = topY + Math.round((rnd() - 0.5) * 5) - (x > cx + 20 && x < cx + 60 ? 3 : 0); top[x] = ctrl; }
+      for (let x = 0; x < W; x++) { let t2 = Math.round(top[x] + (top[Math.min(W - 1, x + 14 - (x % 14))] - top[x]) * ((x % 14) / 14)); const jag = Math.round(Math.sin(x * 0.5) * 1.2 + Math.sin(x * 0.17 + 2) * 2.2); if (x < xL + sw) t2 = Math.max(t2, Math.round(topY + (xL + sw - x) * (seaY - topY) / sw) + jag); if (x > xR - sw) t2 = Math.max(t2, Math.round(topY + (x - (xR - sw)) * (seaY - topY) / sw) + jag); top[x] = t2; }
+      const RK = ['#7a838b', '#727b84', '#6a737c', '#626b74', '#5a636c', '#535b64', '#4c545d', '#454d56', '#3f4750'];
+      for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) for (let y = top[x]; y < seaY; y++) {
+        const f = (y - topY) / (seaY - topY), lit = x > xR - sw ? 2 : x < xL + sw ? -2 : x > cx ? 1 : 0;   // the sun is on the right
+        let col = RK[Math.min(RK.length - 1, Math.max(0, Math.floor(f * RK.length) - lit))];
+        const layer = (y - topY + Math.round(Math.sin(x * 0.07) * 1.2)) % 7;
+        if (layer === 0) col = lit > 0 ? '#4a525b' : '#3a414a';                                               // the rock's layers
+        else if (layer === 1 && lit > 0) col = RK[Math.max(0, Math.floor(f * RK.length) - lit - 2)];          // a lit ledge under each layer
+        else if (rnd() < 0.012) col = rnd() < 0.5 ? '#838c94' : '#454c55';                                   // a little texture
+        g.fillStyle = col; g.fillRect(x, y, 1, 1);
+      }
+      for (let n = 0; n < Math.round(cw / 9); n++) {                                                         // cracks running down the rock
+        let x = Math.round(xL + sw * 0.6 + rnd() * (cw - sw * 1.2)), y = Math.round(topY + 4 + rnd() * (seaY - topY) * 0.6); const len = 3 + Math.round(rnd() * 6);
+        if (Math.abs(x - cx) < aw + 4) continue;
+        for (let i = 0; i < len; i++) { g.fillStyle = '#30363e'; g.fillRect(x, y + i, 1, 1); g.fillStyle = 'rgba(150,160,170,.5)'; g.fillRect(x + 1, y + i, 1, 1); if (rnd() < 0.35) x += rnd() < 0.5 ? -1 : 1; }
+      }
+      for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) {                                          // grass on top, a tuft here and there
+        if (top[x] >= seaY - 2) continue;
+        g.fillStyle = '#3f8f48'; g.fillRect(x, top[x], 1, 3); g.fillStyle = '#74c35f'; g.fillRect(x, top[x], 1, 1);
+        if (rnd() < 0.18) { g.fillStyle = '#5fae52'; g.fillRect(x, top[x] - 1, 1, 1); }
+        if (rnd() < 0.12) { g.fillStyle = '#356f3c'; g.fillRect(x, top[x] + 3, 1, 1 + Math.round(rnd() * 3)); }   // moss hanging over the edge
+      }
+      // the cave mouth: a rounded arch, dark and deep, with a lit rim
+      const ry = Math.min(aw, Math.round((seaY - archTop) * 0.55));
+      for (let y = archTop; y < seaY; y++) {
+        const hw = y < archTop + ry ? Math.round(aw * Math.sqrt(Math.max(0, 1 - ((archTop + ry - y) / ry) ** 2))) : aw;
+        const f = (y - archTop) / (seaY - archTop), inner = Math.round(hw * 0.62);
+        g.fillStyle = f < 0.3 ? '#1c242d' : f < 0.6 ? '#151c24' : '#10161d'; g.fillRect(cx - hw, y, hw * 2 + 1, 1);
+        g.fillStyle = '#0a0e13'; g.fillRect(cx - inner, y + 2, inner * 2 + 1, 1);
+        g.fillStyle = '#2c333b'; g.fillRect(cx - hw - 1, y, 1, 1); g.fillStyle = '#b4bcc3'; g.fillRect(cx + hw + 1, y, 1, 1);
+        if (y < archTop + ry) { g.fillStyle = '#5c646c'; g.fillRect(cx - hw - 2, y, 1, 1); }
+        if (y === archTop) { g.fillStyle = '#a7b0b8'; g.fillRect(cx - hw, y - 1, hw * 2 + 1, 1); }
+      }
+      // sea stacks out in the water
+      if (W > 260) for (const [sx, sh, ww] of [[Math.round(W * 0.13), Math.round((seaY - hor) * 1.5), 7], [Math.round(W * 0.205), Math.round((seaY - hor) * 0.8), 5], [Math.round(W * 0.9), Math.round((seaY - hor) * 1.25), 6]]) {
+        const base = Math.round(hor + (seaY - hor) * 0.55);
+        for (let y = base - sh; y < base + 2; y++) { const w = Math.round(ww * (0.75 + 0.25 * (y - (base - sh)) / sh)); for (let x = sx - w; x <= sx + w; x++) { g.fillStyle = x > sx + w * 0.35 ? '#454d56' : (y - base) % 4 === 0 ? '#4c545d' : '#69727b'; g.fillRect(x, y, 1, 1); } }
+        g.fillStyle = '#5fae52'; g.fillRect(sx - Math.round(ww * 0.75), base - sh, Math.round(ww * 1.5) + 1, 1);
+      }
+      S.cliff = cl;
+      S.clouds = Array.from({ length: Math.max(3, Math.round(W / 110)) }, (_, i) => ({ x0: rnd() * W, y: Math.round(H * (0.06 + rnd() * 0.2)), w: 10 + Math.round(rnd() * 14), sp: 1.2 + rnd() * 1.6 }));
+      S.gulls = [{ x0: W * 0.3, y: Math.round(H * 0.16), sp: 7 }, { x0: W * 0.65, y: Math.round(H * 0.11), sp: 5.5 }];
+      S.glint = Array.from({ length: Math.round(W / 14) }, () => ({ x: Math.round(rnd() * W), y: Math.round(hor + 2 + rnd() * (H - hor - 3)), ph: rnd() * TAU }));
+    }
     const dt = Math.min(0.05, Math.max(0, t - S.lt)); S.lt = t;
-    S.sink += dt * (46 + hv * 110); S.ring += dt * (0.35 + hv * 0.5);   // hover: it sinks faster and echoes harder
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = '#07080d'; c.fillRect(0, 0, W, H);
-    const cx = W / 2, bw = Math.min(W * 0.34, 320), bh = 120, off = S.sink % (bh * BANDS.length);
-    for (let i = -1; i < Math.ceil(H / bh) + 2; i++) {
-      const j = ((Math.floor(off / bh) + i) % BANDS.length + BANDS.length) % BANDS.length, y = i * bh - (off % bh);
-      const g = c.createLinearGradient(0, y, 0, y + bh); g.addColorStop(0, BANDS[j] + '55'); g.addColorStop(1, BANDS[(j + 1) % BANDS.length] + '55'); c.fillStyle = g;
-      c.beginPath();
-      for (let k = 0; k <= 12; k++) { const yy = y + k * bh / 12, w = bw / 2 + Math.sin((yy + off) * 0.021) * 18 + Math.sin((yy + off) * 0.057) * 8; c.lineTo(cx - w, yy); }
-      for (let k = 12; k >= 0; k--) { const yy = y + k * bh / 12, w = bw / 2 + Math.sin((yy + off) * 0.019 + 2) * 18 + Math.sin((yy + off) * 0.06 + 1) * 8; c.lineTo(cx + w, yy); }
-      c.closePath(); c.fill();
+    S.ring += dt * (0.4 + hv * 0.7);
+    c.drawImage(S.sky, 0, 0);
+    // the sun, low and warm, with a stepped glow
+    [[sunR + 11, 0.06], [sunR + 7, 0.1], [sunR + 4, 0.16], [sunR + 2, 0.28]].forEach(([r, al]) => disc(c, sunX, sunY, Math.round(r * (1 + hv * 0.12)), `rgba(255,226,160,${al + Math.sin(t * 1.5) * 0.015})`));
+    disc(c, sunX, sunY, sunR, '#fff1c9');
+    // clouds drifting by
+    for (const cl of S.clouds) {
+      const x = Math.round(((cl.x0 + t * cl.sp) % (W + 60)) - 30), y = cl.y, w = cl.w;
+      c.fillStyle = '#f6f8fa'; c.fillRect(x, y, w, 3); c.fillRect(x + 2, y - 1, w - 5, 1); c.fillRect(x + 4, y - 2, Math.round(w * 0.35), 1); c.fillRect(x + Math.round(w * 0.5), y - 2, Math.round(w * 0.25), 1);
+      c.fillStyle = '#d7dee6'; c.fillRect(x + 1, y + 3, w - 2, 1);
     }
-    for (let i = 0; i < 4; i++) {
-      const p = (S.ring + i / 4) % 1, r = 26 + p * bw * 1.05;
-      c.strokeStyle = `rgba(255,214,120,${(1 - p) * (0.55 + hv * 0.35)})`; c.lineWidth = (2 + hv) * (1 - p) + 0.5;
-      c.beginPath(); c.ellipse(cx, H * 0.48, r, r * 0.5, 0, 0, TAU); c.stroke();
+    // a sailboat on the horizon, and gulls overhead
+    const bx = Math.round(((W * 0.62 + t * 2.2) % (W * 0.4)) + W * 0.6), by = hor - 1;
+    if (bx > xR + 4 || bx < xL - 4) { c.fillStyle = '#5a4a3c'; c.fillRect(bx - 2, by, 5, 1); c.fillStyle = '#f7f3ea'; c.fillRect(bx, by - 4, 1, 4); c.fillRect(bx + 1, by - 3, 1, 3); c.fillRect(bx + 2, by - 1, 1, 1); }
+    for (const gl of S.gulls) {
+      const x = Math.round(((gl.x0 + t * gl.sp) % (W + 40)) - 20), y = gl.y + Math.round(Math.sin(t * 1.4 + gl.x0) * 1.5), up = Math.floor(t * 3 + gl.x0) % 2;
+      const col = '#3d4852'; px(x, y + up, col); px(x + 1, y + 1 - up, col); px(x + 2, y + 1, col); px(x + 3, y + 1 - up, col); px(x + 4, y + up, col);
     }
-    c.font = '700 13px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const cols = W > 900 ? 3 : W > 560 ? 2 : 1;   // narrow cards get fewer words so they never crowd the shaft
-    WORDS.forEach((w, i) => {
-      const side = i % 2 ? 1 : -1, col = Math.floor(i / 2) % cols, x = cx + side * (bw * 0.5 + 40 + col * Math.max(80, (W / 2 - bw / 2 - 90) / cols)), tw = c.measureText(w).width + 24;
-      if (x - tw / 2 < 6 || x + tw / 2 > W - 6) return;
-      const y = ((i * 71 - S.sink * 0.9) % (H + 100) + H + 100) % (H + 100) - 50;
-      c.fillStyle = 'rgba(8,10,18,.78)'; c.strokeStyle = BANDS[(i * 3) % BANDS.length]; c.lineWidth = 1.4;
-      c.beginPath(); c.roundRect ? c.roundRect(x - tw / 2, y - 14, tw, 28, 9) : c.rect(x - tw / 2, y - 14, tw, 28); c.fill(); c.stroke();
-      c.shadowColor = '#ffd27a'; c.shadowBlur = hv * 12; c.fillStyle = '#fff'; c.fillText(w, x, y + 1); c.shadowBlur = 0;
+    // the sea, far to near: hazy at the horizon, darker and choppier up close
+    const SE = ['#8fbfd6', '#77b2d2', '#5ea4cc', '#4a95c2', '#3a86b6', '#2f78a8', '#286a98', '#215d88', '#1b5078', '#164468'];
+    for (let y = hor; y < H; y++) { const f = (y - hor) / (H - hor); c.fillStyle = SE[Math.min(SE.length - 1, Math.floor(f * SE.length))]; c.fillRect(0, y, W, 1); }
+    for (let y = hor + 2; y < H; y += 3) {                                                                   // swell lines
+      const f = (y - hor) / (H - hor), amp = 0.4 + f * 1.6, sp = (0.6 + f * 1.4) * (y % 2 ? 1 : -1);
+      for (let x = 0; x < W; x += 1) { const v = Math.sin(x * (0.16 - f * 0.08) + t * sp + y); if (v > 0.55) { c.fillStyle = f < 0.4 ? 'rgba(220,240,250,.55)' : 'rgba(160,215,240,.6)'; c.fillRect(x, y + Math.round(v * amp) - 1, 1, 1); } }
+    }
+    for (let y = hor + 1; y < H; y += 2) {                                                                   // the sun's path on the water
+      const w = Math.round((1 + (y - hor) * 0.12) * (0.7 + 0.3 * Math.sin(t * 3 + y))), o = Math.round(Math.sin(t * 2 + y * 0.7) * 1.5);
+      c.fillStyle = 'rgba(255,230,170,.55)'; c.fillRect(sunX - w + o, y, w * 2, 1);
+    }
+    for (const s of S.glint) if (Math.sin(t * 2.2 + s.ph) > 0.86) px(s.x, s.y, '#ffffff');
+    // the headland (and stacks) in front of the sea
+    c.drawImage(S.cliff, 0, 0);
+    // echoes rippling out of the cave
+    const ex = cx, ey = Math.round(archTop + (seaY - archTop) * 0.5);
+    for (let i = 0; i < 3; i++) {
+      const p = (S.ring + i / 3) % 1, rx = 4 + p * Math.max(40, W * 0.2), ryy = rx * 0.5, al = (1 - p) * (0.45 + hv * 0.45), n = Math.round(rx * 3.2);
+      c.fillStyle = `rgba(255,214,120,${al})`;
+      for (let j = 0; j < n; j++) { const an = (j / n) * TAU; c.fillRect(Math.round(ex + Math.cos(an) * rx), Math.round(ey + Math.sin(an) * ryy), 1, 1); }
+    }
+    // bats flit in the dark; hover and they pour out of the cave
+    S.spawn -= dt; if (hv > 0.4 && S.spawn <= 0) { S.spawn = 0.18; S.bats.push({ x: ex + (R() - 0.5) * aw, y: ey + 2, vx: (R() < 0.5 ? -1 : 1) * (10 + R() * 22), vy: -(12 + R() * 14), l: 4 }); }
+    if (S.bats.length < 2 && hv < 0.1) S.bats.push({ x: ex, y: ey, vx: 0, vy: 0, home: true, ph: R() * TAU, l: 1e9 });
+    S.bats = S.bats.filter((bt) => {
+      if (bt.home) { bt.x = ex + Math.sin(t * 1.7 + bt.ph) * aw * 0.5; bt.y = ey + Math.cos(t * 2.3 + bt.ph) * 3; } else { bt.x += bt.vx * dt; bt.y += bt.vy * dt; bt.vy -= 4 * dt; bt.l -= dt; }
+      const x = Math.round(bt.x), y = Math.round(bt.y), up = Math.floor(t * 9 + bt.x) % 2, col = bt.home ? '#3c3644' : '#1d1822';
+      px(x - 2, y - up, col); px(x - 1, y, col); px(x, y, col); px(x + 1, y, col); px(x + 2, y - up, col); px(x, y + 1, col);
+      return bt.l > 0 && y > -4 && x > -4 && x < W + 4 && !(bt.home && hv > 0.4);
     });
-    c.textAlign = 'start'; c.textBaseline = 'alphabetic';
-    // soft edges, and the bottom fades into the card
-    const v = c.createLinearGradient(0, 0, W, 0); v.addColorStop(0, 'rgba(7,8,13,.85)'); v.addColorStop(0.18, 'rgba(7,8,13,0)'); v.addColorStop(0.82, 'rgba(7,8,13,0)'); v.addColorStop(1, 'rgba(7,8,13,.85)');
-    c.fillStyle = v; c.fillRect(0, 0, W, H);
-    const b = c.createLinearGradient(0, H * 0.7, 0, H); b.addColorStop(0, 'rgba(12,20,34,0)'); b.addColorStop(1, 'rgba(12,20,34,.95)'); c.fillStyle = b; c.fillRect(0, H * 0.7, W, H * 0.3);
+    // surf where the sea meets the rock
+    for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) if (Math.sin(x * 0.35 + t * 3.2) + Math.sin(x * 0.13 - t * 1.7) > 1) px(x, seaY - 1 + Math.round(Math.sin(t * 2 + x) * 0.6), '#eaf7ff');
+    c.fillStyle = 'rgba(234,247,255,.5)'; for (let x = cx - aw; x <= cx + aw; x += 2) if (Math.sin(x + t * 4) > 0.3) c.fillRect(x, seaY - 2, 1, 1);
   },
   anglerithm(a, t) {
     const c = a.ctx, W = a.cv.width, H = a.cv.height, S = a.st;
