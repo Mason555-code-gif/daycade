@@ -368,7 +368,7 @@ body.locked .kbbtn{opacity:.4;pointer-events:none}
 .gapbtn .dv{font:800 10px Unbounded;letter-spacing:.06em;background:#16e08a;color:#03220f;padding:3px 7px;border-radius:99px}
 
 /* ---- the zone index: a dock that magnifies where you are and scrolls itself ---- */
-.depth{position:fixed;z-index:3;left:18px;top:50%;width:236px;height:min(56vh,400px);transform-origin:0 0;transform:translateY(-50%) scale(1);display:none;padding:0;overflow:hidden;
+.depth{touch-action:none;position:fixed;z-index:3;left:18px;top:50%;width:236px;height:min(56vh,400px);transform-origin:0 0;transform:translateY(-50%) scale(1);display:none;padding:0;overflow:hidden;
   transition:top .9s cubic-bezier(.6,0,.2,1),left .9s cubic-bezier(.6,0,.2,1),height .9s cubic-bezier(.6,0,.2,1),transform .9s cubic-bezier(.6,0,.2,1),opacity .6s ease}
 .depth .dlist{position:absolute;inset:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 17%,#000 83%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 17%,#000 83%,transparent 100%)}
 .depth .di{position:absolute;left:12px;top:0;height:22px;display:flex;align-items:center;gap:8px;padding:0 7px;transform-origin:0 50%;white-space:nowrap;font:700 12px/1 Figtree;color:rgba(255,255,255,.38);border:0;background:none;border-radius:8px;cursor:default;will-change:transform,opacity}
@@ -411,8 +411,8 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 /* ---- results: depth meter, word list, pinned buttons ---- */
 .words .linkbtn{display:inline;border:0;background:none;color:#ffd77a;font:700 14px Figtree;text-decoration:underline;cursor:pointer;padding:2px 4px;margin-left:4px}
 .wordsall[hidden]{display:none}
-.wordsall{list-style:none;counter-reset:w;margin:10px 0 0;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.03)}
-.wordsall li{counter-increment:w;display:flex;align-items:baseline;gap:6px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.04)}
+.wordsall{list-style:none;counter-reset:w;margin:10px 0 0;padding:10px 10px 4px;columns:2;column-gap:8px;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.03)}
+.wordsall li{counter-increment:w;display:flex;align-items:baseline;gap:6px;padding:4px 6px;margin-bottom:6px;border-radius:8px;background:rgba(255,255,255,.04);break-inside:avoid}
 .wordsall li::before{content:counter(w);font:700 11px Figtree;color:var(--muted);min-width:16px;text-align:right}
 .wordsall li b{font:700 13px Unbounded}.wordsall li span{margin-left:auto;font-size:12px;color:var(--muted)}
 .depthbox{margin:14px 0;padding:14px 16px 12px;border-radius:16px;border:1px solid var(--edge);background:linear-gradient(90deg,color-mix(in srgb,var(--zc) 18%,transparent),rgba(255,255,255,.03));transition:background .4s}
@@ -422,12 +422,13 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 .depthbox .dnum{text-align:right;white-space:nowrap}
 .depthbox .dnum b{display:inline-block;font:800 40px/1 Unbounded;font-variant-numeric:tabular-nums}
 .depthbox .dnum span{display:block;font:700 12px Figtree;color:var(--muted);margin-top:2px}
-.dmeter{display:flex;gap:4px;height:12px}
+.dmeter{display:flex;gap:6px;align-items:flex-start}
+.dmeter .grp{display:flex;flex-direction:column;align-items:center;min-width:0}
+.dmeter .bars{display:flex;gap:4px;width:100%;height:12px}
+.dmeter .lab{margin-top:6px;font:700 11px/1.2 Figtree;color:var(--muted);text-align:center;width:100%}
 .dmeter .seg{flex:1;position:relative;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
-.dmeter .seg.wide{flex:3}
 .dmeter .seg em{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:var(--c);box-shadow:0 0 10px var(--c)}
 .dmeter .seg.lock{background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 6px,rgba(255,255,255,.02) 6px 12px)}
-.dlabels{display:flex;gap:4px;margin-top:6px;font:700 11px Figtree;color:var(--muted);text-align:center}
 .tsec summary{cursor:pointer;list-style:none}
 .tsec summary::-webkit-details-marker{display:none}
 .tsec summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
@@ -437,6 +438,9 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 .modal .mrow.stick{position:sticky;bottom:-20px;margin:14px -22px -20px;padding:16px 22px 18px;background:linear-gradient(180deg,rgba(14,18,30,0),rgba(14,18,30,.96) 32%);z-index:2}
 @media(max-width:480px){.depthbox .dnum b{font-size:30px}.depthbox .dtop b{font-size:15px}}
 @media(max-width:560px){.modal .mrow.stick{flex-wrap:nowrap;gap:6px;padding:12px 14px 14px;margin:12px -22px -20px}.modal .mrow.stick .btn{flex:1;min-height:44px;padding:8px 6px;font-size:13.5px;white-space:nowrap}}
+.musiccredit{position:fixed;left:12px;bottom:calc(var(--kb,0px) + 8px);z-index:3;margin:0;font:500 11px Figtree;color:rgba(200,205,215,.5);pointer-events:none;opacity:0;transition:opacity 1s;max-width:60vw}
+.musiccredit.on{opacity:1}
+body.gkbon .musiccredit{bottom:calc(var(--kb,0px) + 4px)}
 </style>
 </head>
 <body>
@@ -472,6 +476,7 @@ button.cm.dsep:hover{text-decoration:underline;background:none}
 </div>
 <nav class="depth glass" id="depth" aria-label="Cave zones"><div class="dlist" id="dlist"></div></nav>
 <div class="gkb" id="gkb" aria-hidden="true"></div>
+<p class="musiccredit" id="musicCredit">♪ music: “liminal spaces // dark ambient music mix” by dreamscape</p>
 <section class="menu" id="menu"></section>
 <div class="devbar" id="devbar"><span>&gt;_ DEV</span><button class="btn ghost" id="dAuto">Autoplay: on</button><button class="btn ghost" id="dEnd">End game</button></div>
 <div class="viewbar glass" id="viewbar"><span id="vText">Drag or scroll to explore your cave</span><button class="btn ghost" id="vSkip">Skip</button><button class="btn gold" id="vRes">Results</button><button class="btn ghost" id="vMenu">Menu</button><button class="btn gold" id="vExit">Exit preview</button></div>
@@ -540,25 +545,37 @@ const DEV_HASH = '1v8rjkk';
 const fnv = (t) => { let h = 0x811c9dc5; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 let dev = false, autoOn = true, autoT = 0, autoCache = {};
 let mode = 'daily', phase = 'ready', T = null, used = new Set(), entries = [], score = 0, streak = 0, bestMult = 1, deadline = 0, paused = false, frozenLeft = START, hard = false, startedAt = 0, tut = null, raf = 0, lastTick = 0;
-const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length;
+let stepOffset = 0;   // developer teleports move you without rhymes
+const depthSteps = () => entries.filter((e) => e.kind === 'rhyme').length + stepOffset;
 
-/* ---------------- sound (with a cave echo) ---------------- */
-let soundOn = store.get('sound', true), actx = null, bus = null, pitch = 1, amb = null, silent = false;   // silent: ω's last two rhymes, after the radio dies
+/* ---------------- sound (with a cave echo) ----------------
+   Everything goes through one master volume. Muting only turns that to zero: sounds and music keep playing, you just can't hear them. */
+let soundOn = store.get('sound', true), actx = null, bus = null, master = null, limIn = null, pitch = 1, limFx = false, amb = null, silent = false;   // silent: ω's last two rhymes, after the radio dies
 function audio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
-  bus = actx.createGain(); bus.connect(actx.destination);
+  master = actx.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(actx.destination);
+  bus = actx.createGain(); bus.connect(master);
   const d = actx.createDelay(1), fbk = actx.createGain(), wet = actx.createGain(), lp = actx.createBiquadFilter();
   d.delayTime.value = 0.23; fbk.gain.value = 0.38; wet.gain.value = 0.45; lp.type = 'lowpass'; lp.frequency.value = 2400;
-  bus.connect(d); d.connect(lp); lp.connect(fbk); fbk.connect(d); lp.connect(wet); wet.connect(actx.destination);
+  bus.connect(d); d.connect(lp); lp.connect(fbk); fbk.connect(d); lp.connect(wet); wet.connect(master);
+  // Liminality's own sound: muffled, with a long, dark reverb, like everything is happening in an empty building
+  limIn = actx.createGain(); const muff = actx.createBiquadFilter(), dry = actx.createGain(), verb = actx.createConvolver(), wetL = actx.createGain();
+  muff.type = 'lowpass'; muff.frequency.value = 1500; muff.Q.value = 0.4; dry.gain.value = 0.45; wetL.gain.value = 0.9;
+  const len = Math.floor(actx.sampleRate * 3.6), ir = actx.createBuffer(2, len, actx.sampleRate);
+  for (let c = 0; c < 2; c++) { const ch = ir.getChannelData(c); for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6) * (i < actx.sampleRate * 0.02 ? i / (actx.sampleRate * 0.02) : 1); }
+  verb.buffer = ir; limIn.connect(muff); muff.connect(dry); muff.connect(verb); verb.connect(wetL); dry.connect(master); wetL.connect(master);
 }
+// where a sound goes: in Liminality, everything goes through the muffled reverb
+const out = (dry) => (limFx ? limIn : dry ? master : bus);
 function tone(f, at, dur, vol, wave = 'triangle', dry) {
-  const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
-  o.type = wave; o.frequency.setValueAtTime(f * pitch, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(dry ? actx.destination : bus); o.start(t); o.stop(t + dur + 0.05);
+  if (limFx) { at *= 1.35; dur *= 1.6; vol *= 0.85; if (wave === 'square' || wave === 'sawtooth') wave = 'triangle'; else if (wave === 'triangle') wave = 'sine'; }   // slower and softer down there
+  const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain(), atk = limFx ? 0.05 : 0.012;
+  o.type = wave; o.frequency.setValueAtTime(f * pitch, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out(dry)); o.start(t); o.stop(t + dur + 0.05);
 }
 function sfx(type, n = 0) {
-  if (!soundOn || (silent && type !== 'crackle')) return;
+  if (silent && type !== 'crackle') return;
   try {
     audio();
     if (type === 'perfect') { tone(659, 0, 0.25, 0.08); tone(988, 0.05, 0.3, 0.06); }
@@ -569,23 +586,23 @@ function sfx(type, n = 0) {
     if (type === 'combo') { const b = 523.25 * Math.pow(2, (n - 2) * 2 / 12); [1, 1.26, 1.5, 2].forEach((m, i) => tone(b * m, i * 0.07, 0.34, 0.08, i === 3 ? 'sine' : 'triangle')); }
     if (type === 'zone') [392, 494, 587, 784].forEach((f, i) => tone(f, i * 0.1, 0.5, 0.06, 'sine'));
     if (type === 'gems') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, i * 0.07, 0.6, 0.06, 'sine'));
-    if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(bus); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
+    if (type === 'crumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.9, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = actx.createGain(); g.gain.value = 0.35; n.connect(f); f.connect(g); g.connect(out(false)); n.start(); tone(110, 0, 0.5, 0.08, 'sine'); }
     if (type === 'newword') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.5, 0.06, 'sine'));
     if (type === 'stage') { const b = 392 * Math.pow(2, n * 2 / 12); [1, 1.25, 1.5].forEach((m, i) => tone(b * m, i * 0.05, 0.35, 0.07, i === 2 ? 'sine' : 'triangle')); }
     if (type === 'cut') { tone(1800, 0, 0.08, 0.08, 'sawtooth', true); tone(220, 0.05, 0.6, 0.1, 'square'); tone(110, 0.1, 0.8, 0.09, 'sine'); }
-    if (type === 'rumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 1.6, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; const g = actx.createGain(); g.gain.value = 0.6; n.connect(f); f.connect(g); g.connect(actx.destination); n.start(); tone(55, 0, 1.6, 0.12, 'sawtooth', true); }
+    if (type === 'rumble') { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 1.6, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length); n.buffer = b; n.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; const g = actx.createGain(); g.gain.value = 0.6; n.connect(f); f.connect(g); g.connect(out(true)); n.start(); tone(55, 0, 1.6, 0.12, 'sawtooth', true); }
     if (type === 'key') tone(900 + Math.random() * 120, 0, 0.03, 0.025, 'triangle', true);
     if (type === 'tick') tone(1400, 0, 0.04, 0.05, 'square', true);
     if (type === 'end') [523, 440, 349, 262].forEach((f, i) => tone(f, i * 0.12, 0.4, 0.07));
     if (type === 'start') [392, 523, 659].forEach((f, i) => tone(f, i * 0.08, 0.25, 0.06));
     if (type === 'count') tone(n ? 660 : 990, 0, n ? 0.18 : 0.45, 0.09, 'square', true);
     if (type === 'hum') { [60, 120, 180].forEach((f, i) => tone(f, 0, 3.2, 0.05 - i * 0.012, 'sawtooth', true)); for (let i = 0; i < 6; i++) tone(120, 0.3 + i * 0.4 + Math.random() * 0.2, 0.06, 0.06, 'square', true); }
-    if (type === 'fall') { const n3 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 2.2, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n3.buffer = b; n3.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(300, actx.currentTime); f.frequency.exponentialRampToValueAtTime(2400, actx.currentTime + 1.1); f.frequency.exponentialRampToValueAtTime(200, actx.currentTime + 2.2); const g = actx.createGain(); g.gain.value = 0.8; n3.connect(f); f.connect(g); g.connect(actx.destination); n3.start(); }
+    if (type === 'fall') { const n3 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 2.2, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n3.buffer = b; n3.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(300, actx.currentTime); f.frequency.exponentialRampToValueAtTime(2400, actx.currentTime + 1.1); f.frequency.exponentialRampToValueAtTime(200, actx.currentTime + 2.2); const g = actx.createGain(); g.gain.value = 0.8; n3.connect(f); f.connect(g); g.connect(out(true)); n3.start(); }
     if (type === 'impact') { tone(70, 0, 0.9, 0.16, 'sine', true); tone(140, 0, 0.3, 0.08, 'square', true); }
-    if (type === 'creak') { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(190 * pitch, t0); o.frequency.linearRampToValueAtTime(260 * pitch, t0 + 0.5); o.frequency.linearRampToValueAtTime(150 * pitch, t0 + 0.9); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + 1); }
+    if (type === 'creak') { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(190 * pitch, t0); o.frequency.linearRampToValueAtTime(260 * pitch, t0 + 0.5); o.frequency.linearRampToValueAtTime(150 * pitch, t0 + 0.9); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(out(false)); o.start(t0); o.stop(t0 + 1); }
     if (type === 'broken') { tone(440, 0, 0.18, 0.06, 'triangle'); tone(330, 0.09, 0.3, 0.06, 'triangle'); }
     if (type === 'liminal') { // arriving in Liminality: a far-off two-note PA chime over a low, uneasy swell
-      const t0 = actx.currentTime, swell = (f, vol, dur, wave) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = wave; o.frequency.setValueAtTime(f * pitch, t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dur + 0.1); };
+      const t0 = actx.currentTime, swell = (f, vol, dur, wave) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = wave; o.frequency.setValueAtTime(f * pitch, t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(out(false)); o.start(t0); o.stop(t0 + dur + 0.1); };
       swell(55, 0.07, 3.6, 'sine'); swell(110, 0.025, 3.4, 'sine'); swell(116.5, 0.02, 3.4, 'sine');   // a low hum, slightly out of tune with itself
       tone(587, 0.25, 1.6, 0.018, 'sine'); tone(466, 0.85, 2.2, 0.018, 'sine');                         // the chime, quiet and far away
       for (let i = 0; i < 4; i++) tone(100, 1.6 + i * 0.09 + Math.random() * 0.05, 0.05, 0.018, 'square', true);   // a strip light flickering on
@@ -594,63 +611,76 @@ function sfx(type, n = 0) {
       const len = actx.sampleRate * 0.9, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0); let on = 0;
       for (let i = 0; i < len; i++) { if (Math.random() < 0.004) on = Math.random() < 0.55 ? 1 : 0; const f = 1 - i / len; d[i] = (Math.random() * 2 - 1) * (on ? 0.9 : 0.12) * f * f; }
       const src = actx.createBufferSource(), bp = actx.createBiquadFilter(), g = actx.createGain(); src.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.6; g.gain.value = 0.55;
-      src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start(); tone(1000, 0, 0.05, 0.03, 'square', true); tone(620, 0.32, 0.04, 0.025, 'square', true);
+      src.connect(bp); bp.connect(g); g.connect(master); src.start(); tone(1000, 0, 0.05, 0.03, 'square', true); tone(620, 0.32, 0.04, 0.025, 'square', true);
     }
-    if (type === 'tear') { const n2 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.7, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.3) * Math.pow(1 - i / d.length, 1.5); n2.buffer = b; n2.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; const g = actx.createGain(); g.gain.value = 0.7; n2.connect(f); f.connect(g); g.connect(actx.destination); n2.start(); tone(1760, 0.05, 0.6, 0.05, 'sine'); }
+    if (type === 'tear') { const n2 = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.7, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.3) * Math.pow(1 - i / d.length, 1.5); n2.buffer = b; n2.playbackRate.value = pitch; const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; const g = actx.createGain(); g.gain.value = 0.7; n2.connect(f); f.connect(g); g.connect(out(true)); n2.start(); tone(1760, 0.05, 0.6, 0.05, 'sine'); }
   } catch {}
 }
-/* Liminality: every sound drops about four semitones, and an empty-building hum plays underneath */
+/* Liminality: every sound drops lower (about 7 semitones) and goes through the muffled reverb, and the music and hum play underneath */
 function setLimSound(on) {
-  pitch = on ? 0.79 : 1;
-  if (on && soundOn && !silent && !amb) startAmb(); else if (!on || !soundOn || silent) stopAmb();
+  pitch = on ? 0.67 : 1; limFx = on;
+  if (on && !silent && !amb) startAmb(); else if (!on || silent) stopAmb();
 }
 /* the radio dies: a crackle, then every sound in the game stops until you're through the door */
 function goSilent() { if (silent) return; sfx('crackle'); setTimeout(() => { if (phase !== 'play') return; silent = true; stopAmb(); }, 450); }
 function unSilence() { silent = false; }
-/* Liminality's background track. Set this to an audio file in this folder (one you have the rights to use) and it
-   streams on a loop instead of the built-in hum. Leave it null to use the built-in hum. */
-// an excerpt of "liminal spaces // dark ambient music mix" by dreamscape, used with permission, looped seamlessly
-const AMB_FILE = 'liminal-ambience.mp3', AMB_VOL = 0.6;
-let ambTrack = null;
+/* Liminality's music: 4:20–8:20 of "liminal spaces // dark ambient music mix" by dreamscape (used with permission).
+   Two copies take turns: a few seconds before one ends, the other starts from the top and they crossfade, so it never stops. */
+const AMB_FILE = 'liminal-ambience.mp3', AMB_VOL = 0.6, AMB_X = 8;
+let music = null;
+function musicMake() {
+  const deck = (i) => { const el = new Audio(AMB_FILE); el.preload = 'auto'; const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = i ? 0 : 1; src.connect(g); g.connect(music.bus); return { el, g }; };
+  music = { bus: actx.createGain(), cur: 0, x: false, timer: 0, on: false }; music.bus.gain.value = 0.0001; music.bus.connect(master);
+  music.decks = [deck(0), deck(1)];
+}
+function musicPlay(d) { const p = d.el.play(); if (p && p.catch) p.catch(() => { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); if (music && music.on) d.el.play().catch(() => {}); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }); }
+function musicStart() {
+  if (!AMB_FILE) return; audio(); if (!music) musicMake();
+  const m = music, t0 = actx.currentTime; m.on = true; clearTimeout(m.stopT);
+  m.bus.gain.cancelScheduledValues(t0); m.bus.gain.setValueAtTime(Math.max(0.0001, m.bus.gain.value), t0); m.bus.gain.exponentialRampToValueAtTime(AMB_VOL, t0 + 2.5);
+  musicPlay(m.decks[m.cur]); if (m.x) musicPlay(m.decks[1 - m.cur]);
+  clearInterval(m.timer);
+  m.timer = setInterval(() => {
+    const a = m.decks[m.cur], b = m.decks[1 - m.cur], dur = a.el.duration;
+    if (!m.on || !dur || m.x || a.el.currentTime < dur - AMB_X) return;
+    m.x = true; const t = actx.currentTime;   // the crossfade: the next copy rises as this one falls
+    b.el.currentTime = 0; b.g.gain.cancelScheduledValues(t); b.g.gain.setValueAtTime(0.0001, t); b.g.gain.exponentialRampToValueAtTime(1, t + AMB_X);
+    a.g.gain.cancelScheduledValues(t); a.g.gain.setValueAtTime(1, t); a.g.gain.exponentialRampToValueAtTime(0.0001, t + AMB_X);
+    musicPlay(b);
+    setTimeout(() => { a.el.pause(); a.el.currentTime = 0; m.cur = 1 - m.cur; m.x = false; }, AMB_X * 1000 + 300);
+  }, 150);
+}
+function musicStop() {
+  const m = music; if (!m || !m.on) return; m.on = false;
+  const t0 = actx.currentTime; m.bus.gain.cancelScheduledValues(t0); m.bus.gain.setValueAtTime(Math.max(0.0001, m.bus.gain.value), t0); m.bus.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+  clearTimeout(m.stopT); m.stopT = setTimeout(() => { if (!m.on) m.decks.forEach((d) => d.el.pause()); }, 700);
+}
+/* the music, with the built-in hum and the odd far-off noise on top */
 function startAmb() {
-  if (AMB_FILE) {
-    try {
-      audio();
-      // played through the game's own audio, so its volume and fades work everywhere (iPads ignore a plain audio volume)
-      if (!ambTrack) { const el = new Audio(AMB_FILE); el.loop = true; el.preload = 'auto'; const src = actx.createMediaElementSource(el), g = actx.createGain(); g.gain.value = 0.0001; src.connect(g); g.connect(actx.destination); ambTrack = { el, g }; }
-      const { el, g } = ambTrack, t0 = actx.currentTime; clearTimeout(ambTrack.stopT);
-      g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t0); g.gain.exponentialRampToValueAtTime(AMB_VOL, t0 + 2.5);
-      const p = el.play();
-      // some browsers only let it start after a tap or key press: if so, it starts on the next one
-      if (p && p.catch) p.catch(() => { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); if (amb && amb.track) el.play().catch(() => {}); }; addEventListener('pointerdown', go); addEventListener('keydown', go); });
-      amb = { track: ambTrack, nodes: [], t: 0 }; return;
-    } catch {}
-  }
+  musicStart();
   try {
-    audio(); const t0 = actx.currentTime, out = actx.createGain(); out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(1, t0 + 2); out.connect(actx.destination);
+    audio(); const t0 = actx.currentTime, o = actx.createGain(); o.gain.setValueAtTime(0.0001, t0); o.gain.exponentialRampToValueAtTime(1, t0 + 2); o.connect(master);
     const nodes = [];
     // the strip-light hum: mains buzz, slightly unsteady
-    const hum = actx.createOscillator(), hf = actx.createBiquadFilter(), hg = actx.createGain(); hum.type = 'sawtooth'; hum.frequency.value = 100; hf.type = 'lowpass'; hf.frequency.value = 650; hg.gain.value = 0.014; hum.connect(hf); hf.connect(hg); hg.connect(out); hum.start(); nodes.push(hum);
+    const hum = actx.createOscillator(), hf = actx.createBiquadFilter(), hg = actx.createGain(); hum.type = 'sawtooth'; hum.frequency.value = 100; hf.type = 'lowpass'; hf.frequency.value = 650; hg.gain.value = 0.014; hum.connect(hf); hf.connect(hg); hg.connect(o); hum.start(); nodes.push(hum);
     const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.17; lg.gain.value = 0.006; lfo.connect(lg); lg.connect(hg.gain); lfo.start(); nodes.push(lfo);
-    const low = actx.createOscillator(), lw = actx.createGain(); low.type = 'sine'; low.frequency.value = 50; lw.gain.value = 0.03; low.connect(lw); lw.connect(out); low.start(); nodes.push(low);
+    const low = actx.createOscillator(), lw = actx.createGain(); low.type = 'sine'; low.frequency.value = 50; lw.gain.value = 0.03; low.connect(lw); lw.connect(o); low.start(); nodes.push(low);
     // the room itself: air handling, far away
     const len = actx.sampleRate * 3, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
-    const air = actx.createBufferSource(), af = actx.createBiquadFilter(), ag = actx.createGain(); air.buffer = b; air.loop = true; af.type = 'lowpass'; af.frequency.value = 380; ag.gain.value = 0.16; air.connect(af); af.connect(ag); ag.connect(out); air.start(); nodes.push(air);
-    amb = { out, nodes, t: 0 };
+    const air = actx.createBufferSource(), af = actx.createBiquadFilter(), ag = actx.createGain(); air.buffer = b; air.loop = true; af.type = 'lowpass'; af.frequency.value = 380; ag.gain.value = 0.16; air.connect(af); af.connect(ag); ag.connect(o); air.start(); nodes.push(air);
+    amb = { out: o, nodes, t: 0 };
     // every so often: a distant thud, a far-off chime, the lights flickering
     const later = () => { amb.t = setTimeout(() => { if (!amb) return; const r = Math.random(); if (r < 0.4) { tone(55, 0, 0.8, 0.05, 'sine'); tone(82, 0.02, 0.5, 0.025, 'sine'); } else if (r < 0.7) { tone(659, 0, 1.4, 0.012, 'sine'); tone(523, 0.5, 1.8, 0.012, 'sine'); } else { for (let i = 0; i < 5; i++) tone(100, i * 0.07 + Math.random() * 0.04, 0.05, 0.03, 'square', true); } later(); }, 6000 + Math.random() * 9000); };
     later();
   } catch {}
+  showMusicCredit(true);
 }
 function stopAmb() {
+  musicStop(); showMusicCredit(false);
   if (!amb) return; const a = amb; amb = null; clearTimeout(a.t);
-  if (a.track) {
-    try { const { el, g } = a.track, t0 = actx.currentTime; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
-      clearTimeout(a.track.stopT); a.track.stopT = setTimeout(() => { if (!amb) el.pause(); }, 700); } catch {}
-    return;
-  }
   try { const t0 = actx.currentTime; a.out.gain.cancelScheduledValues(t0); a.out.gain.setValueAtTime(a.out.gain.value, t0); a.out.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6); setTimeout(() => a.nodes.forEach((n) => { try { n.stop(); } catch {} }), 700); } catch {}
 }
+function showMusicCredit(on) { const c = $('musicCredit'); if (c) c.classList.toggle('on', on); }
 function setSoundIcon() { $('bSound').innerHTML = icon(soundOn ? 'sound' : 'mute', 20); $('bSound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off'); }
 $('bHelp').innerHTML = icon('help', 15); $('bLog').innerHTML = icon('stats', 18); $('home').innerHTML = icon('back', 14);
 function setPauseIcon() { $('bPause').innerHTML = icon(held ? 'play' : 'pause', held ? 16 : 14); $('bPause').setAttribute('aria-label', held ? 'Resume' : 'Pause'); $('bPause').title = held ? 'Resume' : 'Pause'; $('bPause').disabled = busy && !held; }
@@ -685,9 +715,9 @@ function renderDepth(k, maxK = reachedK) {
     $('dlist').innerHTML = list.map(([t, a, b]) => t === 'h' ? `<p class="di dh ${a}${b === '?????' ? ' q' : ''}">${b}</p>` : `<button class="di" data-z="${a}" tabindex="-1"><i></i>${zoneLabel(Cave.Z(a))}</button>`).join('');
     IDX.items = [...$('dlist').children].map((el) => ({ el, k: el.dataset.z != null ? +el.dataset.z : null }));
   }
-  for (const it of IDX.items) { if (it.k == null) continue; it.el.classList.toggle('now', it.k === k); it.el.classList.toggle('seen', it.k < k); it.el.disabled = it.k > maxK; }
+  for (const it of IDX.items) { if (it.k == null) continue; it.el.classList.toggle('now', it.k === k); it.el.classList.toggle('seen', it.k < k); it.el.disabled = !dev && it.k > maxK; }
   const ti = IDX.items.findIndex((it) => it.k === k);
-  IDX.tgt = ti < 0 ? 1 : ti; idxKick();
+  IDX.home = ti < 0 ? 1 : ti; if (!IDX.manual) IDX.tgt = IDX.home; idxKick();
 }
 function idxLayout() {
   const Hh = $('dlist').clientHeight; if (!Hh || !IDX.items.length) return;
@@ -710,7 +740,17 @@ function idxKick(ms = 0) {
   IDX.raf = requestAnimationFrame(step);
 }
 addEventListener('resize', () => idxKick(300));
-$('depth').addEventListener('click', (e) => { const b = e.target.closest('button[data-z]'); if (b && !b.disabled && document.body.classList.contains('viewing') && !Cave.inCutscene()) Cave.jumpTo(+b.dataset.z); });
+/* scrolling the index moves only the index; moving the view (or going deeper) snaps it back to where you are */
+function idxScroll(d) { if (!IDX.items.length) return; IDX.manual = true; IDX.tgt = Math.max(0, Math.min(IDX.items.length - 1, IDX.tgt + d)); idxKick(); clearTimeout(IDX.rt); if (!document.body.classList.contains('viewing')) IDX.rt = setTimeout(idxHome, 4000); }
+function idxHome() { if (!IDX.manual) return; IDX.manual = false; IDX.tgt = IDX.home; idxKick(); }
+$('depth').addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); idxScroll(e.deltaY / 45); }, { passive: false });
+$('depth').addEventListener('touchstart', (e) => { IDX.ty = e.touches[0].clientY; IDX.moved = 0; }, { passive: true });
+$('depth').addEventListener('touchmove', (e) => { e.preventDefault(); const y = e.touches[0].clientY, dy = y - IDX.ty; IDX.ty = y; IDX.moved += Math.abs(dy); idxScroll(-dy / 24); }, { passive: false });
+$('depth').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-z]'); if (!b || b.disabled || IDX.moved > 8) { IDX.moved = 0; return; }
+  if (dev && phase === 'play') return teleportPrompt(+b.dataset.z);   // developer mode: teleport anywhere
+  if (document.body.classList.contains('viewing') && !Cave.inCutscene()) { idxHome(); Cave.jumpTo(+b.dataset.z); }
+});
 function setZone(n) {
   const z = Cave.zoneOfStep(n), k = z.k;
   if (k > reachedK || n === 0) reachedK = n === 0 ? 0 : k;
@@ -880,7 +920,7 @@ function nextTarget() {
   return POOL.find(ok) || POOL[0];
 }
 function resetRound(word) {
-  targets = word ? [word] : []; ti = 0; wordStart = 0; silent = false;
+  targets = word ? [word] : []; ti = 0; wordStart = 0; silent = false; stepOffset = 0;
   CAP = 30; reachedK = 0;
   T = word ? E.makeTarget(word) : null; used = new Set(); entries = []; streak = 0; bestMult = 1; setScore(0);
   setTargetVisual(word);
@@ -1017,7 +1057,22 @@ function start() {
   loop(); autoPlay();
 }
 function save(over) { if (mode === 'daily' && !tut) store.set('day:' + DAY, { word: targets.join(' → '), targets: targets.slice(), entries, score, bestMult, over, secs: Math.round((Date.now() - startedAt) / 1000) }); }
+/* developer mode: pick a layer in the index to jump straight to it (the game pauses while you decide) */
+function teleportPrompt(k) {
+  if (busy && !held) return;
+  if (!held) pauseGame();
+  open(`<h2>Teleport?</h2><p>Teleport to <b>${esc(zoneLabel(Cave.Z(k), true))}</b>?</p><div class="mrow"><button class="btn gold" id="tpYes">Yes</button><button class="btn ghost" id="tpNo">No</button></div>`);
+  $('tpYes').onclick = () => { $('back').classList.remove('show'); teleport(k); resumeGame(); };
+  $('tpNo').onclick = () => { $('back').classList.remove('show'); resumeGame(); };
+}
+function teleport(k) {
+  const n = Cave.firstStep(k); stepOffset += n - depthSteps();
+  CAP = k >= LIMK + 24 ? 15 : k >= LIMK ? 20 : k >= 9 ? 22.5 : 30; frozenLeft = Math.min(frozenLeft, CAP);   // the fuse you'd have by then
+  Cave.restore(entries.filter((e) => e.kind === 'rhyme'), n); reachedK = Math.max(reachedK, k); setZone(n);
+  unSilence(); freshWord(); idxHome(); drawFuse(); renderStreak();
+}
 function descend(r, m) {
+  idxHome();
   const n = depthSteps(); const z = Cave.stepTo(n); Cave.carve(r.display, r.type, m); setZone(n);
   const kn = Cave.zoneOfStep(n).k;
   if (Cave.isOmega(kn) && !tut) {
@@ -1163,10 +1218,12 @@ function submit(e) {
       same: [`${esc(r.display)} is the same sound as ${T.word.toUpperCase()}`, -1],
       'long-phrase': ['Phrases can be up to 4 words', 0], empty: ['', 0],
     }[r.kind];
-    const was = combo(); if (r.kind !== 'empty') streak = 0;   // a combo needs perfect rhymes in a row: any other answer ends it
-    feedback(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad', msgs[0] + (msgs[1] && !tut ? ` · ${msgs[1]}s` : '') + fix + (was > 1 ? ` · <b>combo ×${was} broken</b>` : ''));
+    // a combo needs perfect rhymes in a row: any other answer ends it, except a repeat, which changes nothing at all
+    const keeps = r.kind === 'empty' || r.kind === 'repeat', was = combo(); if (!keeps) streak = 0;
+    feedback(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad', msgs[0] + (msgs[1] && !tut ? ` · ${msgs[1]}s` : '') + fix + (!keeps && was > 1 ? ` · <b>combo ×${was} broken</b>` : ''));
     if (msgs[1] && !tut) addTime(msgs[1]);
-    sfx(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad'); shake(); $('inp').select();
+    sfx(r.kind === 'repeat' || r.kind === 'same' ? 'info' : 'bad'); shake();
+    if (TOUCH) $('inp').value = ''; else $('inp').select();   // on touch screens a rejected word is cleared, ready for the next try
     renderStreak();
   }
   if (tut) tutorialCheck(r);
@@ -1230,8 +1287,8 @@ function endGame(won) {
 /* ---------------- result ---------------- */
 function shareText() {
   const sq = { perfect: '🟦', long: '🟪', mosaic: '🟩', near: '🟨', accent: '🟨' };
-  const good = entries.filter((e) => e.kind === 'rhyme'), z = Cave.zoneOfStep(good.length);
-  return `Echo ${mode === 'daily' ? '#' + DAY : '∞'} · ${targets.map((w) => w.toUpperCase()).join(' → ')}\n${good.map((e) => sq[e.type]).join('') || '—'}\n${fmt(score)} pts · ${Cave.metres(good.length)} m deep · ${z.name}${bestMult > 1 ? ` · combo ×${bestMult}` : ''}`;
+  const good = entries.filter((e) => e.kind === 'rhyme'), z = Cave.zoneOfStep(depthSteps());
+  return `Echo ${mode === 'daily' ? '#' + DAY : '∞'} · ${targets.map((w) => w.toUpperCase()).join(' → ')}\n${good.map((e) => sq[e.type]).join('') || '—'}\n${fmt(score)} pts · ${Cave.metres(depthSteps())} m deep · ${z.name}${bestMult > 1 ? ` · combo ×${bestMult}` : ''}`;
 }
 /* the colour of a depth: each Overworld zone has its own; the Underworld is red, Liminality is yellow */
 const depthColor = (k) => k <= 8 ? ZCOL[Cave.ZONES[k].id] : k < LIMK ? '#ff4a5e' : '#e8d982';
@@ -1245,12 +1302,14 @@ function showResult(fresh, secs) {
     return { w, i, mine, found: mine.length, missed: E.perfectRhymes(Ti, 3).filter((x) => !tails.has(x.w)).slice(0, 18) };
   });
   const longest = good.slice().sort((a, b) => b.display.length - a.display.length)[0];
-  const z = Cave.zoneOfStep(good.length), many = targets.length > 5, unlocked = mode !== 'daily' && (limUnlocked() || z.k >= LIMK);
+  const z = Cave.zoneOfStep(depthSteps()), many = targets.length > 5, unlocked = mode !== 'daily' && (limUnlocked() || z.k >= LIMK);
   const wordList = (ws) => ws.map((w) => esc(w.toUpperCase())).join(' → ');
   // the depth meter: every Overworld zone, then the Underworld, then Liminality (or its lock)
-  const segs = Cave.ZONES.map((zz) => `<i class="seg" title="${esc(zz.name)}" style="--c:${ZCOL[zz.id]}"><em></em></i>`).join('')
-    + `<i class="seg wide" title="The Underworld" style="--c:#ff4a5e"><em></em></i>`
-    + (unlocked ? `<i class="seg wide" title="Liminality" style="--c:#e8d982"><em></em></i>` : `<i class="seg wide lock" title="?????"><em></em></i>`);
+  // each world is a group: its bar(s) with its name centred underneath
+  const grp = (flex, bars, name) => `<div class="grp" style="flex:${flex}"><div class="bars">${bars}</div><span class="lab">${name}</span></div>`;
+  const segs = grp(9, Cave.ZONES.map((zz) => `<i class="seg" title="${esc(zz.name)}" style="--c:${ZCOL[zz.id]}"><em></em></i>`).join(''), 'The Overworld')
+    + grp(4, `<i class="seg" title="The Underworld" style="--c:#ff4a5e"><em></em></i>`, 'The Underworld')
+    + grp(4, unlocked ? `<i class="seg" title="Liminality" style="--c:#e8d982"><em></em></i>` : `<i class="seg lock" title="?????"><em></em></i>`, unlocked ? 'Liminality' : '?????');
   open(`<h2 class="center">${fresh ? (endGame.won ? 'Bottom reached!' : 'Fuse out!') : (mode === 'daily' ? "Today's Echo" : 'Your Echo')}</h2>
     <p class="center muted words" style="margin:0">${targets.length > 1 ? `${targets.length} words: ` : 'Rhymes for '}<b style="color:#fff">${many ? wordList(targets.slice(0, 4)) + ' → …' : wordList(targets)}</b>${secs ? ` · lasted ${secs}s` : ''}
       ${many ? `<button class="linkbtn" id="allWords" aria-expanded="false">See all ${targets.length} words</button>` : ''}</p>
@@ -1259,7 +1318,6 @@ function showResult(fresh, secs) {
     <div class="depthbox" id="depthBox">
       <div class="dtop"><div><small>Deepest you reached</small><b id="dZone">${esc(zoneTitle(Cave.Z(0)))}</b></div><div class="dnum"><b id="dNum">0</b><span>m down</span></div></div>
       <div class="dmeter" id="dMeter">${segs}</div>
-      <div class="dlabels"><span style="flex:9">The Overworld</span><span style="flex:3">The Underworld</span><span style="flex:3">${unlocked ? 'Liminality' : '?????'}</span></div>
     </div>
     <div class="tally">${['perfect', 'long', 'mosaic', 'near', 'accent'].filter((t) => n(t)).map((t) => `<span class="tag t-${t}">${n(t)} ${t === 'accent' ? 'accent' : LABEL[t].toLowerCase()}</span>`).join('') || '<span class="muted">No rhymes this time</span>'}</div>
     <div class="stats4"><div><b>${good.length}</b><small>Rhymes</small></div><div><b>${bestMult > 1 ? '×' + bestMult : '—'}</b><small>Best combo</small></div><div><b id="foundAll">${good.length}/…</b><small>Rhymes found</small></div><div><b>${longest ? longest.display.replace(/\s/g, '').length : 0}</b><small>Longest (letters)</small></div></div>
@@ -1312,20 +1370,21 @@ function zoneCountUp(el) {
     const c = depthColor(k); el.style.color = mixWhite(c); el.style.textShadow = `0 0 30px ${c}, 0 0 4px #fff`;
     if (dNum) { dNum.style.color = mixWhite(c); dNum.style.textShadow = `0 0 18px ${c}`; dZone.textContent = zoneTitle(Cave.Z(k)); box.style.setProperty('--zc', c); }
   };
+  const D = depthSteps(), dep = (x) => (N ? x * D / N : D);   // how deep you were at each point of the count (normally the same as the rhyme count)
   const show = (x) => {
-    const i = Math.floor(x), v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i);
-    el.textContent = fmt(Math.min(v, score));
-    if (dNum) { const m0 = Cave.metres(i), m1 = Cave.metres(Math.min(N, i + 1)); dNum.textContent = Math.round(i >= N ? Cave.metres(N) : m0 + (m1 - m0) * (x - i)).toLocaleString('en-GB'); }
-    fills(x).forEach((f, j) => { if (segs[j]) segs[j].style.width = (f * 100).toFixed(1) + '%'; });
+    const i = Math.floor(x), v = i >= N ? cum[N] : cum[i] + (cum[i + 1] - cum[i]) * (x - i), dx = dep(x), di = Math.floor(dx);
+    el.textContent = String(Math.round(Math.min(v, score)));
+    if (dNum) { const m0 = Cave.metres(di), m1 = Cave.metres(Math.min(D, di + 1)); dNum.textContent = Math.round(di >= D ? Cave.metres(D) : m0 + (m1 - m0) * (dx - di)).toLocaleString('en-GB'); }
+    fills(dx).forEach((f, j) => { if (segs[j]) segs[j].style.width = (f * 100).toFixed(1) + '%'; });
   };
   let zone = 0, lastSfx = 0; paint(0); show(0);
-  if (!N) return;
+  if (!N) { if (D) { show(N); paint(Cave.zoneOfStep(D).k); } return; }
   const t0 = performance.now(), dur = Math.min(8000, 1000 + 1400 * Math.log2(1 + N / 8));
   const f = (now) => {
     if (!el.isConnected) return;
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3), x = e * N;
     show(x);
-    const k = Cave.zoneOfStep(Math.min(N, Math.ceil(x))).k;
+    const k = Cave.zoneOfStep(Math.min(D, Math.ceil(dep(x)))).k;
     if (k > zone) { zone = k; paint(k); if (now - lastSfx > 110) { lastSfx = now; sfx('stage', Math.min(k, 16)); } for (const t of [el, dNum]) t && t.animate([{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
     if (p < 1) requestAnimationFrame(f); else { show(N); el.textContent = fmt(score); el.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
   };
@@ -1350,7 +1409,7 @@ function showHelp() {
     <div class="prow"><span class="tag t-mosaic">Mosaic</span><span class="ex">A rhyme spread across words. <b>POET → KNOW IT</b></span><span class="pp">15<small>+6s</small></span></div>
     <div class="prow"><span class="tag t-near">Near</span><span class="ex">Same vowel, ending close. <b>SAND → SLAMMED</b>. Rhymes that only work in a British accent count here too, marked <i>accent rhyme</i> (<b>CAR → SPA</b>).</span><span class="pp">5<small>+3s</small></span></div>
   </div>
-  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes <b>in a row</b> start a combo, and each one after that keeps it climbing: ×2, ×3, ×4… Points multiply up to ×${MAXMULT} (so 50 for a perfect rhyme), plus bonus time. Each one has to land within <b>7 seconds</b> of the last (5 in the Underworld, 4 in Liminality); the bar under your combo counts it down. Anything else in between ends it straight away: a near rhyme, a wrong word or a repeat.</p>
+  <p><b>Combos:</b> 3 perfect, long or mosaic rhymes <b>in a row</b> start a combo, and each one after that keeps it climbing: ×2, ×3, ×4… Points multiply up to ×${MAXMULT} (so 50 for a perfect rhyme), plus bonus time. Each one has to land within <b>7 seconds</b> of the last (5 in the Underworld, 4 in Liminality); the bar under your combo counts it down. Anything else in between ends it straight away: a near rhyme or a wrong word. A repeat doesn’t count either way: no points, and your combo carries on.</p>
   <ul class="rules">
     <li>Not in the dictionary, or not a rhyme: −2s.</li>
     <li>No repeats: they score nothing but cost nothing either. A phrase counts as its last word, so ROCK BAND after BAND is a repeat.</li>
@@ -1464,10 +1523,10 @@ $('vExit').onclick = () => showMenu();
 $('vMenu').onclick = () => showMenu();
 // drag / scroll to explore the cave after a game
 let drag = null;
-addEventListener('pointerdown', (e) => { if (document.body.classList.contains('viewing') && !e.target.closest('button,.modal')) drag = e.clientY; });
-addEventListener('pointermove', (e) => { if (drag != null) { Cave.pan((drag - e.clientY) * 1.4); drag = e.clientY; } });
+addEventListener('pointerdown', (e) => { if (document.body.classList.contains('viewing') && !e.target.closest('button,.modal,#depth')) drag = e.clientY; });
+addEventListener('pointermove', (e) => { if (drag != null) { Cave.pan((drag - e.clientY) * 1.4); idxHome(); drag = e.clientY; } });
 addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
-addEventListener('wheel', (e) => { if (document.body.classList.contains('viewing')) Cave.pan(e.deltaY); }, { passive: true });
+addEventListener('wheel', (e) => { if (document.body.classList.contains('viewing') && !e.target.closest('#depth')) { Cave.pan(e.deltaY); idxHome(); } }, { passive: true });
 $('bHelp').onclick = () => { if (phase === 'play') pauseGame(); showHelp(); };
 $('bLog').onclick = () => { if (phase === 'play') pauseGame(); showLog(); };
 $('bHear').onclick = hear;
@@ -1475,7 +1534,7 @@ $('bPause').onclick = () => (held ? resumeGame() : pauseGame());
 $('pResume').onclick = resumeGame;
 $('pEnd').onclick = () => { if (phase !== 'play') return; clearTimeout(autoT); clearHolds(); paused = false; deadline = performance.now(); endGame(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') pauseGame(); });
-$('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); sfx('info'); if (!soundOn) stopAmb(); else if (pitch < 1 && phase === 'play' && !held && !busy) startAmb(); };
+$('bSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); setSoundIcon(); audio(); master.gain.setTargetAtTime(soundOn ? 1 : 0, actx.currentTime, 0.015); };
 $('back').addEventListener('click', (e) => { if (e.target === $('back') || e.target.closest('[data-close]')) close(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

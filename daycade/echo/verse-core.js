@@ -73,7 +73,8 @@ function makeEngine(raw) {
     for (let i = 0; i < A.length; i++) {
       if (i % 2 === 0) { if (A[i] !== B[i]) return false; continue; }
       if (A[i] === B[i]) continue;
-      if (i !== A.length - 1) return false;
+      // a consonant cluster in the middle may differ if the two still share a sound: menTION / secTION (n-sh, k-sh)
+      if (i !== A.length - 1) { const X = A[i].split('.').filter(Boolean), Y = B[i].split('.').filter(Boolean); if (X.length && Y.length && X.some((c) => Y.includes(c))) continue; return false; }
       const strip = (s) => s.replace(/(T\.|S\.)$/, '');
       if (!(strip(A[i]) === B[i] || strip(B[i]) === A[i] || (strip(A[i]) === strip(B[i]) && strip(A[i]) !== A[i] && strip(B[i]) !== B[i]))) return false;
     }
