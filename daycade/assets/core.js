@@ -161,6 +161,8 @@ F.globalStreak = function () {
 /* ---------------- game registry ---------------- */
 F.BRAND = 'Daycade';
 F.GAMES = [
+  { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#ff8a3d', meta: '1 word chain · until your fuse burns out', max: null, emoji: '🔊', flagship: true,
+    blurb: 'Shout rhymes into a sea cave. Every rhyme echoes you one step deeper, through the Overworld, the Underworld and whatever lies beneath.', short: 'Rhyme your way down a cave' },
   { id: 'anglerithm', name: 'Anglerithm', theme: 'ocean', themeName: 'Deep sea · AI', url: 'anglerithm.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
     blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win' },
   { id: 'oddfish', name: 'Odd Fish', theme: 'ocean', themeName: 'Shallow reef', url: 'oddfish.html', accent: '#5ff2d0', meta: '6 shoals · 30s each', max: 900, emoji: '🐟',
@@ -176,7 +178,7 @@ F.game = (id) => F.GAMES.find((g) => g.id === id);
 
 /* brand mark: a sun rising over striped horizon, one stripe per game */
 F.logo = function (size = 28) {
-  const stripes = F.GAMES.map((g, i) => `<rect x="0" y="${13 + i * 2.2}" width="24" height="1.4" fill="${g.accent}"/>`).join('');
+  const stripes = F.GAMES.filter((g) => !g.flagship).map((g, i) => `<rect x="0" y="${13 + i * 2.2}" width="24" height="1.4" fill="${g.accent}"/>`).join('');
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><defs><clipPath id="dc-clip"><rect width="24" height="24" rx="6"/></clipPath></defs>
     <g clip-path="url(#dc-clip)"><rect width="24" height="24" fill="#17151f"/><circle cx="12" cy="13.2" r="6.4" fill="#ffb347"/><rect x="0" y="13" width="24" height="11" fill="#17151f"/>${stripes}</g></svg>`;
 };
@@ -711,7 +713,7 @@ F.statusOf = function (gameId) {
   return { done: true, text: g.max ? `Done · ${r.score}/${g.max}` : `Done · ${r.label || r.score}` };
 };
 F.moreGames = function (gameId) {
-  const others = F.GAMES.filter((g) => g.id !== gameId);
+  const others = F.GAMES.filter((g) => g.id !== gameId && !g.flagship);
   return h('section', { class: 'more' },
     h('div', { class: 'eyebrow center' }, 'more daily games'),
     h('div', { class: 'more-grid' }, others.map((g, i) => {

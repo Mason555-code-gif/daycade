@@ -38,11 +38,11 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
   main.append(h('section', { class: 'hero' },
     h('div', { class: 'rise' },
       h('div', { class: 'eyebrow' }, `${longDate} · Day #${N}`),
-      h('h1', {}, 'Five daily games.', h('br'), h('em', {}, 'Fresh every day.')),
+      h('h1', {}, 'Six daily games.', h('br'), h('em', {}, 'Fresh every day.')),
       h('p', { class: 'free' }, h('span', { class: 'inf', 'aria-hidden': 'true' }, '∞'), ' Every game can also be played in unlimited mode, for ', h('mark', {}, 'FREE'), '.'),
-      h('p', { class: 'lead' }, 'A pocket arcade of daily puzzles. Dive for rare answers, read a starship viewscreen, grow a memory garden, crack a terminal code. Everyone gets the same puzzles each day, and unlimited mode is there when you want more.'),
+      h('p', { class: 'lead' }, 'A pocket arcade of daily puzzles. Shout rhymes down a sea cave, dive for rare answers, read a starship viewscreen, grow a memory garden, crack a terminal code. Everyone gets the same puzzles each day, and unlimited mode is there when you want more.'),
       h('div', { class: 'ctas' },
-        nextUp ? h('a', { class: 'btn', href: nextUp.url, onmouseenter: () => setTint(nextUp.accent) }, `Play ${nextUp.name} →`) : h('span', { class: 'btn', style: { pointerEvents: 'none' } }, 'All five done today ✓'),
+        nextUp ? h('a', { class: 'btn', href: nextUp.url, onmouseenter: () => setTint(nextUp.accent) }, `Play ${nextUp.name} →`) : h('span', { class: 'btn', style: { pointerEvents: 'none' } }, 'All six done today ✓'),
         surprise)),
     h('div', { class: 'panel today rise d2' },
       h('div', { class: 'eyebrow center' }, 'Today'),
@@ -137,7 +137,7 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
 const cardsEl = h('div', { class: 'cards' });
 main.append(h('div', { class: 'sec-head' }, h('h2', {}, 'Today’s games'), h('p', {}, `Puzzle #${N} · resets at 12am GMT`)), cardsEl);
 const arts = [];
-F.GAMES.forEach((g, i) => {
+F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big section at the top
   const st = F.statusOf(g.id);
   const cv = h('canvas', { class: 'art', 'aria-hidden': 'true' });
   const card = h('article', { class: `card c-${g.id} rise d${i + 2}${i < 2 ? ' wide' : ''}` },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Echo · Daycade demo</title>
+<title>Echo · Daycade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap">
@@ -27,12 +27,11 @@ body.viewing .hud{opacity:0;pointer-events:none}
 .glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);box-shadow:0 20px 50px -24px rgba(0,0,0,.8)}
 .topbar{position:fixed;top:0;left:0;right:0;z-index:9;display:flex;align-items:center;gap:10px;padding:10px 16px;pointer-events:none}
 .topbar>*{pointer-events:auto}
-body.inmenu .topbar .logo,body.inmenu .topbar .demo{opacity:0}
+body.inmenu .topbar .logo{opacity:0}
 .logo{font:800 24px/1 Unbounded,sans-serif;letter-spacing:-.01em;text-shadow:0 0 18px var(--zc)}
 .home{display:grid;place-items:center;width:30px;height:42px;margin-right:-4px;color:var(--muted);transition:color .15s,transform .15s}
 .home:hover,.home:focus-visible{color:var(--gold);transform:translateX(-3px)}
 body.inmenu .topbar .home{opacity:1}
-.demo{font-size:11px;font-weight:700;background:var(--gold);color:#1a1300;padding:3px 8px;border-radius:99px}
 .icons{margin-left:auto;display:flex;gap:8px}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--edge);background:rgba(10,14,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:color .15s,transform .15s,border-color .15s,box-shadow .15s}
 .icon-btn:hover,.icon-btn:focus-visible{color:var(--gold);border-color:var(--gold);box-shadow:0 0 18px -4px var(--gold);transform:translateY(-2px);outline:none}
@@ -464,7 +463,7 @@ body.gkbon .musiccredit{bottom:calc(var(--kb,0px) + 4px)}
 <header class="topbar">
     <div class="scoretop" id="scoretop"><span>Score</span><b id="score">0</b></div>
     <a class="home" id="home" href="../" aria-label="All Daycade games" title="All Daycade games"></a>
-    <span class="logo">Echo</span><span class="demo">DEMO</span>
+    <span class="logo">Echo</span>
     <button class="icon-btn pausebtn" id="bPause" aria-label="Pause" title="Pause"></button>
     <div class="icons">
       <button class="icon-btn" id="bHelp" aria-label="How to play" title="How to play"></button>
