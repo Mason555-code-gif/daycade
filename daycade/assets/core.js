@@ -161,7 +161,7 @@ F.globalStreak = function () {
 /* ---------------- game registry ---------------- */
 F.BRAND = 'Daycade';
 F.GAMES = [
-  { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#8fa6bd', meta: 'How long can you last before the fuse burns out?', max: null, emoji: '🔊', flagship: true,
+  { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#6f9fc8', meta: 'How long can you last before the fuse burns out?', max: null, emoji: '🔊', flagship: true,
     blurb: 'Shout rhymes into a sea cave. Every rhyme echoes you one step deeper, through the Overworld, the Underworld and whatever lies beneath.', short: 'Rhyme your way down a cave' },
   { id: 'anglerithm', name: 'Anglerithm', theme: 'ocean', themeName: 'Deep sea · AI', url: 'anglerithm.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
     blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win' },
@@ -177,12 +177,22 @@ F.GAMES = [
 F.game = (id) => F.GAMES.find((g) => g.id === id);
 F.mark = (g) => g.mark || g.accent;   // the colour a game wears on the Daycade hub (its own page keeps its accent)
 
-/* brand mark: a sun rising over striped horizon, one stripe per game */
-F.logo = function (size = 28) {
-  const stripes = F.GAMES.filter((g) => !g.flagship).map((g, i) => `<rect x="0" y="${13 + i * 2.2}" width="24" height="1.4" fill="${g.accent}"/>`).join('');
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><defs><clipPath id="dc-clip"><rect width="24" height="24" rx="6"/></clipPath></defs>
-    <g clip-path="url(#dc-clip)"><rect width="24" height="24" fill="#17151f"/><circle cx="12" cy="13.2" r="6.4" fill="#ffb347"/><rect x="0" y="13" width="24" height="11" fill="#17151f"/>${stripes}</g></svg>`;
+/* brand mark: the sun setting over the arcade, one bar of light per game in its Daycade colour */
+let logoSeq = 0;
+F.logoSVG = function (size = 28, u = 'dl' + logoSeq++) {
+  const cols = F.GAMES.map(F.mark), n = cols.length, step = Math.min(3.1, 18.5 / n), bh = step * 0.7;
+  const bars = cols.map((c, i) => { const w = 42 - i * (22 / Math.max(1, n - 1)), y = 37 + i * step; return `<rect x="${(32 - w / 2).toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${bh.toFixed(2)}" rx="${(bh / 2).toFixed(2)}" fill="${c}"/>`; }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><defs>`
+    + `<linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2339"/><stop offset="1" stop-color="#121017"/></linearGradient>`
+    + `<linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1bd"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a45"/></linearGradient>`
+    + `<radialGradient id="${u}g" cx="32" cy="34" r="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb347" stop-opacity=".5"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>`
+    + `<clipPath id="${u}c"><rect width="64" height="64" rx="15"/></clipPath><clipPath id="${u}h"><rect width="64" height="34"/></clipPath></defs>`
+    + `<g clip-path="url(#${u}c)"><rect width="64" height="64" fill="url(#${u}b)"/><circle cx="32" cy="34" r="25" fill="url(#${u}g)"/>`
+    + `<g clip-path="url(#${u}h)"><circle cx="32" cy="34" r="15" fill="url(#${u}s)"/><rect x="14" y="27.4" width="36" height="1.3" fill="#1d1827"/><rect x="14" y="30.7" width="36" height="1.8" fill="#1a1624"/></g>`
+    + `<rect x="9" y="34.7" width="46" height=".9" rx=".45" fill="#ffd27a" opacity=".6"/>${bars}</g>`
+    + `<rect x=".75" y=".75" width="62.5" height="62.5" rx="14.5" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1.5"/></svg>`;
 };
+F.logo = (size = 28) => F.logoSVG(size);
 /* small per-game icon used in cross-links */
 let iconSeq = 0;
 F.gameIcon = function (id, size = 40) {

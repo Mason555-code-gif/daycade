@@ -98,7 +98,7 @@ const arts = [];
     cv,
     h('div', { class: 'cbody' },
       h('div', { class: 'top' }, h('span', { class: 'e-tags' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'tag flag' }, h('i', { 'aria-hidden': 'true' }), 'Flagship')),
-        h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `#${N} ready`)),
+        h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `Version ${N}`)),
       h('h3', {}, 'ECHO'),
       h('p', { class: 'lead' }, g.blurb),
       more,
@@ -148,7 +148,7 @@ F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big
   const card = h('article', { class: `card c-${g.id} rise d${i + 2}${i < 2 ? ' wide' : ''}` },
     cv,
     h('div', { class: 'cbody' },
-      h('div', { class: 'top' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `#${N} ready`)),
+      h('div', { class: 'top' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `Version ${N}`)),
       h('h3', {}, g.name),
       h('p', {}, g.blurb),
       h('div', { class: 'meta' }, g.meta),
@@ -222,9 +222,9 @@ const ART = {
     // pixel art of the sea cave's mouth, like Echo's first screen: a headland with the cave in it, open sea either side
     const c = a.ctx, W = a.cv.width, H = a.cv.height, S = a.st, hv = a.hover;
     if (!W || !H) return;
-    const cx = Math.round(W / 2), hor = Math.round(H * 0.6), seaY = Math.round(H * 0.84), topY = Math.round(H * 0.3);
+    const cx = Math.round(W / 2), hor = Math.round(H * 0.6), seaY = Math.round(H * 0.85), topY = Math.round(H * 0.24);
     const cw = Math.round(Math.max(W * 0.58, Math.min(W, 176))), xL = cx - (cw >> 1), xR = cx + (cw >> 1), sw = Math.round((seaY - topY) * 0.85);
-    const aw = Math.max(9, Math.round(Math.min(W * 0.062, (seaY - topY) * 0.42))), archTop = seaY - Math.round((seaY - topY) * 0.74);
+    const aw = Math.max(11, Math.round(Math.min(W * 0.075, (seaY - topY) * 0.56))), archTop = Math.max(topY + 7, seaY - Math.round((seaY - topY) * 0.8));
     const sunX = Math.round(W * 0.8), sunY = Math.round(H * 0.25), sunR = Math.max(3, Math.round(H * 0.075));
     const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
     const disc = (g, x, y, r, col) => { g.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.8)); g.fillRect(x - w, y + dy, w * 2 + 1, 1); } };
@@ -263,17 +263,36 @@ const ART = {
         if (rnd() < 0.18) { g.fillStyle = '#5fae52'; g.fillRect(x, top[x] - 1, 1, 1); }
         if (rnd() < 0.12) { g.fillStyle = '#356f3c'; g.fillRect(x, top[x] + 3, 1, 1 + Math.round(rnd() * 3)); }   // moss hanging over the edge
       }
-      // the cave mouth: a rounded arch, dark and deep, with a lit rim
-      const ry = Math.min(aw, Math.round((seaY - archTop) * 0.55));
+      // the cave mouth: an uneven rocky arch, dark and deep (dithered, no bands), dripstones along its roof
+      const ry = Math.min(aw, Math.round((seaY - archTop) * 0.62)), DK = ['#1b262d', '#162027', '#121a20', '#0e151a', '#0c1217', '#0e1a20', '#12303c'];
+      const BY = [[0, 2], [3, 1]], roof = {};
       for (let y = archTop; y < seaY; y++) {
-        const hw = y < archTop + ry ? Math.round(aw * Math.sqrt(Math.max(0, 1 - ((archTop + ry - y) / ry) ** 2))) : aw;
-        const f = (y - archTop) / (seaY - archTop), inner = Math.round(hw * 0.62);
-        g.fillStyle = f < 0.3 ? '#1c242d' : f < 0.6 ? '#151c24' : '#10161d'; g.fillRect(cx - hw, y, hw * 2 + 1, 1);
-        g.fillStyle = '#0a0e13'; g.fillRect(cx - inner, y + 2, inner * 2 + 1, 1);
-        g.fillStyle = '#2c333b'; g.fillRect(cx - hw - 1, y, 1, 1); g.fillStyle = '#b4bcc3'; g.fillRect(cx + hw + 1, y, 1, 1);
-        if (y < archTop + ry) { g.fillStyle = '#5c646c'; g.fillRect(cx - hw - 2, y, 1, 1); }
-        if (y === archTop) { g.fillStyle = '#a7b0b8'; g.fillRect(cx - hw, y - 1, hw * 2 + 1, 1); }
+        const q = y < archTop + ry ? Math.sqrt(Math.max(0, 1 - ((archTop + ry - y) / ry) ** 2)) : 1;
+        const jag = Math.round(Math.sin(y * 0.55) * 0.9 + Math.sin(y * 0.23 + 1) * 0.7), flare = Math.round(Math.max(0, y - (seaY - 8)) * 0.5);
+        const hl = Math.max(0, Math.round(aw * q) + jag + flare), hr = Math.max(0, Math.round(aw * q) - jag + flare + Math.round(Math.sin(y * 0.9 + 2) * 0.7));
+        for (let x = cx - hl; x <= cx + hr; x++) {
+          const f = (y - archTop) / (seaY - archTop), edge = Math.min(x - (cx - hl), cx + hr - x), core = Math.max(0, 1 - Math.abs(x - cx) / (aw * 0.9)) * (f > 0.25 ? 1 : f * 4);
+          let v = f * (DK.length - 2) + core * 0.8; if (f > 0.82) v = DK.length - 2 + (f - 0.82) / 0.18;
+          const lo = Math.max(0, Math.min(DK.length - 1, Math.floor(v))), hi = Math.min(DK.length - 1, lo + 1);
+          let col = (v - lo) * 4 > BY[y & 1][x & 1] + 0.5 ? DK[hi] : DK[lo];
+          if (edge === 0) col = '#090d11';                                                                   // the shadow just inside the rim
+          g.fillStyle = col; g.fillRect(x, y, 1, 1);
+          if (roof[x] == null) roof[x] = y;
+        }
+        g.fillStyle = '#353c44'; g.fillRect(cx - hl - 1, y, 1, 1);                                          // the left lip in shade
+        if (y < archTop + ry) { g.fillStyle = '#8a939b'; g.fillRect(cx + hr + 1, y, 1, 1); }               // the right lip catching the sun
       }
+      for (let x = cx - aw + 1; x < cx + aw; x++) if (roof[x] != null && roof[x] > archTop - 1) { g.fillStyle = '#7d878f'; g.fillRect(x, roof[x] - 1, 1, 1); }
+      S.drips = [];
+      for (let x = cx - aw + 2; x < cx + aw - 1; x++) {
+        if (roof[x] == null || rnd() > 0.2 || (S.lastDrip != null && x - S.lastDrip < 2)) continue; S.lastDrip = x;
+        const mid = 1 - Math.abs(x - cx) / aw, len = 1 + Math.round(mid * 5 * (0.4 + rnd() * 0.8)), y = roof[x];
+        for (let k = 0; k < len; k++) { g.fillStyle = k === len - 1 ? '#b3c5cc' : k < len * 0.5 ? '#56626a' : '#6c787f'; g.fillRect(x, y + k, 1, 1); }
+        if (len >= 4) { g.fillStyle = '#4d585f'; g.fillRect(x + 1, y, 1, 2); }
+        if (len >= 3 && S.drips.length < 6 && rnd() < 0.5) S.drips.push({ x, y: y + len, ph: rnd() * 5, per: 2.2 + rnd() * 2 });
+      }
+      S.roof = roof;
+      S.vines = [cx - Math.round(aw * 0.7), cx - Math.round(aw * 0.15), cx + Math.round(aw * 0.45), cx + Math.round(aw * 0.85)].filter((x) => roof[x] != null).map((x) => ({ x, y: roof[x], len: 3 + Math.round(rnd() * 5), ph: rnd() * 6 }));
       // sea stacks out in the water
       if (W > 260) for (const [sx, sh, ww] of [[Math.round(W * 0.13), Math.round((seaY - hor) * 1.5), 7], [Math.round(W * 0.205), Math.round((seaY - hor) * 0.8), 5], [Math.round(W * 0.9), Math.round((seaY - hor) * 1.25), 6]]) {
         const base = Math.round(hor + (seaY - hor) * 0.55);
@@ -325,6 +344,10 @@ const ART = {
       c.fillStyle = `rgba(255,214,120,${al})`;
       for (let j = 0; j < n; j++) { const an = (j / n) * TAU; c.fillRect(Math.round(ex + Math.cos(an) * rx), Math.round(ey + Math.sin(an) * ryy), 1, 1); }
     }
+    // light off the water rippling on the cave roof, drips falling, vines stirring
+    for (let x = cx - aw; x <= cx + aw; x++) { const r = S.roof[x]; if (r == null) continue; for (let k = 0; k < 3; k++) if (Math.sin(x * 0.45 + t * 2.6 + k * 1.7) + Math.sin(x * 0.17 - t * 1.6) > 1.45) { c.fillStyle = `rgba(150,225,255,${0.28 - k * 0.08})`; c.fillRect(x, r + 3 + k * 2, 1, 1); } }
+    for (const d of S.drips) { const p = ((t + d.ph) % d.per) / d.per, y = Math.round(d.y + p * p * (seaY - 2 - d.y)); if (p > 0.1 && y < seaY - 1) px(d.x, y, '#bfe6f5'); else if (p <= 0.1) px(d.x, d.y, '#dff4fb'); }
+    for (const v of S.vines) { const sw = Math.round(Math.sin(t * 1.3 + v.ph) * 0.8); for (let k = 0; k < v.len; k++) px(v.x + (k > v.len / 2 ? sw : 0), v.y + k, k % 2 ? '#5fae52' : '#3f8f48'); }
     // bats flit in the dark; hover and they pour out of the cave
     S.spawn -= dt; if (hv > 0.4 && S.spawn <= 0) { S.spawn = 0.18; S.bats.push({ x: ex + (R() - 0.5) * aw, y: ey + 2, vx: (R() < 0.5 ? -1 : 1) * (10 + R() * 22), vy: -(12 + R() * 14), l: 4 }); }
     if (S.bats.length < 2 && hv < 0.1) S.bats.push({ x: ex, y: ey, vx: 0, vy: 0, home: true, ph: R() * TAU, l: 1e9 });
