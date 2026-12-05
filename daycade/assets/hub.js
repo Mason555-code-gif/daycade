@@ -19,50 +19,6 @@ const main = $('#main');
 const doneIds = F.GAMES.filter((g) => F.stats.daily(g.id)).map((g) => g.id);
 const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
 
-/* ---------- the flagship: Echo, first and biggest ---------- */
-(function flagship() {
-  const done = F.stats.daily('echo'), M = 'assets/media/';
-  // the preview: the whole cave, top to bottom and back, on a seamless loop (no sound, no controls)
-  // phones (or data saver) get a light 540p copy, sharp screens the full 1080p, everything else 720p
-  const small = matchMedia('(max-width: 700px)').matches || !!(navigator.connection && navigator.connection.saveData), sharp = (devicePixelRatio || 1) > 1.25;
-  const loop = h('video', { class: 'eh-loop', poster: M + 'echo-loop-poster.jpg', muted: true, loop: true, autoplay: true, playsinline: true, preload: 'auto', disablepictureinpicture: true, 'aria-label': 'Echo preview: falling from the mouth of the cave down through every layer, then rising back up' });
-  loop.muted = true; loop.src = M + (small ? 'echo-loop-540.mp4' : sharp ? 'echo-loop-1080.mp4' : 'echo-loop-720.mp4');
-  const kick = () => { const p = loop.play(); if (p && p.catch) p.catch(() => {}); }; kick();
-  addEventListener('pointerdown', kick, { once: true });   // for browsers that only start videos after a tap
-  // the trailer: a normal video you press to play
-  const tv = h('video', { class: 'eh-tv', poster: M + 'echo-trailer-poster.jpg', preload: 'none', playsinline: true, src: M + 'echo-trailer.mp4' });
-  const tbox = h('div', { class: 'eh-trailer' }, tv,
-    h('button', { class: 'eh-play', type: 'button', 'aria-label': 'Play the Echo trailer', onclick: () => { tbox.classList.add('playing'); tv.controls = true; tv.play(); } },
-      h('span', { class: 'pb', html: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>' }),
-      h('span', { class: 'pl' }, h('b', {}, 'Watch the trailer'), h('small', {}, '0:57 · sound on'))));
-  tv.addEventListener('ended', () => { tbox.classList.remove('playing'); tv.controls = false; tv.load(); });
-  const tier = (n, name, what, cls) => h('li', { class: cls }, h('b', {}, n), h('div', {}, h('span', { class: 'tn' }, name), h('span', { class: 'tw' }, what)));
-  const sec = h('section', { class: 'echo-hero rise' },
-    h('div', { class: 'eh-top' },
-      h('span', { class: 'tag flag' }, '★ Flagship'), h('span', { class: 'tag' }, 'Rhyming · Cave'),
-      h('span', { class: 'st' + (done ? ' done' : '') }, done ? `✓ Done today · ${done.label || done.score + ' pts'}` : `Echo #${N} is ready`)),
-    h('div', { class: 'eh-stage' }, loop),
-    h('div', { class: 'eh-body' },
-      h('div', { class: 'eh-info' },
-        h('h2', { class: 'eh-title' }, 'How deep can you go?'),
-        h('p', { class: 'flead' }, 'Shout rhymes into a sea cave. Every rhyme echoes you one step deeper and gets carved into the rock.'),
-        h('p', { class: 'fdesc' }, 'A word appears at the mouth of the cave, and your fuse starts burning. Type words that rhyme with it: good rhymes keep the fuse alight, perfect rhymes in a row build combos, and long rhymes or rhymes across two words score more. Every few rhymes the echo changes to a new word, and every so often the cave changes into somewhere you won’t expect. Go deep enough and it stops being a cave at all.'),
-        h('div', { class: 'acts' },
-          h('a', { class: 'btn', href: 'echo/' }, done ? 'See today’s cave' : `Play Echo #${N} →`),
-          h('a', { class: 'btn ghost', href: 'echo/?mode=unlimited' }, '∞ Unlimited'))),
-      h('div', { class: 'eh-side' }, tbox,
-        h('p', { class: 'eh-credit' }, 'Music in the trailer: “liminal spaces // dark ambient music mix” by dreamscape'))),
-    h('ol', { class: 'tiers' },
-      tier('9', 'The Overworld', 'zones, from a sea cave past bats, mines, a secret gem cave, magma and ruins down to the Core', 'over'),
-      tier('10', 'The Underworld', 'strange layers below the crack, from −1 to −10', 'under'),
-      tier('24', '?????', 'more places in a secret world underneath. You’ll know it when you find it', 'lim'),
-      tier('∞', 'Unlimited', 'never ends: get to the bottom and the descent carries on, deeper and deeper', 'inf')),
-    h('p', { class: 'fnote' }, h('b', {}, '43'), ' places to reach in a single descent, and no bottom at all in Unlimited.'));
-  sec.addEventListener('pointerenter', () => setTint('#ff8a3d'));
-  sec.addEventListener('pointerleave', () => setTint(DEFAULT_TINT));
-  main.append(sec);
-})();
-
 /* ---------- hero ---------- */
 (function hero() {
   // one continuous doughnut: each game's slice meets the next with no gap (the svg is turned so 0° is at the top)
@@ -113,9 +69,79 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
 })();
 
 /* ---------- cards ---------- */
-const cardsEl = h('div', { class: 'cards' });
+const cardsEl = h('div', { class: 'cards has-echo' });
 main.append(h('div', { class: 'sec-head' }, h('h2', {}, 'Today’s games'), h('p', {}, `Puzzle #${N} · resets at 12am GMT`)), cardsEl);
 const arts = [];
+/* Echo, the flagship: a whole row on landscape screens (with its preview loop, trailer and the worlds of the cave);
+   on portrait screens it's the same size as the other cards and opens up when you tap it */
+(function echoCard() {
+  const g = F.game('echo'), st = F.statusOf('echo'), M = 'assets/media/';
+  const full = matchMedia('(orientation: landscape), (min-width: 981px)');
+  const small = matchMedia('(max-width: 700px)').matches || !!(navigator.connection && navigator.connection.saveData);
+  const cv = h('canvas', { class: 'art', 'aria-hidden': 'true' });
+  // the preview: the whole cave, top to bottom and back, on a seamless loop
+  const loop = h('video', { class: 'e-vid', poster: M + 'echo-loop-poster.jpg', muted: true, loop: true, playsinline: true, preload: 'none', disablepictureinpicture: true, 'aria-label': 'Echo preview: falling from the mouth of the cave down through every layer, then rising back up' });
+  loop.muted = true;
+  const kick = () => { const p = loop.play(); if (p && p.catch) p.catch(() => {}); };
+  // the trailer: press to play
+  const tv = h('video', { class: 'e-vid', poster: M + 'echo-trailer-poster.jpg', preload: 'none', playsinline: true, src: M + 'echo-trailer.mp4' });
+  const tframe = h('div', { class: 'e-frame' }, tv,
+    h('button', { class: 'e-play', type: 'button', 'aria-label': 'Play the Echo trailer', onclick: () => { tframe.classList.add('playing'); tv.controls = true; tv.play(); } },
+      h('span', { class: 'e-pb', html: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>' }),
+      h('span', { class: 'e-pl' }, h('b', {}, 'Watch the trailer'), h('small', {}, '0:57 · sound on'))));
+  tv.addEventListener('ended', () => { tframe.classList.remove('playing'); tv.controls = false; tv.load(); });
+  // the worlds of the cave, read top to bottom: name, how many places, what's there
+  const world = (cls, name, n, unit, what) => h('li', { class: cls }, h('div', { class: 'e-wh' }, h('b', {}, name), h('span', { class: 'e-n' }, h('em', {}, n), ' ', unit)), h('p', {}, what));
+  const more = h('button', { class: 'e-more', type: 'button', 'aria-expanded': 'false' }, h('span', {}, 'See the preview, trailer and the cave'),
+    h('i', { html: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' }));
+  const card = h('article', { class: 'card c-echo rise d1' },
+    cv,
+    h('div', { class: 'cbody' },
+      h('div', { class: 'top' }, h('span', { class: 'e-tags' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'tag flag' }, '★ Flagship')),
+        h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `#${N} ready`)),
+      h('h3', {}, 'ECHO'),
+      h('p', { class: 'lead' }, g.blurb),
+      more,
+      h('div', { class: 'e-ex' }, h('div', { class: 'e-exi' },
+        h('div', { class: 'e-media' },
+          h('figure', {}, h('div', { class: 'e-frame' }, loop), h('figcaption', {}, h('b', {}, 'The whole cave'), ' · from the mouth of the cave to the bottom and back')),
+          h('figure', {}, tframe, h('figcaption', {}, h('b', {}, 'Trailer'), ' · music: “liminal spaces // dark ambient music mix” by dreamscape'))),
+        h('div', { class: 'e-info' },
+          h('div', { class: 'e-how' }, h('h4', {}, 'How it works'), h('p', {}, 'A word appears at the mouth of the cave, and your fuse starts burning. Type words that rhyme with it: good rhymes keep the fuse alight, perfect rhymes in a row build combos, and long rhymes or rhymes across two words score more. Every few rhymes the echo changes to a new word, and every so often the cave changes into somewhere you won’t expect. Go deep enough and it stops being a cave at all.'),
+            h('h4', { class: 'e-two' }, 'Two ways to play'),
+            h('ul', { class: 'e-modes' },
+              h('li', {}, h('b', {}, 'Daily'), ' One word for everyone, one go. A new word arrives at 12am GMT.'),
+              h('li', {}, h('b', {}, '∞ Unlimited'), ' As many runs as you like, with no bottom to the cave.'))),
+          h('div', { class: 'e-cave' }, h('h4', {}, 'The cave, top to bottom'),
+            h('ol', { class: 'e-worlds' },
+              world('over', 'The Overworld', '9', 'zones', 'A sea cave, bats, mines, a secret gem cave, magma and lost ruins, down to the Core.'),
+              world('under', 'The Underworld', '10', 'layers', 'Strange layers below the crack, from −1 to −10.'),
+              world('lim', '?????', '24', 'places', 'A secret world underneath. You’ll know it when you find it.'),
+              world('inf', 'Unlimited', '∞', 'no bottom', 'Reach the bottom and the descent carries on, deeper and deeper.')),
+            h('p', { class: 'e-sum' }, h('b', {}, '43'), ' places to reach in a single descent.'))))),
+      h('div', { class: 'meta' }, g.meta),
+      h('div', { class: 'acts' },
+        h('a', { class: 'go', href: g.url }, st.done ? 'See result' : `Play #${N}`),
+        h('a', { class: 'inf', href: `${g.url}?mode=unlimited` }, '∞ Unlimited'))));
+  // the preview only loads and plays while it can be seen
+  const sync = () => {
+    const show = full.matches || card.classList.contains('open');
+    if (show) { if (!loop.getAttribute('src')) loop.src = M + (small ? 'echo-loop-540.mp4' : 'echo-loop-720.mp4'); kick(); }
+    else { loop.pause(); tv.pause(); }
+  };
+  const setOpen = (o) => {
+    card.classList.toggle('open', o); cardsEl.classList.toggle('echo-open', o); more.setAttribute('aria-expanded', String(o));
+    more.firstChild.textContent = o ? 'Show less' : 'See the preview, trailer and the cave'; sync();
+  };
+  card.addEventListener('click', (e) => { if (full.matches || e.target.closest('a, video, .e-play')) return; setOpen(!card.classList.contains('open')); });
+  full.addEventListener('change', sync);
+  addEventListener('pointerdown', () => { if (!loop.paused || !loop.getAttribute('src')) return; kick(); }, { once: true });   // browsers that only start videos after a tap
+  const a = { cv, ctx: cv.getContext('2d'), draw: (aa, t) => ART.echo(aa, t), px: 1, w: 0, h: 0, visible: true, hv: false, hover: 0, st: {} };
+  card.addEventListener('pointerenter', () => { setTint(g.accent); a.hv = true; });
+  card.addEventListener('pointerleave', () => { a.hv = false; });
+  card.addEventListener('focusin', () => setTint(g.accent));
+  arts.push(a); cardsEl.append(card); sync();
+})();
 F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big section at the top
   const st = F.statusOf(g.id);
   const cv = h('canvas', { class: 'art', 'aria-hidden': 'true' });
@@ -192,6 +218,46 @@ function findColor(cv, [r, g, b]) {
   return { x: cv.width, y: 0 };
 }
 const ART = {
+  echo(a, t) {
+    // a shaft sinking through every world's colours, echo rings rippling out of it and rhymes carved into its walls drifting up
+    const c = a.ctx, dpr = a.dpr, W = a.w, H = a.h, S = a.st, hv = a.hover;
+    const BANDS = ['#9fd8ff', '#b9cfe6', '#ffbf3a', '#ffb066', '#c78bff', '#7fdcff', '#ff6a1f', '#7dffb0', '#a996ff', '#000000', '#3dff9a', '#ff4fe0', '#ff4a2a', '#45e0e8', '#e8d982', '#9fe8f0', '#9fa8ff', '#f0b84a', '#bfe2ff', '#f3ecd9', '#d8d0c0', '#ffffff'];
+    const WORDS = ['SAND', 'BAND', 'GRAND', 'UNDERSTAND', 'HAND', 'EXPAND', 'LAND', 'BRAND', 'STAND', 'COMMAND', 'DEMAND', 'MISUNDERSTAND'];
+    if (!S.init) { S.init = true; S.lt = t; S.sink = 0; S.ring = 0; }
+    const dt = Math.min(0.05, Math.max(0, t - S.lt)); S.lt = t;
+    S.sink += dt * (46 + hv * 110); S.ring += dt * (0.35 + hv * 0.5);   // hover: it sinks faster and echoes harder
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = '#07080d'; c.fillRect(0, 0, W, H);
+    const cx = W / 2, bw = Math.min(W * 0.34, 320), bh = 120, off = S.sink % (bh * BANDS.length);
+    for (let i = -1; i < Math.ceil(H / bh) + 2; i++) {
+      const j = ((Math.floor(off / bh) + i) % BANDS.length + BANDS.length) % BANDS.length, y = i * bh - (off % bh);
+      const g = c.createLinearGradient(0, y, 0, y + bh); g.addColorStop(0, BANDS[j] + '55'); g.addColorStop(1, BANDS[(j + 1) % BANDS.length] + '55'); c.fillStyle = g;
+      c.beginPath();
+      for (let k = 0; k <= 12; k++) { const yy = y + k * bh / 12, w = bw / 2 + Math.sin((yy + off) * 0.021) * 18 + Math.sin((yy + off) * 0.057) * 8; c.lineTo(cx - w, yy); }
+      for (let k = 12; k >= 0; k--) { const yy = y + k * bh / 12, w = bw / 2 + Math.sin((yy + off) * 0.019 + 2) * 18 + Math.sin((yy + off) * 0.06 + 1) * 8; c.lineTo(cx + w, yy); }
+      c.closePath(); c.fill();
+    }
+    for (let i = 0; i < 4; i++) {
+      const p = (S.ring + i / 4) % 1, r = 26 + p * bw * 1.05;
+      c.strokeStyle = `rgba(255,214,120,${(1 - p) * (0.55 + hv * 0.35)})`; c.lineWidth = (2 + hv) * (1 - p) + 0.5;
+      c.beginPath(); c.ellipse(cx, H * 0.48, r, r * 0.5, 0, 0, TAU); c.stroke();
+    }
+    c.font = '700 13px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const cols = W > 900 ? 3 : W > 560 ? 2 : 1;   // narrow cards get fewer words so they never crowd the shaft
+    WORDS.forEach((w, i) => {
+      const side = i % 2 ? 1 : -1, col = Math.floor(i / 2) % cols, x = cx + side * (bw * 0.5 + 40 + col * Math.max(80, (W / 2 - bw / 2 - 90) / cols)), tw = c.measureText(w).width + 24;
+      if (x - tw / 2 < 6 || x + tw / 2 > W - 6) return;
+      const y = ((i * 71 - S.sink * 0.9) % (H + 100) + H + 100) % (H + 100) - 50;
+      c.fillStyle = 'rgba(8,10,18,.78)'; c.strokeStyle = BANDS[(i * 3) % BANDS.length]; c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect ? c.roundRect(x - tw / 2, y - 14, tw, 28, 9) : c.rect(x - tw / 2, y - 14, tw, 28); c.fill(); c.stroke();
+      c.shadowColor = '#ffd27a'; c.shadowBlur = hv * 12; c.fillStyle = '#fff'; c.fillText(w, x, y + 1); c.shadowBlur = 0;
+    });
+    c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+    // soft edges, and the bottom fades into the card
+    const v = c.createLinearGradient(0, 0, W, 0); v.addColorStop(0, 'rgba(7,8,13,.85)'); v.addColorStop(0.18, 'rgba(7,8,13,0)'); v.addColorStop(0.82, 'rgba(7,8,13,0)'); v.addColorStop(1, 'rgba(7,8,13,.85)');
+    c.fillStyle = v; c.fillRect(0, 0, W, H);
+    const b = c.createLinearGradient(0, H * 0.7, 0, H); b.addColorStop(0, 'rgba(12,20,34,0)'); b.addColorStop(1, 'rgba(12,20,34,.95)'); c.fillStyle = b; c.fillRect(0, H * 0.7, W, H * 0.3);
+  },
   anglerithm(a, t) {
     const c = a.ctx, W = a.cv.width, H = a.cv.height, S = a.st;
     if (!S.init) {
