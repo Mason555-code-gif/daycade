@@ -33,6 +33,9 @@ function makeEngine(raw) {
     W.set(w, { lv: parseInt(parts[1], 10), derived: parts[1].endsWith('d'), prons: parts.slice(2).map(decode) });
   }
 
+  // pronunciations the dictionary is missing: SHALL can also be said "shawl"; STAT and SHAT aren't listed at all
+  const ADD = { shall: ['SH AO1 L'], stat: ['S T AE1 T'], stats: ['S T AE1 T S'], shat: ['SH AE1 T'] };
+  for (const [w, ps] of Object.entries(ADD)) { if (!W.has(w)) W.set(w, { lv: 7, derived: true, prons: [] }); for (const p of ps) { const tk = p.split(' '); if (!W.get(w).prons.some((q) => q.join(' ') === p)) W.get(w).prons.push(tk); } }
   const rimeIdx = (tk) => { for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i]) && stressed(tk[i])) return i; for (let i = tk.length - 1; i >= 0; i--) if (isV(tk[i])) return i; return 0; };
   // poor, pour and tour sound the same for most people (the "cure-force" merger): UH/UW before a final R counts as AO
   const merge = (tk) => tk.map((t, i) => (/^(UH|UW)1$/.test(t) && tk[i + 1] === 'R' && (i + 2 >= tk.length || !isV(tk[i + 2])) ? 'AO1' : t));
