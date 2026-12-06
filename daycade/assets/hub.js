@@ -238,61 +238,62 @@ const ART = {
       // far away: a hazy island on the left horizon
       k.fillStyle = '#9fb0b8'; for (let x = 0; x < W * 0.22; x++) { const hgt = Math.round(Math.max(0, Math.sin((x / (W * 0.22)) * Math.PI) * H * 0.07 + Math.sin(x * 0.3) * 0.6)); k.fillRect(Math.round(W * 0.04) + x, hor - hgt, 1, hgt); }
       S.sky = sky;
-      // the headland: grass on top, layered grey rock, the cave mouth in the middle, sea stacks either side
+      // the island: a rounded hump of rock with grass on soil along the top, trees and bushes, little beaches at each end,
+      // and the cave in its face. The rock is chiselled into facets lit by the sun on the right (no bands of grey).
       const cl = document.createElement('canvas'); cl.width = W; cl.height = H; const g = cl.getContext('2d');
-      const top = []; let ctrl = topY; for (let x = 0; x < W; x++) { if (x % 14 === 0) ctrl = topY + Math.round((rnd() - 0.5) * 5) - (x > cx + 20 && x < cx + 60 ? 3 : 0); top[x] = ctrl; }
-      for (let x = 0; x < W; x++) { let t2 = Math.round(top[x] + (top[Math.min(W - 1, x + 14 - (x % 14))] - top[x]) * ((x % 14) / 14)); const jag = Math.round(Math.sin(x * 0.5) * 1.2 + Math.sin(x * 0.17 + 2) * 2.2); if (x < xL + sw) t2 = Math.max(t2, Math.round(topY + (xL + sw - x) * (seaY - topY) / sw) + jag); if (x > xR - sw) t2 = Math.max(t2, Math.round(topY + (x - (xR - sw)) * (seaY - topY) / sw) + jag); top[x] = t2; }
-      const RK = ['#7a838b', '#727b84', '#6a737c', '#626b74', '#5a636c', '#535b64', '#4c545d', '#454d56', '#3f4750'];
-      for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) for (let y = top[x]; y < seaY; y++) {
-        const f = (y - topY) / (seaY - topY), lit = x > xR - sw ? 2 : x < xL + sw ? -2 : x > cx ? 1 : 0;   // the sun is on the right
-        let col = RK[Math.min(RK.length - 1, Math.max(0, Math.floor(f * RK.length) - lit))];
-        const layer = (y - topY + Math.round(Math.sin(x * 0.07) * 1.2)) % 7;
-        if (layer === 0) col = lit > 0 ? '#4a525b' : '#3a414a';                                               // the rock's layers
-        else if (layer === 1 && lit > 0) col = RK[Math.max(0, Math.floor(f * RK.length) - lit - 2)];          // a lit ledge under each layer
-        else if (rnd() < 0.012) col = rnd() < 0.5 ? '#838c94' : '#454c55';                                   // a little texture
-        g.fillStyle = col; g.fillRect(x, y, 1, 1);
-      }
-      for (let n = 0; n < Math.round(cw / 9); n++) {                                                         // cracks running down the rock
-        let x = Math.round(xL + sw * 0.6 + rnd() * (cw - sw * 1.2)), y = Math.round(topY + 4 + rnd() * (seaY - topY) * 0.6); const len = 3 + Math.round(rnd() * 6);
-        if (Math.abs(x - cx) < aw + 4) continue;
-        for (let i = 0; i < len; i++) { g.fillStyle = '#30363e'; g.fillRect(x, y + i, 1, 1); g.fillStyle = 'rgba(150,160,170,.5)'; g.fillRect(x + 1, y + i, 1, 1); if (rnd() < 0.35) x += rnd() < 0.5 ? -1 : 1; }
-      }
-      for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) {                                          // grass on top, a tuft here and there
-        if (top[x] >= seaY - 2) continue;
-        g.fillStyle = '#3f8f48'; g.fillRect(x, top[x], 1, 3); g.fillStyle = '#74c35f'; g.fillRect(x, top[x], 1, 1);
-        if (rnd() < 0.18) { g.fillStyle = '#5fae52'; g.fillRect(x, top[x] - 1, 1, 1); }
-        if (rnd() < 0.12) { g.fillStyle = '#356f3c'; g.fillRect(x, top[x] + 3, 1, 1 + Math.round(rnd() * 3)); }   // moss hanging over the edge
-      }
-      // the cave mouth: an uneven rocky arch, dark and deep (dithered, no bands), dripstones along its roof
-      const ry = Math.min(aw, Math.round((seaY - archTop) * 0.62)), DK = ['#1b262d', '#162027', '#121a20', '#0e151a', '#0c1217', '#0e1a20', '#12303c'];
-      const BY = [[0, 2], [3, 1]], roof = {};
-      for (let y = archTop; y < seaY; y++) {
-        const q = y < archTop + ry ? Math.sqrt(Math.max(0, 1 - ((archTop + ry - y) / ry) ** 2)) : 1;
-        const jag = Math.round(Math.sin(y * 0.55) * 0.9 + Math.sin(y * 0.23 + 1) * 0.7), flare = Math.round(Math.max(0, y - (seaY - 8)) * 0.5);
-        const hl = Math.max(0, Math.round(aw * q) + jag + flare), hr = Math.max(0, Math.round(aw * q) - jag + flare + Math.round(Math.sin(y * 0.9 + 2) * 0.7));
-        for (let x = cx - hl; x <= cx + hr; x++) {
-          const f = (y - archTop) / (seaY - archTop), edge = Math.min(x - (cx - hl), cx + hr - x), core = Math.max(0, 1 - Math.abs(x - cx) / (aw * 0.9)) * (f > 0.25 ? 1 : f * 4);
-          let v = f * (DK.length - 2) + core * 0.8; if (f > 0.82) v = DK.length - 2 + (f - 0.82) / 0.18;
-          const lo = Math.max(0, Math.min(DK.length - 1, Math.floor(v))), hi = Math.min(DK.length - 1, lo + 1);
-          let col = (v - lo) * 4 > BY[y & 1][x & 1] + 0.5 ? DK[hi] : DK[lo];
-          if (edge === 0) col = '#090d11';                                                                   // the shadow just inside the rim
-          g.fillStyle = col; g.fillRect(x, y, 1, 1);
-          if (roof[x] == null) roof[x] = y;
+      const hwI = cw / 2, top = [];
+      for (let x = 0; x < W; x++) { const d = Math.abs(x - cx) / hwI; top[x] = d >= 1 ? 1e9 : Math.round(seaY - (seaY - topY) * Math.pow(Math.max(0, 1 - Math.pow(d, 3.2)), 0.45) + Math.sin(x * 0.21) * 0.8 + Math.sin(x * 0.07 + 1) * 1.2); }
+      const ROCK = ['#c2cbcf', '#aab5ba', '#94a0a6', '#808c93', '#6d7980', '#5c676f', '#4c565e', '#3e474f', '#323a41'];
+      const DARK = ['#46525b', '#38434b', '#2b343c', '#20282e', '#161c21', '#0f1418', '#090d10', '#06080a'];
+      const seeds = []; for (let y = topY - 10; y < seaY + 10; y += 11) for (let x = xL - 12; x < xR + 12; x += 15) seeds.push([x + (rnd() - 0.5) * 12, y + (rnd() - 0.5) * 9, (rnd() - 0.5) * 2.4]);
+      const cell = (x, y) => { let best = 0, bd = 1e9; for (let i = 0; i < seeds.length; i++) { const dx = seeds[i][0] - x, dy = (seeds[i][1] - y) * 1.2; if (Math.abs(dx) > 24 || Math.abs(dy) > 24) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } return best; };
+      const ry = Math.min(aw, Math.round((seaY - archTop) * 0.62)), roof = {};
+      const inMouth = (x, y) => { if (y < archTop || y >= seaY) return false; const q = y < archTop + ry ? Math.sqrt(Math.max(0, 1 - ((archTop + ry - y) / ry) ** 2)) : 1; return Math.abs(x + 0.5 - cx) <= aw * q + (y > seaY - 6 ? (y - (seaY - 6)) * 0.5 : 0); };
+      const BY = [[0, 2], [3, 1]];
+      for (let x = Math.max(0, xL); x < Math.min(W, xR + 1); x++) {
+        let prev = -1;
+        for (let y = top[x] + 5; y < seaY; y++) {
+          const k = cell(x, y), left = cell(x - 1, y), sd = seeds[k][2], f = (y - topY) / (seaY - topY), sun = (x - cx) / hwI;
+          let col;
+          if (inMouth(x, y)) {
+            if (roof[x] == null) roof[x] = y;
+            const dist = Math.hypot((x - cx) / aw, (y - (seaY - 2)) / (seaY - archTop)) , v = (1 - Math.min(1, dist)) * (DARK.length - 1) * 1.1 + sd * 0.6 + (k !== left || k !== prev ? 0.8 : 0);
+            const lo = Math.max(0, Math.min(DARK.length - 1, Math.floor(v))), hi = Math.min(DARK.length - 1, lo + 1);
+            col = (v - lo) * 4 > BY[y & 1][x & 1] + 0.5 ? DARK[hi] : DARK[lo];
+          } else {
+            let v = 1.5 + f * 4.5 - sd * 1.4 - sun * 0.9 + (k !== left ? 0.9 : k !== prev ? 0.5 : 0);   // the edges between facets catch a little shadow
+            const lo = Math.max(0, Math.min(ROCK.length - 1, Math.floor(v))), hi = Math.min(ROCK.length - 1, lo + 1);
+            col = (v - lo) * 4 > BY[y & 1][x & 1] + 0.5 ? ROCK[hi] : ROCK[lo];
+            if (sd < -0.6 && f < 0.35 && rnd() < 0.5) col = rnd() < 0.5 ? '#6f9a5e' : '#5d8a50';                  // a little moss on the ledges near the top
+            if (y > seaY - 4) col = '#2e4a3f';                                                                     // weed at the tide line
+          }
+          prev = k; g.fillStyle = col; g.fillRect(x, y, 1, 1);
         }
-        g.fillStyle = '#353c44'; g.fillRect(cx - hl - 1, y, 1, 1);                                          // the left lip in shade
-        if (y < archTop + ry) { g.fillStyle = '#8a939b'; g.fillRect(cx + hr + 1, y, 1, 1); }               // the right lip catching the sun
+        // the top: grass on a layer of soil, and sand where the island meets the sea at its ends
+        const ty = top[x]; if (ty >= seaY) continue;
+        const beach = ty > seaY - 6;
+        g.fillStyle = beach ? '#e3cf98' : '#8fd16a'; g.fillRect(x, ty, 1, 1);
+        g.fillStyle = beach ? '#cdb57d' : '#5aa845'; g.fillRect(x, ty + 1, 1, 1);
+        if (!beach) { g.fillStyle = '#3f8a3e'; g.fillRect(x, ty + 2, 1, 1); g.fillStyle = (x * 7) % 5 === 0 ? '#a3835f' : '#7a5a3c'; g.fillRect(x, ty + 3, 1, 1); g.fillStyle = '#5e4430'; g.fillRect(x, ty + 4, 1, 1); }
+        else { g.fillStyle = '#b89f6b'; g.fillRect(x, ty + 2, 1, seaY - ty - 2); }
+        if (!beach && rnd() < 0.2) { g.fillStyle = '#6fbf5a'; g.fillRect(x, ty - 1, 1, 1); }
       }
-      for (let x = cx - aw + 1; x < cx + aw; x++) if (roof[x] != null && roof[x] > archTop - 1) { g.fillStyle = '#7d878f'; g.fillRect(x, roof[x] - 1, 1, 1); }
-      S.drips = [];
+      // the cave: dripstones along its roof (lit on the sun side), drips and vines are animated later
+      S.drips = []; let last = -9;
       for (let x = cx - aw + 2; x < cx + aw - 1; x++) {
-        if (roof[x] == null || rnd() > 0.2 || (S.lastDrip != null && x - S.lastDrip < 2)) continue; S.lastDrip = x;
+        if (roof[x] == null || rnd() > 0.22 || x - last < 2) continue; last = x;
         const mid = 1 - Math.abs(x - cx) / aw, len = 1 + Math.round(mid * 5 * (0.4 + rnd() * 0.8)), y = roof[x];
-        for (let k = 0; k < len; k++) { g.fillStyle = k === len - 1 ? '#b3c5cc' : k < len * 0.5 ? '#56626a' : '#6c787f'; g.fillRect(x, y + k, 1, 1); }
-        if (len >= 4) { g.fillStyle = '#4d585f'; g.fillRect(x + 1, y, 1, 2); }
+        for (let k = 0; k < len; k++) { g.fillStyle = k === len - 1 ? '#c7d6dc' : '#7d8a91'; g.fillRect(x, y + k, 1, 1); if (len >= 4 && k < len - 2) { g.fillStyle = '#5a666d'; g.fillRect(x - 1, y + k, 1, 1); } }
         if (len >= 3 && S.drips.length < 6 && rnd() < 0.5) S.drips.push({ x, y: y + len, ph: rnd() * 5, per: 2.2 + rnd() * 2 });
       }
       S.roof = roof;
-      S.vines = [cx - Math.round(aw * 0.7), cx - Math.round(aw * 0.15), cx + Math.round(aw * 0.45), cx + Math.round(aw * 0.85)].filter((x) => roof[x] != null).map((x) => ({ x, y: roof[x], len: 3 + Math.round(rnd() * 5), ph: rnd() * 6 }));
+      S.vines = [cx - Math.round(aw * 0.7), cx - Math.round(aw * 0.15), cx + Math.round(aw * 0.45), cx + Math.round(aw * 0.85)].filter((x) => roof[x] != null).map((x) => ({ x, y: roof[x] - 1, len: 3 + Math.round(rnd() * 4), ph: rnd() * 6 }));
+      // trees and bushes on top
+      const tree = (x, sz) => { const y = top[x]; if (y >= seaY - 6) return; g.fillStyle = '#5b3f2b'; g.fillRect(x, y - 3 - sz, 1, 3 + sz);
+        for (const [dx, dy, r, col] of [[0, -4 - sz, sz + 2, '#2f6f37'], [1, -5 - sz, sz + 1, '#3b8440'], [1, -6 - sz, Math.max(1, sz - 1), '#5aa84e']]) disc(g, x + dx, y + dy, r, col);
+        g.fillStyle = '#7fcb64'; g.fillRect(x + 2, y - 7 - sz - Math.max(0, sz - 2), 1, 1); };
+      for (const [f, sz] of [[-0.72, 2], [-0.6, 1], [-0.25, 1], [0.48, 2], [0.66, 1]]) tree(Math.round(cx + f * hwI), W > 260 ? sz : 1);
+      for (let n = 0; n < Math.round(cw / 28); n++) { const x = Math.round(xL + 6 + rnd() * (cw - 12)), y = top[x]; if (y >= seaY - 6 || Math.abs(x - cx) < 3) continue; disc(g, x, y - 1, 1, '#2f6f37'); g.fillStyle = '#5aa84e'; g.fillRect(x, y - 2, 1, 1); }
       // sea stacks out in the water
       if (W > 260) for (const [sx, sh, ww] of [[Math.round(W * 0.13), Math.round((seaY - hor) * 1.5), 7], [Math.round(W * 0.205), Math.round((seaY - hor) * 0.8), 5], [Math.round(W * 0.9), Math.round((seaY - hor) * 1.25), 6]]) {
         const base = Math.round(hor + (seaY - hor) * 0.55);
