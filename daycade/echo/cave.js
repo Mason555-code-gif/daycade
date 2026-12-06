@@ -164,14 +164,24 @@ function drawSky(t) {
   const g = ctx.createLinearGradient(0, top, 0, hz);
   g.addColorStop(0, '#5fb4f5'); g.addColorStop(0.65, '#a9d8f5'); g.addColorStop(1, '#ffe2b8');
   ctx.fillStyle = g; ctx.fillRect(0, Math.min(0, top), W, hz - Math.min(0, top));
-  glow(W * 0.74, sy(-ENT + 200), 120, '#fff3c4', 0.9);
-  ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.arc(W * 0.74, sy(-ENT + 200), 26, 0, 7); ctx.fill();
-  // clouds
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.006) % 1.3 - 0.15) * W, cy = sy(-ENT + 70 + i * 38); ctx.beginPath(); ctx.ellipse(cx, cy, 46, 12, 0, 0, 7); ctx.ellipse(cx + 26, cy - 8, 30, 12, 0, 0, 7); ctx.ellipse(cx - 24, cy - 4, 24, 9, 0, 0, 7); ctx.fill(); }
+  // everything in the sky is placed from the middle of the screen, like the island, so it doesn't move when the window changes shape
+  const M = W / 2, sunX = M + 340, sunY = sy(-ENT + 200);
+  glow(sunX, sunY, 130, '#fff3c4', 0.9);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';                                   // soft sunbeams, turning slowly
+  for (let i = 0; i < 9; i++) { const a = t * 0.03 + i * (Math.PI * 2 / 9), w = 0.06, rg = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 190); rg.addColorStop(0, `rgba(255,236,190,${0.07 + Math.sin(t * 0.7 + i) * 0.015})`); rg.addColorStop(1, 'rgba(255,236,190,0)'); ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.moveTo(sunX, sunY); ctx.arc(sunX, sunY, 190, a - w, a + w); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, 7); ctx.fill();
+  // puffy clouds, white on top with a soft blue-grey underside, drifting along
+  const cloud = (x, y, s) => {
+    const puffs = [[-34, 2, 16], [-14, -8, 21], [10, -12, 24], [32, -2, 17], [48, 4, 12]];
+    const cg = ctx.createLinearGradient(0, y - 36 * s, 0, y + 12 * s); cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.6, '#f4f8fb'); cg.addColorStop(1, '#cddbe7'); ctx.fillStyle = cg;
+    ctx.beginPath(); for (const [dx, dy, r] of puffs) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); } ctx.moveTo(x - 34 * s, y); ctx.roundRect ? ctx.roundRect(x - 40 * s, y - 2 * s, 94 * s, 14 * s, 7 * s) : ctx.rect(x - 40 * s, y - 2 * s, 94 * s, 14 * s); ctx.fill();
+  };
+  for (let i = 0; i < 6; i++) { const span = 2600, u = ((i * 470 + t * (6 + i)) % span) - span / 2; cloud(M + u, sy(-ENT + 60 + (i % 3) * 52), 0.7 + (i % 3) * 0.18); }
   // gulls gliding over the cliff
   ctx.strokeStyle = 'rgba(52,64,76,.85)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-  for (let i = 0; i < 3; i++) { const x = (((i * 0.37 + t * (0.012 + i * 0.004)) % 1.2) - 0.1) * W, y = sy(-ENT + 40 + i * 46) + Math.sin(t * 0.9 + i * 2) * 6, f = Math.sin(t * (3 + i * 0.4) + i) * 3, s2 = 7 - i;
+  for (let i = 0; i < 4; i++) { const span = 2200, x = M + ((i * 610 + t * (14 + i * 5)) % span) - span / 2, y = sy(-ENT + 40 + (i % 3) * 46) + Math.sin(t * 0.9 + i * 2) * 6, f = Math.sin(t * (3 + i * 0.4) + i) * 3, s2 = 7 - (i % 3);
     ctx.beginPath(); ctx.moveTo(x - s2, y - f * 0.6); ctx.quadraticCurveTo(x - s2 * 0.4, y - 3 - f, x, y); ctx.quadraticCurveTo(x + s2 * 0.4, y - 3 - f, x + s2, y - f * 0.6); ctx.stroke(); }
   ctx.lineCap = 'butt';
   // distant sea
@@ -179,144 +189,142 @@ function drawSky(t) {
   sg.addColorStop(0, '#3aa6d6'); sg.addColorStop(1, '#0d5b85');
   ctx.fillStyle = sg; ctx.fillRect(0, hz, W, sy(0) - hz);
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
-  for (let i = 0; i < 7; i++) { const yy = hz + 8 + i * i * 6; ctx.beginPath(); for (let x = 0; x <= W; x += 12) ctx.lineTo(x, yy + Math.sin(x * 0.05 + t * 1.6 + i) * (1 + i * 0.4)); ctx.stroke(); }
+  for (let i = 0; i < 7; i++) { const yy = hz + 8 + i * i * 6; ctx.beginPath(); for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, yy + Math.sin((x - W / 2) * 0.05 + t * 1.6 + i) * (1 + i * 0.4)); ctx.stroke(); }
 }
 /* ---------- the way in: a rocky island cliff with a sea cave in it ----------
    The still parts (rock, mouth, dripstones, turf, bushes) are drawn once per screen size; grass, vines, drips,
    the light on the cave roof and the surf move every frame. Nothing here uses Math.random while playing. */
 let CLIFF = null;
-function makeNoise(seed) {
-  const R = rng(seed), P = new Uint8Array(512), G = new Float32Array(256);
-  for (let i = 0; i < 256; i++) { P[i] = i; G[i] = R(); }
-  for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)), k = P[i]; P[i] = P[j]; P[j] = k; }
-  for (let i = 0; i < 256; i++) P[i + 256] = P[i];
-  const v = (x, y) => G[P[P[x & 255] + (y & 255)]], sm = (t) => t * t * (3 - 2 * t);
-  const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = sm(x - xi), w = sm(y - yi), a = v(xi, yi), b = v(xi + 1, yi), c = v(xi, yi + 1), d = v(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; };
-  return (x, y, oct) => { let s = 0, amp = 0.5, f = 1, nm = 0; for (let o = 0; o < oct; o++) { s += amp * n(x * f + o * 17.3, y * f); nm += amp; amp *= 0.5; f *= 2.03; } return s / nm; };
-}
+/* The island is one fixed thing, laid out from the middle of the screen: a wider screen shows more of it, a narrower one less,
+   but nothing moves or changes shape. u = distance from the middle of the screen. */
+const ISLE = 1650;
+const hash = (i, j, k) => { let h = (i * 374761393 + j * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const inPoly = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r; } return r; };
 function cliffShape() {
-  const top = -ENT + 250, mouthTop = -ENT * 0.58, base = 40;
-  const cl = AX(ZONES[1].frac + noise(0, 1.3)), cr = AX(1 - ZONES[1].frac - noise(0, 4.7)), mx = (cl + cr) / 2, rx = Math.min((cr - cl) / 2, Math.max(W * 0.18, 105)), xl = mx - rx, xr = mx + rx;
-  const R = rng(5150), ph = [R() * 6, R() * 6, R() * 6];
-  // the cliff's top edge: rolling and rocky, a little higher over the cave
-  const edge = (x) => top + Math.sin(x * 0.011 + ph[0]) * 10 + Math.sin(x * 0.037 + ph[1]) * 5 + Math.sin(x * 0.13 + ph[2]) * 2 - 12 * Math.exp(-(((x - mx) / (rx * 1.3)) ** 2));
-  // the mouth: an uneven arch, wider at the waterline, its roof bumpy with rock
-  const crown = Math.max(mouthTop, top + 64), shoulder = crown + Math.min(rx * 0.75, (base - crown) * 0.45), mouth = [];
-  for (let i = 0; i <= 18; i++) { const y = base - (base - shoulder) * (i / 18); mouth.push([xl + Math.sin(y * 0.045 + 1) * 6 + Math.sin(y * 0.13) * 3 - (1 - i / 18) * 10, y]); }
-  for (let i = 1; i < 40; i++) { const a = Math.PI - (i / 40) * Math.PI, wob = 1 + Math.sin(a * 7 + 0.6) * 0.03 + Math.sin(a * 13 + 2) * 0.018;
-    mouth.push([mx + Math.cos(a) * rx * wob, shoulder - Math.sin(a) * (shoulder - crown) * wob]); }
-  for (let i = 18; i >= 0; i--) { const y = base - (base - shoulder) * (i / 18); mouth.push([xr + Math.sin(y * 0.05 + 3) * 6 + Math.sin(y * 0.11 + 1) * 3 + (1 - i / 18) * 10, y]); }
-  // dripstones hang from the roof; longest near the middle
-  const drips = [];
-  for (let i = 0; i < 40; i++) { const p = mouth[19 + i]; if (!p || R() < 0.32) continue; const mid = 1 - Math.abs(p[0] - mx) / rx;
-    drips.push({ x: p[0] + (R() - 0.5) * 6, y: p[1] - 2, len: 10 + mid * 46 * (0.45 + R() * 0.75), w: 5 + R() * 7 + mid * 5, ph: R() * 9, per: 2.6 + R() * 3.4 }); }
-  return { top, mouthTop, base, xl, xr, mx, rx, edge, mouth, drips, shoulder, crown, R };
+  const top = -ENT + 250, base = 40, R = rng(5150);
+  // the top of the island: gently rolling, a little higher over the cave, falling into the sea at its far ends
+  const edge = (u) => { let y = top + Math.sin(u * 0.0042 + 1.1) * 12 + Math.sin(u * 0.011 + 0.4) * 5 - 12 * Math.exp(-((u / 300) ** 2)); const e = Math.abs(u) - (ISLE - 220); if (e > 0) y += (e / 220) ** 2 * 520; return y; };
+  const soil = (u) => edge(u) + 40 + Math.sin(u * 0.05 + 2) * 3 + Math.sin(u * 0.13) * 2;   // where the soil gives way to rock
+  // the mouth: an arch whose outline is a little uneven, like broken rock (same on every screen)
+  const rx = 176, crown = -366, shoulder = crown + 150, mouth = [], J = (i, k) => hash(i, 77, k) - 0.5;
+  for (let i = 0; i <= 6; i++) mouth.push([-rx - (1 - i / 6) * 10 + J(i, 1) * 10, base - (base - shoulder) * (i / 6)]);
+  for (let i = 1; i < 16; i++) { const a = Math.PI - (i / 16) * Math.PI, r = 1 + J(i, 2) * 0.09; mouth.push([Math.cos(a) * rx * r, shoulder - Math.sin(a) * (shoulder - crown) * r]); }
+  for (let i = 6; i >= 0; i--) mouth.push([rx + (1 - i / 6) * 10 + J(i, 3) * 10, base - (base - shoulder) * (i / 6)]);
+  const archY = (u) => (Math.abs(u) >= rx ? shoulder : shoulder - Math.sqrt(1 - (u / rx) ** 2) * (shoulder - crown));
+  const drips = []; for (let i = 0; i < 15; i++) { const u = -rx * 0.86 + (i / 14) * rx * 1.72 + (R() - 0.5) * 10, mid = 1 - Math.abs(u) / rx;
+    if (R() < 0.25) continue; drips.push({ u, y: archY(u) - 8, len: 16 + mid * 50 * (0.5 + R() * 0.7), w: 9 + R() * 8 + mid * 6, ph: R() * 9, per: 2.6 + R() * 3.4 }); }
+  const trees = [[-1180, 1.1], [-560, 0.9], [-470, 0.7], [690, 1], [1240, 0.85], [1330, 1.15]];
+  const bushes = Array.from({ length: 26 }, () => ({ u: (R() - 0.5) * 2 * (ISLE - 280), s: 10 + R() * 10 }));
+  const rocks = [[-rx - 44, 46, 40], [-rx + 26, 28, 22], [rx + 50, 54, 44], [rx - 24, 24, 18], [-620, 40, 26], [520, 36, 24], [-1020, 50, 30], [980, 44, 28]];
+  return { top, base, edge, soil, rx, crown, shoulder, mouth, archY, drips, trees, bushes, rocks, R };
 }
 function buildCliff() {
-  const S = cliffShape(), y0 = S.top - 70, y1 = S.base + 20, cvs = document.createElement('canvas');
+  const S = cliffShape(), y0 = S.top - 140, y1 = S.base + 20, mid = W / 2, uL = -mid - 4, uR = mid + 4, cvs = document.createElement('canvas');
   cvs.width = Math.ceil(W * dpr); cvs.height = Math.ceil((y1 - y0) * dpr);
-  const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, -y0 * dpr);   // draws in world coordinates
-  const R = S.R, addMouth = () => { S.mouth.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }, mouthPath = () => { c.beginPath(); addMouth(); };
-  const facePath = () => { c.beginPath(); c.moveTo(0, S.base + 20); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W)) + 6); c.lineTo(W, S.base + 20); c.closePath(); };
-  // the rock face, warm where the low sun reaches it
-  c.save(); facePath(); addMouth(); c.clip('evenodd');
-  let g = c.createLinearGradient(0, S.top, 0, S.base); g.addColorStop(0, '#8a948f'); g.addColorStop(0.25, '#6c787b'); g.addColorStop(0.65, '#4a575e'); g.addColorStop(1, '#2b373e');
-  c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
-  g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(10,18,28,.28)'); g.addColorStop(0.55, 'rgba(10,18,28,0)'); g.addColorStop(0.85, 'rgba(255,214,160,.10)'); g.addColorStop(1, 'rgba(255,214,160,.16)');
-  c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
-  // the rock itself: lumpy, layered, cracked and lit from the sun's side, made from noise at half resolution
-  { const N = makeNoise(77), sc = 2, tw = Math.ceil(W / sc), th = Math.ceil((y1 - y0) / sc), hgt = new Float32Array(tw * th), lich = new Float32Array(tw * th), tnt = new Float32Array(tw * th);
-    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-      const X = i * sc, Y = y0 + j * sc, big = N(X * 0.010, Y * 0.014, 5), fine = N(X * 0.07 + 31, Y * 0.07, 2);
-      const layer = Math.sin((Y + big * 70 + N(X * 0.003, 9, 2) * 50) * 0.075);
-      const crack = 1 - Math.abs(N(X * 0.009 + 5, Y * 0.0035, 2) * 2 - 1), tint = N(X * 0.004 + 90, Y * 0.006, 2);
-      hgt[j * tw + i] = big * 0.75 + fine * 0.2 + (layer > 0.55 ? (layer - 0.55) * 0.35 : 0) - (layer > 0.94 ? 0.12 : 0) - (crack > 0.992 ? 0.06 : 0);
-      lich[j * tw + i] = N(X * 0.03 + 50, Y * 0.03, 3); tnt[j * tw + i] = tint;
+  const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, mid * dpr, -y0 * dpr);   // draw in island coordinates: u across, world y down
+  const R = rng(808), poly = (P) => { c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+  const lerp = (a, b, f) => a + (b - a) * f, vis = (u, pad = 80) => u > uL - pad && u < uR + pad;
+  const u0 = Math.max(uL, -ISLE), u1 = Math.min(uR, ISLE);
+  const along = (fn, a = u0, b = u1, st = 6) => { const P = []; for (let u = a; u <= b + st; u += st) { const v = Math.min(u, b); P.push([v, fn(v)]); } return P; };
+  // ---- the rock: big flat-shaded facets, lit by the low sun on the right; inside the mouth they carry on into the dark
+  let g;
+  const GX = 62, GY = 54, VP = [0, -140], Lx = 0.62, Ly = -0.78;
+  const pt = (i, j) => [i * GX + (hash(i, j, 1) - 0.5) * GX * 0.75, S.top - 30 + j * GY + (hash(i, j, 2) - 0.5) * GY * 0.7];
+  const mix3 = (A, B, f) => A.map((v, q) => v + (B[q] - v) * f), LIT = [168, 176, 178], DIM = [70, 82, 92], DEEP = [6, 9, 12], NEAR = [50, 60, 68];
+  c.save(); poly([...along(S.soil).map(([x, y]) => [x, y - 4]), [u1, y1], [u0, y1]]); c.clip();
+  for (let i = Math.floor(u0 / GX) - 1; i <= Math.ceil(u1 / GX); i++) for (let j = 0; j * GY < y1 - S.top + 60; j++) {
+    const p00 = pt(i, j), p10 = pt(i + 1, j), p01 = pt(i, j + 1), p11 = pt(i + 1, j + 1), flip = hash(i, j, 3) < 0.5;
+    for (const [T, k] of [[flip ? [p00, p10, p11] : [p00, p10, p01], 0], [flip ? [p00, p11, p01] : [p10, p11, p01], 1]]) {
+      const cx = (T[0][0] + T[1][0] + T[2][0]) / 3, cy = (T[0][1] + T[1][1] + T[2][1]) / 3, th = hash(i, j, 4 + k) * Math.PI * 2, st = 0.35 + hash(i, j, 6 + k) * 0.5;
+      const lam = 0.88 + (Math.cos(th) * Lx + Math.sin(th) * Ly) * st * 0.32;
+      let col;
+      if (inPoly(S.mouth, cx, cy)) { const d = Math.min(1, Math.hypot((cx - VP[0]) / S.rx, (cy - VP[1]) / (S.base - S.crown) * 1.6)); col = mix3(DEEP, NEAR, d ** 1.4).map((v) => v * (0.92 + (lam - 0.88) * 0.6)); }
+      else { const f = Math.max(0, Math.min(1, (cy - S.top) / (S.base - S.top))), warm = Math.max(0, cx / 900) * 0.1;
+        col = mix3(LIT, DIM, f ** 0.85).map((v, q) => v * lam * (1 + (q === 0 ? warm : q === 1 ? warm * 0.5 : -warm * 0.2)));
+        const near = Math.hypot(cx / (S.rx + 50), (cy - (S.shoulder + 60)) / (S.base - S.crown + 40)); if (near < 1.15) col = col.map((v) => v * (0.82 + Math.min(1, (near - 0.85) / 0.3) * 0.18));
+        if (Math.sin(th) < -0.5 && cy < S.top + 230 && hash(i, j, 9 + k) < 0.55) col = mix3(col, [104, 146, 84], 0.3 * (1 - (cy - S.top) / 230)); }   // moss on the ledges near the top
+      const rgb = `rgb(${col.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
+      poly(T); c.fillStyle = rgb; c.fill(); c.lineWidth = 0.8; c.strokeStyle = rgb; c.stroke();
     }
-    const tex = document.createElement('canvas'); tex.width = tw; tex.height = th; const tc = tex.getContext('2d'), img = tc.createImageData(tw, th), D = img.data;
-    const TOP = [139, 147, 143], MID = [92, 104, 108], BOT = [44, 56, 64], WEED = [36, 62, 50], LICH = [160, 172, 110];
-    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-      const k = j * tw + i, X = i * sc, Y = y0 + j * sc, f = Math.max(0, Math.min(1, (Y - S.top) / (S.base - S.top)));
-      const dx = hgt[k + (i < tw - 1 ? 1 : 0)] - hgt[k - (i > 0 ? 1 : 0)], dy = hgt[k + (j < th - 1 ? tw : 0)] - hgt[k - (j > 0 ? tw : 0)];
-      const shade = Math.max(0.35, Math.min(1.45, 0.92 - dx * 2.6 - dy * 3.2 + (hgt[k] - 0.5) * 0.5));
-      let col = f < 0.45 ? TOP.map((v, q) => v + (MID[q] - v) * (f / 0.45)) : MID.map((v, q) => v + (BOT[q] - v) * ((f - 0.45) / 0.55));
-      if (lich[k] > 0.7 && f < 0.6) col = col.map((v, q) => v + (LICH[q] - v) * Math.min(0.3, (lich[k] - 0.7) * 1.6));          // lichen
-      if (Y > S.base - 70) col = col.map((v, q) => v + (WEED[q] - v) * Math.min(0.75, (Y - (S.base - 70)) / 70));               // wet weed at the tide line
-      const tint = tnt[k]; col = col.map((v, q) => v * (0.9 + tint * 0.2) + (q === 0 ? (tint - 0.5) * 14 : q === 2 ? (0.5 - tint) * 12 : 0));                      // warmer and cooler patches
-      const warm = Math.max(0, (X / W - 0.55) * 0.25);                                                                          // the low sun, from the right
-      D[k * 4] = Math.min(255, col[0] * shade * (1 + warm * 0.9)); D[k * 4 + 1] = Math.min(255, col[1] * shade * (1 + warm * 0.55)); D[k * 4 + 2] = Math.min(255, col[2] * shade * (1 + warm * 0.2)); D[k * 4 + 3] = 255;
-    }
-    tc.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(tex, 0, y0, tw * sc, th * sc); }
-  g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(8,14,24,.25)'); g.addColorStop(0.5, 'rgba(8,14,24,0)'); c.fillStyle = g; c.fillRect(0, y0, W, y1 - y0);
+  }
   c.restore();
-  // the mouth: dark and deep, lit a little by the sea from below
-  c.save(); mouthPath(); c.clip();
-  g = c.createLinearGradient(0, S.crown, 0, S.base); g.addColorStop(0, '#1d2a31'); g.addColorStop(0.35, '#0d161c'); g.addColorStop(0.8, '#0a1419'); g.addColorStop(1, '#123040');
-  c.fillStyle = g; c.fillRect(S.xl - 40, S.crown - 10, S.xr - S.xl + 80, S.base - S.crown + 30);
-  const rg = c.createRadialGradient(S.mx, S.shoulder + 60, 10, S.mx, S.shoulder + 60, S.rx); rg.addColorStop(0, 'rgba(0,0,0,.6)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = rg; c.fillRect(S.xl - 40, S.crown - 10, S.xr - S.xl + 80, S.base - S.crown + 30);                                        // the tunnel going back into the dark
-  c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 34 * dpr; c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,.55)'; mouthPath(); c.stroke(); c.shadowBlur = 0;   // a soft shadow inside the rim
+  // the mouth's edge: a soft shadow just inside, the sea glowing at the bottom, a lit lip on the roof
+  c.save(); poly(S.mouth); c.clip();
+  { const sh = c.createRadialGradient(0, S.base - 40, S.rx * 0.55, 0, S.base - 40, S.rx * 1.25); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = sh; c.fillRect(-S.rx - 30, S.crown - 20, S.rx * 2 + 60, S.base - S.crown + 30); }
+  g = c.createLinearGradient(0, S.base - 130, 0, S.base); g.addColorStop(0, 'rgba(30,110,140,0)'); g.addColorStop(1, 'rgba(30,110,140,.3)'); c.fillStyle = g; c.fillRect(-S.rx - 20, S.base - 130, S.rx * 2 + 40, 130);
   c.restore();
-  c.lineWidth = 2.5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,236,200,.16)'; c.beginPath(); S.mouth.slice(26, 56).forEach(([x, y], i) => (i ? c.lineTo(x, y - 1.5) : c.moveTo(x, y - 1.5))); c.stroke(); c.lineCap = 'butt';   // the sun on the lip of the roof
-  // dripstones
+  // wet rock and weed at the tide line
+  g = c.createLinearGradient(0, S.base - 80, 0, S.base); g.addColorStop(0, 'rgba(10,26,30,0)'); g.addColorStop(1, 'rgba(10,26,30,.55)'); c.fillStyle = g; c.fillRect(u0, S.base - 80, u1 - u0, 100);
+  c.fillStyle = '#2f5a45'; c.beginPath(); c.moveTo(u0, S.base);
+  for (let u = Math.floor(u0 / 14) * 14; u <= u1 + 14; u += 14) { c.lineTo(u, S.base - 34 - hash(u, 5, 9) * 8); c.quadraticCurveTo(u + 7, S.base - 22, u + 14, S.base - 34); } c.lineTo(u1, S.base); c.closePath(); c.fill();
+  // ---- dripstones on the roof of the mouth: lit on the sun side
   for (const d of S.drips) {
-    g = c.createLinearGradient(0, d.y, 0, d.y + d.len); g.addColorStop(0, '#4a565c'); g.addColorStop(0.7, '#68757b'); g.addColorStop(1, '#a9bcc4');
-    c.fillStyle = g; c.beginPath(); c.moveTo(d.x - d.w / 2, d.y); c.quadraticCurveTo(d.x - d.w * 0.18, d.y + d.len * 0.55, d.x, d.y + d.len); c.quadraticCurveTo(d.x + d.w * 0.22, d.y + d.len * 0.5, d.x + d.w / 2, d.y); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(20,28,34,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(d.x - d.w * 0.32, d.y + 1); c.quadraticCurveTo(d.x - d.w * 0.12, d.y + d.len * 0.55, d.x, d.y + d.len); c.stroke();
-    c.strokeStyle = 'rgba(225,240,245,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(d.x + d.w * 0.16, d.y + 2); c.lineTo(d.x + 1, d.y + d.len * 0.85); c.stroke();
-    if (d.w > 9) { c.fillStyle = '#56636a'; c.beginPath(); c.moveTo(d.x + d.w * 0.2, d.y); c.lineTo(d.x + d.w * 0.42, d.y + d.len * 0.35); c.lineTo(d.x + d.w * 0.55, d.y); c.closePath(); c.fill(); }   // a small one alongside
+    c.fillStyle = '#56636b'; c.beginPath(); c.moveTo(d.u - d.w / 2, d.y); c.lineTo(d.u - d.w * 0.12, d.y + d.len * 0.6); c.lineTo(d.u, d.y + d.len); c.lineTo(d.u, d.y); c.closePath(); c.fill();
+    c.fillStyle = '#8f9ca2'; c.beginPath(); c.moveTo(d.u + d.w / 2, d.y); c.lineTo(d.u + d.w * 0.12, d.y + d.len * 0.6); c.lineTo(d.u, d.y + d.len); c.lineTo(d.u, d.y); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(220,240,248,.8)'; c.beginPath(); c.arc(d.u, d.y + d.len - 1.5, 1.6, 0, 7); c.fill();
   }
-  // rocks at the waterline, either side of the mouth
-  for (const [x, w, h] of [[S.xl - 4, 46, 38], [S.xl + 22, 26, 20], [S.xr + 6, 52, 42], [S.xr - 20, 22, 16]]) {
-    c.fillStyle = '#323e45'; c.beginPath(); c.moveTo(x - w / 2, S.base - 30); c.lineTo(x - w * 0.3, S.base - 30 - h * 0.7); c.lineTo(x - w * 0.05, S.base - 30 - h); c.lineTo(x + w * 0.35, S.base - 30 - h * 0.6); c.lineTo(x + w / 2, S.base - 30); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(255,240,215,.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - w * 0.3, S.base - 30 - h * 0.7); c.lineTo(x - w * 0.05, S.base - 30 - h); c.lineTo(x + w * 0.35, S.base - 30 - h * 0.6); c.stroke();
-  }
-  // turf: a thick mat of grass along the top, with a shadow where it overhangs the rock
-  c.beginPath(); c.moveTo(0, S.edge(0) + 14); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W)) + 14 + Math.sin(x * 0.3) * 1.5); c.lineTo(W, S.edge(W) + 30); for (let x = W; x >= 0; x -= 4) c.lineTo(x, S.edge(x) + 30); c.closePath();
-  c.fillStyle = 'rgba(10,20,14,.35)'; c.fill();
-  c.beginPath(); c.moveTo(0, S.edge(0)); for (let x = 0; x <= W + 4; x += 4) c.lineTo(Math.min(x, W), S.edge(Math.min(x, W))); for (let x = W; x >= 0; x -= 3) c.lineTo(x, S.edge(x) + 13 + Math.sin(x * 0.7) * 2.5 + (R() < 0.08 ? 6 : 0)); c.closePath();
-  g = c.createLinearGradient(0, S.top - 20, 0, S.top + 30); g.addColorStop(0, '#6cbf5a'); g.addColorStop(0.5, '#3f8d45'); g.addColorStop(1, '#2c6535'); c.fillStyle = g; c.fill();
-  // low shrubs and a few wildflowers
-  const LEAF = ['#25572c', '#2f6b36', '#3b8040', '#4c9a4b', '#62b356'];
-  for (let n = 0; n < W / 150; n++) { const bx = R() * W, by = S.edge(bx) + 4, s = 12 + R() * 14;
-    for (let i = 0; i < 46; i++) { const dx = (R() - 0.5) * 2, h = Math.sqrt(Math.max(0, 1 - dx * dx)), up = R() * h, lx = bx + dx * s, ly = by - up * s * 0.9;
-      c.fillStyle = LEAF[Math.min(4, Math.floor(up * 4 + R() * 1.4))]; c.beginPath(); c.ellipse(lx, ly, 3.6, 2, R() * 3, 0, 7); c.fill(); } }
-  for (let n = 0; n < W / 26; n++) { const x = R() * W; c.fillStyle = R() < 0.5 ? '#fff6d8' : '#ffd36b'; c.fillRect(x, S.edge(x) - 3 - R() * 4, 2.2, 2.2); }
-  CLIFF = { cvs, y0, y1, w: W, dpr, S,
-    blades: Array.from({ length: Math.round(W / 5) }, (_, i) => ({ x: i * 5 + R() * 4, h: 5 + R() * 9, l: R() < 0.4 })),
-    vines: Array.from({ length: 8 + Math.round(W / 220) }, (_, i) => { const over = i < 6; const x = over ? S.mx + (i - 2.5) * S.rx * 0.32 + (R() - 0.5) * 20 : R() * W;
-      return { x, y: over ? S.mouth.reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m), S.mouth[30])[1] - 3 : S.edge(x) + 12, len: over ? 24 + R() * 40 : 18 + R() * 50, ph: R() * 6 }; }) };
+  // ---- faceted rocks at the waterline
+  for (const [u, w, h] of S.rocks) { if (!vis(u)) continue; const y = S.base - 30, P = [];
+    for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6) * Math.PI; P.push([u + Math.cos(a) * w * (0.85 + hash(i, u | 0, 1) * 0.3), y + Math.sin(a) * h * (0.8 + hash(i, u | 0, 2) * 0.35)]); }
+    const top = [u + w * 0.12, y - h * 0.55];
+    for (let i = 0; i < 6; i++) { const A = P[i], B = P[i + 1], nx = (A[0] + B[0]) / 2 - u, ny = (A[1] + B[1]) / 2 - y, lam = 0.75 + ((nx / w) * Lx + (ny / h) * Ly) * 0.45;
+      const col = mix3(LIT, DIM, 0.45).map((v) => Math.round(Math.max(0, Math.min(255, v * lam))));
+      c.beginPath(); c.moveTo(top[0], top[1]); c.lineTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.closePath(); c.fillStyle = `rgb(${col.join(',')})`; c.fill(); c.lineWidth = 0.8; c.strokeStyle = c.fillStyle; c.stroke(); } }
+  // ---- soil under the grass: brown, with pebbles, and roots poking out over the rock
+  const soilP = [...along((u) => S.edge(u) + 8), ...along(S.soil).reverse()];
+  poly(soilP); g = c.createLinearGradient(0, S.top - 10, 0, S.top + 50); g.addColorStop(0, '#8b6a47'); g.addColorStop(1, '#5e4430'); c.fillStyle = g; c.fill();
+  c.lineWidth = 3; c.strokeStyle = 'rgba(40,26,16,.55)'; c.beginPath(); along(S.soil).forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  for (let u = u0; u < u1; u += 9 + R() * 16) { const y = lerp(S.edge(u) + 14, S.soil(u) - 5, R()); c.fillStyle = R() < 0.5 ? '#a88a66' : '#7a634c'; c.beginPath(); c.ellipse(u, y, 2.5 + R() * 2.5, 1.8 + R() * 1.4, 0, 0, 7); c.fill(); }
+  c.lineCap = 'round'; c.strokeStyle = '#4a3322'; c.lineWidth = 1.6;
+  for (let u = u0; u < u1; u += 40 + R() * 90) { if (Math.abs(u) < S.rx + 40) continue; const y = S.soil(u); c.beginPath(); c.moveTo(u, y - 2); c.quadraticCurveTo(u + 6, y + 8, u + (R() - 0.5) * 8, y + 12 + R() * 14); c.stroke(); }
+  c.lineCap = 'butt';
+  // ---- the grass: a thick cap whose edge curls down over the soil in rounded tufts
+  const capTop = along((u) => S.edge(u) - 3, u0, u1, 6);
+  c.beginPath(); capTop.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  for (let u = u1; u >= u0; u -= 22) { const y = S.edge(u) + 13; c.quadraticCurveTo(u - 11, y + 7 + (Math.sin(u) + 1) * 2.5, u - 22, y); }
+  c.closePath(); g = c.createLinearGradient(0, S.top - 25, 0, S.top + 25); g.addColorStop(0, '#86d063'); g.addColorStop(0.55, '#55a544'); g.addColorStop(1, '#3e8a3a'); c.fillStyle = g; c.fill();
+  c.lineWidth = 2; c.strokeStyle = 'rgba(190,240,140,.55)'; c.beginPath(); capTop.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  // ---- trees and bushes on top, and wildflowers
+  for (const [u, s] of S.trees) { if (!vis(u, 120)) continue; const y = S.edge(u) + 2;
+    c.fillStyle = '#5b3f2b'; c.fillRect(u - 3.5 * s, y - 44 * s, 7 * s, 46 * s);
+    for (const [dx, dy, r, col] of [[-14, -48, 20, '#2f6f37'], [14, -50, 19, '#2f6f37'], [0, -66, 22, '#3b8440'], [-8, -56, 15, '#4f9c4a'], [8, -70, 13, '#6cbc58']]) { c.fillStyle = col; c.beginPath(); c.arc(u + dx * s, y + dy * s, r * s, 0, 7); c.fill(); } }
+  for (const b of S.bushes) { if (!vis(b.u)) continue; const y = S.edge(b.u) + 2, s = b.s;
+    for (const [dx, dy, r, col] of [[-0.7, -0.4, 0.65, '#2f6f37'], [0.6, -0.45, 0.6, '#2f6f37'], [0, -0.75, 0.7, '#3b8440'], [0.25, -0.95, 0.4, '#5fb052']]) { c.fillStyle = col; c.beginPath(); c.arc(b.u + dx * s, y + dy * s, r * s, 0, 7); c.fill(); } }
+  for (let u = u0; u < u1; u += 18 + R() * 30) { c.fillStyle = ['#fff6d8', '#ffd36b', '#ffb3c8'][Math.floor(R() * 3)]; c.beginPath(); c.arc(u, S.edge(u) - 4 - R() * 4, 1.6, 0, 7); c.fill(); }
+  CLIFF = { cvs, y0, y1, w: W, dpr, S, mid,
+    blades: Array.from({ length: Math.max(0, Math.round((u1 - u0) / 5)) }, (_, i) => ({ u: u0 + i * 5 + R() * 4, h: 5 + R() * 9, l: R() < 0.4 })),
+    vines: [[-S.rx * 0.62, 30], [-S.rx * 0.2, 44], [S.rx * 0.36, 26], [S.rx * 0.75, 38], [-S.rx * 1.6, 40], [S.rx * 1.9, 52], [-420, 46], [380, 34], [-900, 50], [880, 40]].filter(([u]) => vis(u)).map(([u, len]) => ({ u, y: Math.abs(u) < S.rx ? S.archY(u) - 30 : S.soil(u) - 4, len, ph: R() * 6 })) };
 }
 function drawCliff(t) {
-  const top = sy(-ENT + 250 - 70); if (top > H) return;
+  const top = sy(-ENT + 250 - 140); if (top > H) return;
   if (!CLIFF) buildCliff();
-  else if (CLIFF.w !== W || CLIFF.dpr !== dpr) {                                // the window is being resized: redraw the rock once it settles
+  else if (CLIFF.w !== W || CLIFF.dpr !== dpr) {                                // the window is being resized: redraw once it settles
     const now = performance.now(); if (CLIFF.key !== W + '|' + dpr) { CLIFF.key = W + '|' + dpr; CLIFF.since = now; }
     if (now - CLIFF.since > 220) buildCliff();
   }
-  const C = CLIFF, S = C.S;
+  const C = CLIFF, S = C.S, X = (u) => C.mid + u;
   if (sy(C.y1) > -40) {
-    ctx.drawImage(C.cvs, 0, sy(C.y0), W, C.y1 - C.y0);
-    // light off the water rippling on the cave roof
-    ctx.save(); ctx.beginPath(); S.mouth.forEach(([x, y], i) => (i ? ctx.lineTo(x, sy(y)) : ctx.moveTo(x, sy(y)))); ctx.closePath(); ctx.clip();
+    ctx.drawImage(C.cvs, 0, sy(C.y0), C.w, C.y1 - C.y0);
+    // light off the water rippling along the roof of the mouth
+    ctx.save(); ctx.beginPath(); S.mouth.forEach(([u, y], i) => (i ? ctx.lineTo(X(u), sy(y)) : ctx.moveTo(X(u), sy(y)))); ctx.closePath(); ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 6; k++) { const f = 1 - k * 0.07; ctx.lineWidth = 2; ctx.beginPath();
-      S.mouth.slice(20, 59).forEach(([x, y], i) => { const X = S.mx + (x - S.mx) * f, Y = y + 14 + k * 11 + Math.sin(X * 0.06 + t * 1.7 + k) * 3 + Math.sin(X * 0.13 - t * 2.4) * 1.5; i ? ctx.lineTo(X, sy(Y)) : ctx.moveTo(X, sy(Y)); });
-      ctx.strokeStyle = `rgba(150,225,255,${0.1 - k * 0.013 + Math.sin(t * 2 + k) * 0.02})`; ctx.stroke(); }
+    for (let k = 0; k < 5; k++) { ctx.lineWidth = 2; ctx.beginPath();
+      for (let u = -S.rx * 0.9; u <= S.rx * 0.9; u += 8) { const y = S.archY(u) + 22 + k * 12 + Math.sin(u * 0.06 + t * 1.7 + k) * 3 + Math.sin(u * 0.13 - t * 2.4) * 1.5; u === -S.rx * 0.9 ? ctx.moveTo(X(u), sy(y)) : ctx.lineTo(X(u), sy(y)); }
+      ctx.strokeStyle = `rgba(150,225,255,${0.09 - k * 0.015 + Math.sin(t * 2 + k) * 0.02})`; ctx.stroke(); }
     ctx.restore();
     // drips falling from the dripstones, and their rings in the water
     for (const d of S.drips) { const p = ((t + d.ph) % d.per) / d.per, fall = S.base - 24 - (d.y + d.len), y = d.y + d.len + p * p * fall * 1.05;
-      if (p < 0.12) { ctx.fillStyle = 'rgba(190,230,245,.8)'; ctx.beginPath(); ctx.ellipse(d.x, sy(d.y + d.len + p * 12), 1.6, 1.6 + p * 14, 0, 0, 7); ctx.fill(); }
-      else if (y < S.base - 24) { ctx.fillStyle = 'rgba(190,230,245,.75)'; ctx.beginPath(); ctx.ellipse(d.x, sy(y), 1.4, 3.2, 0, 0, 7); ctx.fill(); }
-      const q = ((t + d.ph) % d.per - d.per * 0.97) / 0.9; if (q > 0 && q < 1) { ctx.strokeStyle = `rgba(200,240,255,${0.5 * (1 - q)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(d.x, sy(S.base - 24), 3 + q * 16, 1 + q * 4, 0, 0, 7); ctx.stroke(); } }
-    // vines swaying over the edge and the mouth
+      if (p < 0.12) { ctx.fillStyle = 'rgba(190,230,245,.8)'; ctx.beginPath(); ctx.ellipse(X(d.u), sy(d.y + d.len + p * 12), 1.6, 1.6 + p * 14, 0, 0, 7); ctx.fill(); }
+      else if (y < S.base - 24) { ctx.fillStyle = 'rgba(190,230,245,.75)'; ctx.beginPath(); ctx.ellipse(X(d.u), sy(y), 1.4, 3.2, 0, 0, 7); ctx.fill(); }
+      const q = ((t + d.ph) % d.per - d.per * 0.97) / 0.9; if (q > 0 && q < 1) { ctx.strokeStyle = `rgba(200,240,255,${0.5 * (1 - q)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(X(d.u), sy(S.base - 24), 3 + q * 16, 1 + q * 4, 0, 0, 7); ctx.stroke(); } }
+    // vines swaying
     ctx.lineCap = 'round';
-    for (const v of C.vines) { const sw = Math.sin(t * 1.1 + v.ph) * 4; ctx.strokeStyle = '#2f6b36'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(v.x, sy(v.y)); ctx.quadraticCurveTo(v.x + sw * 0.5, sy(v.y + v.len * 0.5), v.x + sw, sy(v.y + v.len)); ctx.stroke();
-      ctx.fillStyle = '#4c9a4b'; for (let i = 1; i < 5; i++) { const f = i / 5, lx = v.x + sw * f * f + (i % 2 ? 3 : -3); ctx.beginPath(); ctx.ellipse(lx, sy(v.y + v.len * f), 3, 1.8, i % 2 ? 0.5 : -0.5, 0, 7); ctx.fill(); } }
+    for (const v of C.vines) { const sw = Math.sin(t * 1.1 + v.ph) * 4, x = X(v.u); ctx.strokeStyle = '#2f6b36'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, sy(v.y)); ctx.quadraticCurveTo(x + sw * 0.5, sy(v.y + v.len * 0.5), x + sw, sy(v.y + v.len)); ctx.stroke();
+      ctx.fillStyle = '#4c9a4b'; for (let i = 1; i < 5; i++) { const f = i / 5, lx = x + sw * f * f + (i % 2 ? 3 : -3); ctx.beginPath(); ctx.ellipse(lx, sy(v.y + v.len * f), 3, 1.8, i % 2 ? 0.5 : -0.5, 0, 7); ctx.fill(); } }
     // grass blowing in the wind along the top
     ctx.lineWidth = 1.6;
-    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#8ad66f' : '#4fa04c'; ctx.beginPath();
-      for (const b of C.blades) { if (b.l !== !!pass) continue; const y = sy(S.edge(b.x) + 3), sw = Math.sin(t * 1.8 + b.x * 0.02) * 2.4 + 1; ctx.moveTo(b.x, y); ctx.quadraticCurveTo(b.x + sw * 0.4, y - b.h * 0.6, b.x + sw, y - b.h); }
+    for (const pass of [0, 1]) { ctx.strokeStyle = pass ? '#9be07a' : '#4fa04c'; ctx.beginPath();
+      for (const b of C.blades) { if (b.l !== !!pass) continue; const x = X(b.u), y = sy(S.edge(b.u) - 1), sw = Math.sin(t * 1.8 + b.u * 0.02) * 2.4 + 1; ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.4, y - b.h * 0.6, x + sw, y - b.h); }
       ctx.stroke(); }
     ctx.lineCap = 'butt';
   }
@@ -326,15 +334,15 @@ function drawCliff(t) {
     if (sy(70) < yy) continue;
     ctx.fillStyle = i === 0 ? 'rgba(26,132,176,.9)' : `rgba(${14 + i * 4},${95 - i * 14},${130 - i * 18},.9)`;
     ctx.beginPath(); ctx.moveTo(0, H + 400);
-    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin((x - W / 2) * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin((x - W / 2) * 0.09 - t * 2) * 2);
     ctx.lineTo(W, sy(70)); ctx.lineTo(0, sy(70)); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 - i * 0.12) + ')'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin(x * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin(x * 0.09 - t * 2) * 2);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, yy + Math.sin((x - W / 2) * 0.035 + t * (1.4 + i * 0.3) + i * 2) * 6 + Math.sin((x - W / 2) * 0.09 - t * 2) * 2);
     ctx.stroke();
   }
   // surf breaking along the foot of the cliff
   ctx.fillStyle = 'rgba(240,250,255,.75)';
-  for (let x = 0; x < W; x += 7) { const v = Math.sin(x * 0.05 + t * 2.1) + Math.sin(x * 0.017 - t * 1.3); if (v > 0.7) { const r = 1.5 + (v - 0.7) * 2.2; ctx.beginPath(); ctx.arc(x, sy(-72) + Math.sin(x + t * 3) * 2, r, 0, 7); ctx.fill(); } }
+  for (let x = 0; x < W; x += 7) { const u = x - W / 2; if (Math.abs(u) > ISLE) continue; const v = Math.sin(u * 0.05 + t * 2.1) + Math.sin(u * 0.017 - t * 1.3); if (v > 0.7) { const r = 1.5 + (v - 0.7) * 2.2; ctx.beginPath(); ctx.arc(x, sy(-72) + Math.sin(u + t * 3) * 2, r, 0, 7); ctx.fill(); } }
   const fg = ctx.createLinearGradient(0, sy(70), 0, sy(220)); fg.addColorStop(0, 'rgba(14,60,86,.85)'); fg.addColorStop(1, 'rgba(14,60,86,0)');
   ctx.fillStyle = fg; ctx.fillRect(0, sy(70), W, sy(220) - sy(70));
 }

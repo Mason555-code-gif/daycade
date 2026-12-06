@@ -177,10 +177,11 @@ F.GAMES = [
 F.game = (id) => F.GAMES.find((g) => g.id === id);
 F.mark = (g) => g.mark || g.accent;   // the colour a game wears on the Daycade hub (its own page keeps its accent)
 
-/* brand mark: the sun setting over the arcade, one bar of light per game in its Daycade colour */
+/* brand mark: the sun rising over the arcade, with its rays, over one bar of light per game in its Daycade colour */
 let logoSeq = 0;
 F.logoSVG = function (size = 28, u = 'dl' + logoSeq++) {
   const cols = F.GAMES.map(F.mark), n = cols.length, step = Math.min(3.1, 18.5 / n), bh = step * 0.7;
+  const rays = Array.from({ length: 7 }, (_, i) => { const a = Math.PI + (i + 1) * Math.PI / 8, c = Math.cos(a), s2 = Math.sin(a), w = 1.9; return `<path d="M${(32 + c * 18.5 - s2 * w).toFixed(2)} ${(34 + s2 * 18.5 + c * w).toFixed(2)}L${(32 + c * 25.5).toFixed(2)} ${(34 + s2 * 25.5).toFixed(2)}L${(32 + c * 18.5 + s2 * w).toFixed(2)} ${(34 + s2 * 18.5 - c * w).toFixed(2)}Z" fill="#ffc861"/>`; }).join('');
   const bars = cols.map((c, i) => { const w = 42 - i * (22 / Math.max(1, n - 1)), y = 37 + i * step; return `<rect x="${(32 - w / 2).toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${bh.toFixed(2)}" rx="${(bh / 2).toFixed(2)}" fill="${c}"/>`; }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><defs>`
     + `<linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2339"/><stop offset="1" stop-color="#121017"/></linearGradient>`
@@ -188,7 +189,7 @@ F.logoSVG = function (size = 28, u = 'dl' + logoSeq++) {
     + `<radialGradient id="${u}g" cx="32" cy="34" r="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb347" stop-opacity=".5"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>`
     + `<clipPath id="${u}c"><rect width="64" height="64" rx="15"/></clipPath><clipPath id="${u}h"><rect width="64" height="34"/></clipPath></defs>`
     + `<g clip-path="url(#${u}c)"><rect width="64" height="64" fill="url(#${u}b)"/><circle cx="32" cy="34" r="25" fill="url(#${u}g)"/>`
-    + `<g clip-path="url(#${u}h)"><circle cx="32" cy="34" r="15" fill="url(#${u}s)"/><rect x="14" y="27.4" width="36" height="1.3" fill="#1d1827"/><rect x="14" y="30.7" width="36" height="1.8" fill="#1a1624"/></g>`
+    + `<g clip-path="url(#${u}h)">${rays}<circle cx="32" cy="34" r="15" fill="url(#${u}s)"/></g>`
     + `<rect x="9" y="34.7" width="46" height=".9" rx=".45" fill="#ffd27a" opacity=".6"/>${bars}</g>`
     + `<rect x=".75" y=".75" width="62.5" height="62.5" rx="14.5" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1.5"/></svg>`;
 };
