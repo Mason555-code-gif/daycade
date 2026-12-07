@@ -13,7 +13,7 @@ const setTint = (c) => document.body.style.setProperty('--tint', c);
 const bar = F.chrome(null, { crt: false });
 $('.brand', bar).append(h('span', { class: 'by' }, 'by mk'));
 const streak = F.globalStreak();
-$('.bar-right', bar).prepend(h('span', { class: 'chip', title: 'Days in a row with at least one daily game played', html: `${F.icon('flame', 15)} <b>${streak}</b> day streak` }));
+$('.bar-right', bar).prepend(h('span', { class: 'chip', title: 'Days in a row you’ve played at least one daily game', html: `${F.icon('flame', 15)} <b>${streak}</b> day streak` }));
 
 const main = $('#main');
 const doneIds = F.GAMES.filter((g) => F.stats.daily(g.id)).map((g) => g.id);
@@ -40,7 +40,7 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
       h('div', { class: 'eyebrow' }, `${longDate} · Day #${N}`),
       h('h1', {}, 'Six daily games.', h('br'), h('em', {}, 'Fresh every day.')),
       h('p', { class: 'free' }, h('span', { class: 'inf', 'aria-hidden': 'true' }, '∞'), ' Every game can also be played in unlimited mode, for ', h('mark', {}, 'FREE'), '.'),
-      h('p', { class: 'lead' }, 'A pocket arcade of daily puzzles. Shout rhymes down a sea cave, dive for rare answers, read a starship viewscreen, grow a memory garden, crack a terminal code. Everyone gets the same puzzles each day, and unlimited mode is there when you want more.'),
+      h('p', { class: 'lead' }, 'Shout rhymes into a sea cave, fish for answers nobody else would think of, read a starship’s viewscreen, grow a memory garden or crack a terminal code. Everyone gets the same puzzles, and once you’ve done the dailies there’s unlimited mode.'),
       h('div', { class: 'ctas' },
         nextUp ? h('a', { class: 'btn', href: nextUp.url, onmouseenter: () => setTint(F.mark(nextUp)) }, `Play ${nextUp.name} →`) : h('span', { class: 'btn', style: { pointerEvents: 'none' } }, 'All six done today ✓'),
         surprise)),
@@ -49,7 +49,7 @@ const nextUp = F.GAMES.find((g) => !doneIds.includes(g.id));
       ringEl = h('div', { class: 'ring', html: ring }, h('div', { class: 'mid' }, h('b', {}, `${doneIds.length}/${F.GAMES.length}`), h('span', {}, 'played')), tip),
       h('div', { class: 'dots' }, F.GAMES.map((g) => h('i', { class: doneIds.includes(g.id) ? 'on' : '', style: { '--c': F.mark(g) }, title: `${g.name}: ${doneIds.includes(g.id) ? 'done' : 'not played yet'}` }))),
       h('div', { class: 'row' }, 'New puzzles in', cd),
-      h('p', { class: 'gmt' }, 'A new daily drops every 24 hours at 12am GMT.'),
+      h('p', { class: 'gmt' }, 'New dailies go up every day at 12am GMT.'),
       h('div', { class: 'row' }, 'Day streak', h('b', {}, `${streak} 🔥`)),
       h('div', { class: 'row' }, 'Daily games played', h('b', {}, String(totalPlayed))))));
   // hovering a slice of the doughnut shows which game it is
@@ -104,21 +104,21 @@ const arts = [];
       more,
       h('div', { class: 'e-ex' }, h('div', { class: 'e-exi' },
         h('div', { class: 'e-media' },
-          h('figure', {}, h('div', { class: 'e-frame' }, loop), h('figcaption', {}, h('b', {}, 'The whole cave'), ' · from the mouth of the cave to the bottom and back')),
+          h('figure', {}, h('div', { class: 'e-frame' }, loop), h('figcaption', {}, h('b', {}, 'The whole cave'), ', from the entrance all the way down and back up')),
           h('figure', {}, tframe, h('figcaption', {}, h('b', {}, 'Trailer'), ' · music: “liminal spaces // dark ambient music mix” by dreamscape'))),
         h('div', { class: 'e-info' },
-          h('div', { class: 'e-how' }, h('h4', {}, 'How it works'), h('p', {}, 'A word appears at the mouth of the cave, and your fuse starts burning. Type words that rhyme with it: good rhymes keep the fuse alight, perfect rhymes in a row build combos, and long rhymes or rhymes across two words score more. Every few rhymes the echo changes to a new word, and every so often the cave changes into somewhere you won’t expect. Go deep enough and it stops being a cave at all.'),
+          h('div', { class: 'e-how' }, h('h4', {}, 'How it works'), h('p', {}, 'You get a word and a burning fuse. Type words that rhyme with it to keep the fuse going. Perfect rhymes in a row build up a combo, and long rhymes or two-word rhymes are worth more. The word changes every few rhymes, and the deeper you get, the stranger the cave gets. Go far enough down and it isn’t really a cave anymore.'),
             h('h4', { class: 'e-two' }, 'Two ways to play'),
             h('ul', { class: 'e-modes' },
-              h('li', {}, h('b', {}, 'Daily'), ' One word for everyone, one go. A new word arrives at 12am GMT.'),
-              h('li', {}, h('b', {}, '∞ Unlimited'), ' As many runs as you like, with no bottom to the cave.'))),
+              h('li', {}, h('b', {}, 'Daily'), ' Everyone gets the same word, and you get one try. There’s a new word at 12am GMT.'),
+              h('li', {}, h('b', {}, '∞ Unlimited'), ' Play as many times as you want, and the cave never ends.'))),
           h('div', { class: 'e-cave' }, h('h4', {}, 'The cave, top to bottom'),
             h('ol', { class: 'e-worlds' },
-              world('over', 'The Overworld', '9', 'zones', 'A sea cave, bats, mines, a secret gem cave, magma and lost ruins, down to the Core.'),
+              world('over', 'The Overworld', '9', 'zones', 'From the sea cave past bats, mines, a hidden gem cave, magma and old ruins, down to the Core.'),
               world('under', 'The Underworld', '10', 'layers', 'Strange layers below the crack, from −1 to −10.'),
-              world('lim', '?????', '24', 'levels', 'A secret world underneath. You’ll know it when you find it.'),
-              world('inf', 'Unlimited', '∞', 'no bottom', 'Reach the bottom and the descent carries on, deeper and deeper.')),
-            h('p', { class: 'e-sum' }, h('b', {}, '43'), ' places to reach in a single descent.'))))),
+              world('lim', '?????', '24', 'levels', 'A secret world further down. You’ll have to find it yourself.'),
+              world('inf', 'Unlimited', '∞', 'no bottom', 'In unlimited mode the cave just keeps going.')),
+            h('p', { class: 'e-sum' }, h('b', {}, '43'), ' places to reach in one run.'))))),
       h('div', { class: 'meta' }, g.meta),
       h('div', { class: 'acts' },
         h('a', { class: 'go', href: g.url }, st.done ? 'See result' : `Play #${N}`),
@@ -150,7 +150,7 @@ F.GAMES.filter((g) => !g.flagship).forEach((g, i) => {   // Echo has its own big
     h('div', { class: 'cbody' },
       h('div', { class: 'top' }, h('span', { class: 'tag' }, g.themeName), h('span', { class: 'st' + (st.done ? ' done' : '') }, st.done ? '✓ ' + st.text : `Version ${N}`)),
       h('h3', {}, g.name),
-      h('p', {}, g.blurb),
+      h('p', {}, g.card || g.blurb),
       h('div', { class: 'meta' }, g.meta),
       h('div', { class: 'acts' },
         h('a', { class: 'go', href: g.url }, st.done ? 'See result' : `Play #${N}`),
@@ -193,9 +193,9 @@ cardsEl.addEventListener('pointerleave', () => setTint(DEFAULT_TINT));
         tot(all.reduce((s, x) => s + x.u.played, 0), 'unlimited rounds')))));
   const ic = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   main.append(h('section', { class: 'how' },
-    h('div', {}, h('span', { html: ic('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.8"/>') }), h('b', {}, 'Daily'), h('span', {}, 'Everyone gets the same puzzles, refreshed every 24 hours at 12am GMT.')),
-    h('div', {}, h('span', { html: ic('<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>') }), h('b', {}, 'Unlimited'), h('span', {}, 'Endless extra rounds, each with a seed you can send to a friend.')),
-    h('div', {}, h('span', { html: ic('<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/>') }), h('b', {}, 'Spoiler-free sharing'), h('span', {}, 'Copy an emoji summary of your result without giving the answers away.'))));
+    h('div', {}, h('span', { html: ic('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.8"/>') }), h('b', {}, 'Daily'), h('span', {}, 'Everyone gets the same puzzles. New ones go up every day at 12am GMT.')),
+    h('div', {}, h('span', { html: ic('<path d="M6.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 7.5-7 11-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-7.5-7-11-7z"/>') }), h('b', {}, 'Unlimited'), h('span', {}, 'Play as many extra rounds as you want. Each one has a seed you can send a friend so they get the same puzzle.')),
+    h('div', {}, h('span', { html: ic('<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/>') }), h('b', {}, 'Share without spoilers'), h('span', {}, 'Copy an emoji summary of your score. It doesn’t give away any answers.'))));
 })();
 
 /* ---------- reset ---------- */
@@ -203,7 +203,7 @@ $('#reset').addEventListener('click', () => {
   const cancel = h('button', { class: 'btn ghost' }, 'Keep my data');
   const ok = h('button', { class: 'btn danger' }, 'Delete everything');
   const m = F.modal({ title: 'Reset all data?', body: h('div', {},
-    h('p', {}, 'This permanently deletes every score, streak and saved game that Daycade has stored in this browser. It can’t be undone.'),
+    h('p', {}, 'This deletes all your scores, streaks and saved games in this browser. You can’t get them back.'),
     h('div', { class: 'btn-row', style: { justifyContent: 'flex-end', marginTop: '18px' } }, cancel, ok)) });
   cancel.onclick = m.close;
   ok.onclick = () => { F.store.wipe(); location.reload(); };

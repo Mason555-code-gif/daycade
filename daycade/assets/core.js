@@ -162,17 +162,17 @@ F.globalStreak = function () {
 F.BRAND = 'Daycade';
 F.GAMES = [
   { id: 'echo', name: 'Echo', theme: 'cave', themeName: 'Sea cave · Rhymes', url: 'echo/', accent: '#6f9fc8', meta: 'How long can you last before the fuse burns out?', max: null, emoji: '🔊', flagship: true,
-    blurb: 'Shout rhymes into a sea cave. Every rhyme echoes you one step deeper, through the Overworld, the Underworld and whatever lies beneath.', short: 'Rhyme your way down a cave' },
+    blurb: 'Shout rhymes into a sea cave. Each rhyme takes you a step further down, through the Overworld and the Underworld, and past that if you can keep going.', short: 'Rhyme your way down a cave' },
   { id: 'anglerithm', name: 'Anglerithm', theme: 'ocean', themeName: 'Deep sea · AI', url: 'anglerithm.html', accent: '#ffc857', meta: '8 AI questions · 25s each', max: 800, emoji: '🏮',
-    blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win' },
+    blurb: 'An AI angler follows your answers into the deep: every question grows out of your last answer. Name what nobody else would — rare answers sink deeper and score more.', short: 'AI question chain, rare answers win', card: 'An AI angler asks you a question, then bases the next one on your answer, and so on down into the deep. Give answers nobody else would think of. The rarer the answer, the deeper it sinks and the more it scores.' },
   { id: 'oddfish', name: 'Odd Fish', theme: 'ocean', themeName: 'Shallow reef', url: 'oddfish.html', accent: '#5ff2d0', meta: '6 shoals · 30s each', max: 900, emoji: '🐟',
-    blurb: 'A shoal of word-fish swirls past and one of them doesn’t belong. Crack the hidden link and tap the stray before the shoal swims off.', short: 'Spot the stray in the shoal' },
+    blurb: 'A shoal of word-fish swirls past and one of them doesn’t belong. Crack the hidden link and tap the stray before the shoal swims off.', short: 'Spot the stray in the shoal', card: 'A shoal of word-fish swims past, and one of them doesn’t belong. Work out what links the rest and tap the odd one out before they swim off.' },
   { id: 'parallax', name: 'Parallax', theme: 'space', themeName: 'Deep space', url: 'parallax.html', accent: '#39e7ff', mark: '#7b61ff', meta: '5 observations · ~2 min', max: 500, emoji: '🪐',
-    blurb: 'Five quick readings from a starship viewscreen. Count a star cluster, move satellites to accurate angles to scan a planet, time a probe slipping behind a black hole.', short: 'Deep-space perception tests' },
+    blurb: 'Five quick readings from a starship viewscreen. Count a star cluster, move satellites to accurate angles to scan a planet, time a probe slipping behind a black hole.', short: 'Deep-space perception tests', card: 'Five quick tests on a starship’s viewscreen. Count the stars in a cluster, line up satellites to scan a planet, and time a probe as it slips behind a black hole.' },
   { id: 'bloom', name: 'Bloom', theme: 'garden', themeName: 'Greenhouse', url: 'bloom.html', accent: '#e0607e', meta: '1 chain · how far can it grow?', max: null, emoji: '🌸',
-    blurb: 'Watch the flowers bloom in order, then echo the sequence back. Every few rounds a breeze rearranges the pots.', short: 'Garden memory chain' },
+    blurb: 'Watch the flowers bloom in order, then echo the sequence back. Every few rounds a breeze rearranges the pots.', short: 'Garden memory chain', card: 'Watch the flowers open one by one, then tap them back in the same order. Every few rounds the wind moves the pots around.' },
   { id: 'cipher', name: 'Cipher', theme: 'terminal', themeName: 'Retro terminal', url: 'cipher.html', accent: '#39ff8f', meta: '6 attempts · 1 code', max: null, emoji: '💾',
-    blurb: 'Crack the daily 4-glyph access code. Every attempt lights up the slots you got right. Six tries before the system locks you out.', short: 'Retro code-breaker' },
+    blurb: 'Crack the daily 4-glyph access code. Every attempt lights up the slots you got right. Six tries before the system locks you out.', short: 'Retro code-breaker', card: 'Crack today’s 4-symbol access code. Each guess shows which slots you got right, and you get six tries before the system locks you out.' },
 ];
 F.game = (id) => F.GAMES.find((g) => g.id === id);
 F.mark = (g) => g.mark || g.accent;   // the colour a game wears on the Daycade hub (its own page keeps its accent)
